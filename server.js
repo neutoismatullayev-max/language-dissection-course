@@ -7,73 +7,140 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.post('/api/analyze', (req, res) => {
-  const { text, mode, durationSeconds } = req.body;
+app.get('/health', (_req, res) => {
+  res.json({ ok: true, service: 'language-dissection-course' });
+});
 
-  if (!text || text.trim().length === 0) {
-    return res.status(400).json({ error: 'Please provide some text to analyze.' });
+async function callGemini(prompt) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('Missing GEMINI_API_KEY in environment variables.');
   }
 
-  const cleanText = text.trim();
-  const words = cleanText.match(/\b[\w']+\b/g) || [];
-  const wordCount = words.length;
-  const sentences = cleanText.split(/[.!?]+/).filter(s => s.trim().length > 0);
-  const sentenceCount = sentences.length || 1;
+  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  let lastError = null;
 
-  const lowerWords = words.map(w => w.toLowerCase());
-  const uniqueWords = new Set(lowerWords);
-  const lexicalDiversity = wordCount > 0 ? ((uniqueWords.size / wordCount) * 100).toFixed(1) : 0;
-  const avgSentenceLength = (wordCount / sentenceCount).toFixed(1);
-  const complexWords = [...uniqueWords].filter(w => w.length >= 7);
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.5,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
 
-  let extraMetrics = {};
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return JSON.parse(rawText);
+    }
 
-  if (mode === 'speaking') {
-    const fillerList = ['um', 'uh', 'like', 'basically', 'actually', 'literally', 'so', 'well'];
-    const fillersFound = lowerWords.filter(w => fillerList.includes(w));
-    const minutes = (durationSeconds || 60) / 60;
-    const wpm = Math.round(wordCount / minutes);
-
-    extraMetrics = {
-      wpm,
-      fillerCount: fillersFound.length,
-      fillers: [...new Set(fillersFound)],
-      pacingFeedback: wpm < 110
-        ? 'A bit slow — try to keep a steady flow.'
-        : wpm > 160
-        ? 'Fast — slow down for clarity.'
-        : 'Ideal speaking pace (110–160 WPM).'
-    };
-  } else if (mode === 'reading') {
-    const estReadSeconds = Math.ceil((wordCount / 200) * 60);
-    extraMetrics = {
-      estimatedReadTime: estReadSeconds < 60 ? `${estReadSeconds} sec` : `${Math.ceil(estReadSeconds / 60)} min`,
-      keyVocabulary: complexWords.slice(0, 12)
-    };
-  } else if (mode === 'writing') {
-    extraMetrics = {
-      complexWordCount: complexWords.length,
-      styleFeedback: avgSentenceLength > 22
-        ? 'Your sentences are quite long. Consider breaking a few up for readability.'
-        : avgSentenceLength < 10
-        ? 'Short, punchy sentences. Try combining a few for better academic flow.'
-        : 'Balanced sentence length and structure.'
-    };
+    lastError = new Error(
+      data?.error?.message || `Gemini HTTP ${response.status} on ${model}`
+    );
   }
 
-  res.json({
-    wordCount,
-    sentenceCount,
-    uniqueWordCount: uniqueWords.size,
-    lexicalDiversity: `${lexicalDiversity}%`,
-    avgSentenceLength,
-    ...extraMetrics
-  });
+  throw lastError;
+}
+
+app.post('/api/dissect', async (req, res) => {
+  try {
+    const { text = '', mode = 'Writing' } = req.body || {};
+    const cleaned = String(text).trim();
+    if (!cleaned) {
+      return res.status(400).json({ error: 'Please provide text or a transcript to dissect.' });
+    }
+
+    const prompt = `
+You are a sharp, dramatic senior editor and linguistic anatomist in the style of an authoritative encyclopedia & rhetoric studio.
+Analyze the learner's ${mode} sample below.
+
+Return strictly valid JSON matching this schema:
+{
+  "headlineVerdict": "A punchy 6-10 word dramatic editorial verdict",
+  "registerAndTone": "Assessment of formality, cadence, and rhetorical force",
+  "syntaxAndStructure": "Analysis of clause variety, sentence rhythm, and cohesion",
+  "lexicalNotes": ["2 to 4 concise notes on word choice, collocations, or phrasing to sharpen"],
+  "elevatedRewrite": "A polished, vivid, natural rewrite preserving the learner's exact meaning",
+  "spokenCritique": "A dramatic 2-3 sentence spoken coaching takeaway suitable for voice narration"
+}
+
+Learner (${mode}) sample:
+"""
+${cleaned}
+"""
+`;
+
+    const analysis = await callGemini(prompt);
+    return res.json({ analysis });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Failed to dissect text.' });
+  }
+});
+
+app.post('/api/speak', async (req, res) => {
+  try {
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey) {
+      return res.status(400).json({ error: 'Missing ELEVENLABS_API_KEY in environment variables.' });
+    }
+
+    const { text = '', voiceId } = req.body || {};
+    const narration = String(text).trim().slice(0, 1200);
+    if (!narration) {
+      return res.status(400).json({ error: 'No text provided for voice synthesis.' });
+    }
+
+    const selectedVoice = voiceId || process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
+    const response = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(selectedVoice)}?output_format=mp3_44100_128`,
+      {
+        method: 'POST',
+        headers: {
+          'xi-api-key': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          text: narration,
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: {
+            stability: 0.45,
+            similarity_boost: 0.8,
+            style: 0.35,
+            use_speaker_boost: true,
+          },
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      const errText = await response.text();
+      return res.status(response.status).json({
+        error: `ElevenLabs error (${response.status}): ${errText || 'Synthesis failed'}`,
+      });
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const audioBuffer = Buffer.from(arrayBuffer);
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Content-Length', audioBuffer.length);
+    return res.send(audioBuffer);
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Voice synthesis failed.' });
+  }
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Language Dissection Course running on port ${PORT}`);
 });
