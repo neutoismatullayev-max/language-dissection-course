@@ -1,25 +1,27 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const { Pool } = require('pg');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const DATABASE_URL = process.env.DATABASE_URL || '';
 const DATA_DIR = path.join(__dirname, 'data');
 const ARTICLES_FILE = path.join(DATA_DIR, 'articles.json');
+const STUDY_DATA_FILE = path.join(DATA_DIR, 'study-store.json');
 
 app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ---------------------------------------------------------------------------
+// Private Vault Storage (Protected by ADMIN_TOKEN)
+// ---------------------------------------------------------------------------
 function createJsonArticleStore(filePath) {
   function ensureFile() {
     const dir = path.dirname(filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    if (!fs.existsSync(filePath)) {
-      fs.writeFileSync(filePath, JSON.stringify([], null, 2), 'utf8');
-    }
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(filePath)) fs.writeFileSync(filePath, JSON.stringify([], null, 2), 'utf8');
   }
 
   function readAllRaw() {
@@ -39,9 +41,8 @@ function createJsonArticleStore(filePath) {
   }
 
   return {
-    async list() {
-      return readAllRaw();
-    },
+    async init() { ensureFile(); },
+    async list() { return readAllRaw(); },
     async create({ title, tag, body }) {
       const items = readAllRaw();
       const article = {
@@ -65,8 +66,256 @@ function createJsonArticleStore(filePath) {
   };
 }
 
-const articleStore = createJsonArticleStore(ARTICLES_FILE);
+function createPostgresArticleStore(pool) {
+  return {
+    async init() {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS articles (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          tag TEXT NOT NULL DEFAULT 'Editorial',
+          body TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+    },
+    async list() {
+      const { rows } = await pool.query(
+        'SELECT id, title, tag, body, created_at FROM articles ORDER BY created_at DESC'
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        tag: r.tag,
+        body: r.body,
+        createdAt: new Date(r.created_at).toISOString(),
+      }));
+    },
+    async create({ title, tag, body }) {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const { rows } = await pool.query(
+        `INSERT INTO articles (id, title, tag, body)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, title, tag, body, created_at`,
+        [id, String(title).trim(), String(tag || 'Editorial').trim() || 'Editorial', String(body).trim()]
+      );
+      const r = rows[0];
+      return {
+        id: r.id,
+        title: r.title,
+        tag: r.tag,
+        body: r.body,
+        createdAt: new Date(r.created_at).toISOString(),
+      };
+    },
+    async remove(id) {
+      const res = await pool.query('DELETE FROM articles WHERE id = $1', [id]);
+      return res.rowCount > 0;
+    },
+  };
+}
 
+// ---------------------------------------------------------------------------
+// Study Articles & Words Storage (Articles + Word Pages with Pronunciation)
+// ---------------------------------------------------------------------------
+function createJsonStudyStore(filePath) {
+  function ensureFile() {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, JSON.stringify({ articles: [], words: [] }, null, 2), 'utf8');
+    }
+  }
+
+  function readStore() {
+    ensureFile();
+    try {
+      const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      return {
+        articles: Array.isArray(raw?.articles) ? raw.articles : [],
+        words: Array.isArray(raw?.words) ? raw.words : [],
+      };
+    } catch {
+      return { articles: [], words: [] };
+    }
+  }
+
+  function writeStore(data) {
+    ensureFile();
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+  }
+
+  return {
+    async init() { ensureFile(); },
+    async listArticles() { return readStore().articles; },
+    async createArticle({ title, category, body }) {
+      const store = readStore();
+      const item = {
+        id: `art-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title: String(title).trim(),
+        category: String(category || 'General').trim() || 'General',
+        body: String(body).trim(),
+        createdAt: new Date().toISOString(),
+      };
+      store.articles.unshift(item);
+      writeStore(store);
+      return item;
+    },
+    async removeArticle(id) {
+      const store = readStore();
+      const next = store.articles.filter((a) => a.id !== id);
+      if (next.length === store.articles.length) return false;
+      store.articles = next;
+      writeStore(store);
+      return true;
+    },
+    async listWords() { return readStore().words; },
+    async createWord({ word, languageCode, phonetic, meaning, exampleSentence }) {
+      const store = readStore();
+      const item = {
+        id: `word-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        word: String(word).trim(),
+        languageCode: String(languageCode || 'en-US').trim() || 'en-US',
+        phonetic: String(phonetic || '').trim(),
+        meaning: String(meaning || '').trim(),
+        exampleSentence: String(exampleSentence || '').trim(),
+        createdAt: new Date().toISOString(),
+      };
+      store.words.unshift(item);
+      writeStore(store);
+      return item;
+    },
+    async removeWord(id) {
+      const store = readStore();
+      const next = store.words.filter((w) => w.id !== id);
+      if (next.length === store.words.length) return false;
+      store.words = next;
+      writeStore(store);
+      return true;
+    },
+  };
+}
+
+function createPostgresStudyStore(pool) {
+  return {
+    async init() {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS study_articles (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'General',
+          body TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS study_words (
+          id TEXT PRIMARY KEY,
+          word TEXT NOT NULL,
+          language_code TEXT NOT NULL DEFAULT 'en-US',
+          phonetic TEXT NOT NULL DEFAULT '',
+          meaning TEXT NOT NULL DEFAULT '',
+          example_sentence TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+    },
+    async listArticles() {
+      const { rows } = await pool.query(
+        'SELECT id, title, category, body, created_at FROM study_articles ORDER BY created_at DESC'
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        category: r.category,
+        body: r.body,
+        createdAt: new Date(r.created_at).toISOString(),
+      }));
+    },
+    async createArticle({ title, category, body }) {
+      const id = `art-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const { rows } = await pool.query(
+        `INSERT INTO study_articles (id, title, category, body)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, title, category, body, created_at`,
+        [id, String(title).trim(), String(category || 'General').trim() || 'General', String(body).trim()]
+      );
+      const r = rows[0];
+      return {
+        id: r.id,
+        title: r.title,
+        category: r.category,
+        body: r.body,
+        createdAt: new Date(r.created_at).toISOString(),
+      };
+    },
+    async removeArticle(id) {
+      const res = await pool.query('DELETE FROM study_articles WHERE id = $1', [id]);
+      return res.rowCount > 0;
+    },
+    async listWords() {
+      const { rows } = await pool.query(
+        `SELECT id, word, language_code, phonetic, meaning, example_sentence, created_at
+         FROM study_words ORDER BY created_at DESC`
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        word: r.word,
+        languageCode: r.language_code,
+        phonetic: r.phonetic,
+        meaning: r.meaning,
+        exampleSentence: r.example_sentence,
+        createdAt: new Date(r.created_at).toISOString(),
+      }));
+    },
+    async createWord({ word, languageCode, phonetic, meaning, exampleSentence }) {
+      const id = `word-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const { rows } = await pool.query(
+        `INSERT INTO study_words (id, word, language_code, phonetic, meaning, example_sentence)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, word, language_code, phonetic, meaning, example_sentence, created_at`,
+        [
+          id,
+          String(word).trim(),
+          String(languageCode || 'en-US').trim() || 'en-US',
+          String(phonetic || '').trim(),
+          String(meaning || '').trim(),
+          String(exampleSentence || '').trim(),
+        ]
+      );
+      const r = rows[0];
+      return {
+        id: r.id,
+        word: r.word,
+        languageCode: r.language_code,
+        phonetic: r.phonetic,
+        meaning: r.meaning,
+        exampleSentence: r.example_sentence,
+        createdAt: new Date(r.created_at).toISOString(),
+      };
+    },
+    async removeWord(id) {
+      const res = await pool.query('DELETE FROM study_words WHERE id = $1', [id]);
+      return res.rowCount > 0;
+    },
+  };
+}
+
+const pgPool = DATABASE_URL
+  ? new Pool({ connectionString: DATABASE_URL, ssl: { rejectUnauthorized: false } })
+  : null;
+
+const articleStore = pgPool
+  ? createPostgresArticleStore(pgPool)
+  : createJsonArticleStore(ARTICLES_FILE);
+
+const studyStore = pgPool
+  ? createPostgresStudyStore(pgPool)
+  : createJsonStudyStore(STUDY_DATA_FILE);
+
+// ---------------------------------------------------------------------------
+// Author Authentication Middleware
+// ---------------------------------------------------------------------------
 function extractToken(req) {
   const headerToken = req.get('x-admin-token') || '';
   if (headerToken) return headerToken.trim();
@@ -77,9 +326,7 @@ function extractToken(req) {
 
 function requireAuthor(req, res, next) {
   if (!ADMIN_TOKEN) {
-    return res.status(403).json({
-      error: 'Author access is not configured on the server.',
-    });
+    return res.status(403).json({ error: 'Author access is not configured on the server.' });
   }
   const token = extractToken(req);
   if (!token || token !== ADMIN_TOKEN) {
@@ -88,6 +335,9 @@ function requireAuthor(req, res, next) {
   return next();
 }
 
+// ---------------------------------------------------------------------------
+// Language Model & Voice Helpers
+// ---------------------------------------------------------------------------
 async function generateStructuredJson(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -163,10 +413,18 @@ async function generateFreeformReply(contents, systemInstruction) {
   throw lastError;
 }
 
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
 app.get('/health', (_req, res) => {
-  res.json({ ok: true, service: 'language-dissection-studio', version: '3.1.0' });
+  res.json({
+    ok: true,
+    service: 'language-dissection-studio',
+    storage: pgPool ? 'postgres' : 'json',
+  });
 });
 
+// Private vault routes (strictly protected by ADMIN_TOKEN)
 app.get('/api/articles', requireAuthor, async (_req, res) => {
   try {
     const articles = await articleStore.list();
@@ -198,6 +456,83 @@ app.delete('/api/articles/:id', requireAuthor, async (req, res) => {
     return res.json({ deleted: req.params.id });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Could not delete article.' });
+  }
+});
+
+// Study Articles & Word Pages routes
+app.get('/api/study-articles', async (_req, res) => {
+  try {
+    const articles = await studyStore.listArticles();
+    return res.json({ articles });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not load study articles.' });
+  }
+});
+
+app.post('/api/study-articles', async (req, res) => {
+  try {
+    const { title = '', category = 'General', body = '' } = req.body || {};
+    if (!String(title).trim() || !String(body).trim()) {
+      return res.status(400).json({ error: 'Article title and body are required.' });
+    }
+    const article = await studyStore.createArticle({ title, category, body });
+    return res.status(201).json({ article });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not save study article.' });
+  }
+});
+
+app.delete('/api/study-articles/:id', async (req, res) => {
+  try {
+    const deleted = await studyStore.removeArticle(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Article not found.' });
+    return res.json({ deleted: req.params.id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not delete article.' });
+  }
+});
+
+app.get('/api/study-words', async (_req, res) => {
+  try {
+    const words = await studyStore.listWords();
+    return res.json({ words });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not load words.' });
+  }
+});
+
+app.post('/api/study-words', async (req, res) => {
+  try {
+    const {
+      word = '',
+      languageCode = 'en-US',
+      phonetic = '',
+      meaning = '',
+      exampleSentence = '',
+    } = req.body || {};
+    if (!String(word).trim()) {
+      return res.status(400).json({ error: 'Word or phrase is required.' });
+    }
+    const entry = await studyStore.createWord({
+      word,
+      languageCode,
+      phonetic,
+      meaning,
+      exampleSentence,
+    });
+    return res.status(201).json({ word: entry });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not save word.' });
+  }
+});
+
+app.delete('/api/study-words/:id', async (req, res) => {
+  try {
+    const deleted = await studyStore.removeWord(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Word not found.' });
+    return res.json({ deleted: req.params.id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not delete word.' });
   }
 });
 
@@ -457,6 +792,13 @@ app.post('/api/speak', async (req, res) => {
   }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Language Dissection Studio running on port ${PORT}`);
-});
+Promise.all([articleStore.init(), studyStore.init()])
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Language Dissection Studio running on port ${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Failed to initialize storage:', err);
+    process.exit(1);
+  });
