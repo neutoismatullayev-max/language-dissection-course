@@ -147,12 +147,17 @@ app.post('/api/transcribe', async (req, res) => {
       return res.status(400).json({ error: 'Missing GEMINI_API_KEY in environment variables.' });
     }
 
-    const { audioBase64 = '', mimeType = 'audio/webm' } = req.body || {};
+    const { audioBase64 = '', mimeType = 'audio/webm', language = 'auto' } = req.body || {};
     if (!audioBase64) {
       return res.status(400).json({ error: 'No audio recording received.' });
     }
 
     const cleanMime = String(mimeType || 'audio/webm').split(';')[0].trim();
+    const langHint =
+      language && language !== 'auto'
+        ? `The speaker is likely speaking in language code/label "${language}".`
+        : 'Detect the spoken language automatically.';
+
     const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
     let lastError = null;
 
@@ -176,7 +181,7 @@ app.post('/api/transcribe', async (req, res) => {
                   },
                 },
                 {
-                  text: 'Transcribe this spoken English recording accurately into plain text. Preserve natural phrasing and filler words lightly so speaking analysis can evaluate delivery. Return only the transcript with no preamble or markdown.',
+                  text: `${langHint} Transcribe this audio recording accurately in its original spoken language into plain text. Keep natural phrasing and light speech markers without translating or adding commentary. Return only the transcript.`,
                 },
               ],
             },
@@ -203,7 +208,7 @@ app.post('/api/transcribe', async (req, res) => {
 
 app.post('/api/dissect', async (req, res) => {
   try {
-    const { text = '', mode = 'Writing' } = req.body || {};
+    const { text = '', mode = 'Writing', language = 'auto' } = req.body || {};
     const cleaned = String(text).trim();
     if (!cleaned) {
       return res.status(400).json({ error: 'Please provide text or a transcript to dissect.' });
@@ -214,9 +219,14 @@ app.post('/api/dissect', async (req, res) => {
         ? 'Pay special attention to spoken delivery: filler words, false starts, sentence run-ons, conversational rhythm, and natural spoken phrasing.'
         : 'Focus on prose precision, rhetorical force, syntax variety, and lexical elevation.';
 
+    const languageRule =
+      language && language !== 'auto'
+        ? `Target language context: "${language}". Write your analysis, lexical/delivery notes, elevated rewrite, and spoken critique in that language (matching the sample's language).`
+        : 'Detect the language of the sample automatically and write your analysis, lexical/delivery notes, elevated rewrite, and spoken critique in that same language.';
+
     const prompt = `
 You are a sharp, dramatic senior editor and linguistic anatomist in the style of an authoritative encyclopedia & rhetoric studio.
-Analyze the learner's ${mode} sample below. ${speakingGuidance}
+Analyze the learner's ${mode} sample below. ${speakingGuidance} ${languageRule}
 
 Return strictly valid JSON matching this schema:
 {
@@ -224,8 +234,8 @@ Return strictly valid JSON matching this schema:
   "registerAndTone": "Assessment of formality, cadence, and rhetorical force",
   "syntaxAndStructure": "Analysis of clause variety, sentence rhythm, and cohesion",
   "lexicalNotes": ["2 to 4 concise notes on word choice, collocations, or phrasing to sharpen"],
-  "elevatedRewrite": "A polished, vivid, natural rewrite preserving the learner's exact meaning",
-  "spokenCritique": "A dramatic 2-3 sentence spoken coaching takeaway suitable for voice narration"
+  "elevatedRewrite": "A polished, vivid, natural rewrite preserving the learner's exact meaning in the same language",
+  "spokenCritique": "A dramatic 2-3 sentence spoken coaching takeaway suitable for voice narration in the same language"
 }
 
 Learner (${mode}) sample:

@@ -133,22 +133,6 @@
       letter-spacing: 0.04em;
       color: var(--muted);
     }
-    .tool-links {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .tool-links a {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 0.85rem;
-      padding: 6px 10px;
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      text-decoration: none;
-      color: var(--ink);
-      background: #fff;
-    }
     .article-item {
       border: 1px solid var(--rule);
       border-radius: 4px;
@@ -169,11 +153,10 @@
 <body>
   <header>
     <h1>Language Dissection Course</h1>
-    <p>Editorial Input Desk — Live Transcription, Speaking Critique, Private Articles &amp; AI Workbench</p>
+    <p>Editorial Input Desk — Live Transcription, Speaking Critique &amp; Private Articles (All Languages)</p>
   </header>
 
   <main>
-    <!-- 1. Editorial Input Desk + Live Transcription + Audio Recording + Speaking Analysis -->
     <section class="panel" id="studio-panel">
       <div class="panel-title">
         <span>Editorial Input Desk</span>
@@ -188,20 +171,34 @@
           <option value="Reading">Reading</option>
         </select>
 
+        <label for="lang-select"><strong>Language:</strong></label>
+        <select id="lang-select">
+          <option value="auto" selected>Auto / Any Language</option>
+          <option value="en-US">English</option>
+          <option value="uz-UZ">Uzbek</option>
+          <option value="ru-RU">Russian</option>
+          <option value="es-ES">Spanish</option>
+          <option value="fr-FR">French</option>
+          <option value="de-DE">German</option>
+          <option value="ar-SA">Arabic</option>
+          <option value="ja-JP">Japanese</option>
+          <option value="zh-CN">Chinese</option>
+        </select>
+
         <button type="button" class="accent" id="toggle-mic-btn">Start Live Transcription</button>
         <button type="button" class="secondary" id="record-audio-btn">Record &amp; Transcribe</button>
         <button type="button" class="secondary" id="clear-text-btn">Clear</button>
       </div>
 
       <div class="live-box" id="interim-box">
-        <em>Live interim speech appears here while transcribing (or use "Record &amp; Transcribe" if your browser blocks live speech network streams)...</em>
+        <em>Live speech transcript appears here while transcribing (supports any language; use "Record &amp; Transcribe" if live speech streaming is blocked)...</em>
       </div>
 
-      <textarea id="input-text" placeholder="Speak with live transcription/recording or paste text/transcript to dissect..."></textarea>
+      <textarea id="input-text" placeholder="Speak in any language or paste text/transcript to dissect..."></textarea>
 
       <div class="row" style="margin-top: 12px;">
         <button type="button" id="analyze-btn">Analyze Sample</button>
-        <button type="button" class="secondary" id="speakBtn">Speak Rewrite (ElevenLabs)</button>
+        <button type="button" class="secondary" id="speakBtn">Speak Rewrite</button>
         <span class="status" id="studio-status"></span>
       </div>
 
@@ -235,26 +232,6 @@
       </div>
     </section>
 
-    <!-- 2. Multi-Tab AI Tools Launcher -->
-    <section class="panel" id="ai-tools-panel">
-      <div class="panel-title">
-        <span>AI Workbench — Multi-Tab Launcher</span>
-      </div>
-      <div class="row">
-        <button type="button" class="accent" id="launch-all-ai-btn">Open All AI Tools (Multiple Tabs)</button>
-        <button type="button" class="secondary" id="launch-writing-ai-btn">Open Writing &amp; Research Pair</button>
-        <span class="status" id="ai-launch-status"></span>
-      </div>
-      <div class="tool-links" id="ai-tool-links">
-        <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer">ChatGPT</a>
-        <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>
-        <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer">Gemini</a>
-        <a href="https://www.perplexity.ai" target="_blank" rel="noopener noreferrer">Perplexity</a>
-        <a href="https://elevenlabs.io/app" target="_blank" rel="noopener noreferrer">ElevenLabs Studio</a>
-      </div>
-    </section>
-
-    <!-- 3. Articles + Private Author-Only Publishing Panel -->
     <section class="panel" id="articles-panel">
       <div class="panel-title">
         <span>Editorial Articles</span>
@@ -284,6 +261,7 @@
   <script>
     const inputText = document.getElementById('input-text');
     const modeSelect = document.getElementById('mode-select');
+    const langSelect = document.getElementById('lang-select');
     const micBtn = document.getElementById('toggle-mic-btn');
     const recordBtn = document.getElementById('record-audio-btn');
     const micStatus = document.getElementById('mic-status');
@@ -291,7 +269,6 @@
     const studioStatus = document.getElementById('studio-status');
     const audioPlayer = document.getElementById('audio-player');
 
-    // 1a. Live speech recognition (browser streaming)
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let isListening = false;
@@ -308,11 +285,10 @@
       recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
 
       recognition.onstart = () => {
         isListening = true;
-        micBtn.textContent = 'Stop Transcription';
+        micBtn.textContent = 'Stop Live Transcription';
         micBtn.classList.add('active-rec');
         micStatus.textContent = 'Listening live...';
       };
@@ -338,9 +314,9 @@
 
       recognition.onerror = (e) => {
         if (e.error === 'network') {
-          micStatus.textContent = 'Mic error: network (use "Record & Transcribe" fallback)';
+          micStatus.textContent = 'Mic error: network (use "Record & Transcribe")';
           interimBox.innerHTML =
-            '<strong>Browser speech stream blocked/unreachable:</strong> Click <em>Record &amp; Transcribe</em> to capture audio and transcribe via Gemini.';
+            '<strong>Live speech stream blocked/unreachable:</strong> Click <em>Record &amp; Transcribe</em> to capture audio and transcribe.';
         } else {
           micStatus.textContent = `Mic error: ${e.error}`;
         }
@@ -357,6 +333,12 @@
 
       micBtn.addEventListener('click', () => {
         if (!isListening) {
+          const chosenLang = langSelect.value;
+          if (chosenLang && chosenLang !== 'auto') {
+            recognition.lang = chosenLang;
+          } else {
+            recognition.lang = navigator.language || '';
+          }
           recognition.start();
         } else {
           recognition.stop();
@@ -364,10 +346,9 @@
       });
     } else {
       micBtn.disabled = true;
-      micStatus.textContent = 'Live SpeechRecognition unsupported (use Record & Transcribe)';
+      micStatus.textContent = 'Live speech unavailable (use Record & Transcribe)';
     }
 
-    // 1b. MediaRecorder fallback -> /api/transcribe
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecordingAudio = false;
@@ -399,7 +380,7 @@
                 return;
               }
 
-              micStatus.textContent = 'Transcribing recording via Gemini...';
+              micStatus.textContent = 'Transcribing recording...';
               const reader = new FileReader();
               reader.onloadend = async () => {
                 const base64Data = String(reader.result || '').split(',')[1] || '';
@@ -407,7 +388,11 @@
                   const res = await fetch('/api/transcribe', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ audioBase64: base64Data, mimeType }),
+                    body: JSON.stringify({
+                      audioBase64: base64Data,
+                      mimeType,
+                      language: langSelect.value,
+                    }),
                   });
                   const data = await res.json();
                   if (!res.ok) throw new Error(data.error || 'Transcription failed');
@@ -439,13 +424,13 @@
 
     document.getElementById('clear-text-btn').addEventListener('click', () => {
       inputText.value = '';
-      interimBox.innerHTML = '<em>Live interim speech appears here while transcribing...</em>';
+      interimBox.innerHTML = '<em>Live speech transcript appears here while transcribing...</em>';
     });
 
-    // 2. Dissect endpoint
     document.getElementById('analyze-btn').addEventListener('click', async () => {
       const text = inputText.value.trim();
       const mode = modeSelect.value;
+      const language = langSelect.value;
       if (!text) {
         studioStatus.textContent = 'Enter or transcribe some text first.';
         return;
@@ -455,7 +440,7 @@
         const res = await fetch('/api/dissect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, mode }),
+          body: JSON.stringify({ text, mode, language }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Analysis failed');
@@ -482,7 +467,6 @@
       }
     });
 
-    // 3. ElevenLabs voice button
     document.getElementById('speakBtn').addEventListener('click', async () => {
       const text =
         document.getElementById('out-rewrite').textContent.trim() ||
@@ -513,35 +497,6 @@
       }
     });
 
-    // 4. Multi-tab AI launcher
-    function openTabs(urls) {
-      let opened = 0;
-      urls.forEach((url) => {
-        const win = window.open(url, '_blank', 'noopener,noreferrer');
-        if (win) opened++;
-      });
-      document.getElementById('ai-launch-status').textContent =
-        `Triggered ${urls.length} tabs (${opened} allowed directly; use links below if your browser blocked extra popups).`;
-    }
-
-    document.getElementById('launch-all-ai-btn').addEventListener('click', () => {
-      openTabs([
-        'https://chatgpt.com',
-        'https://claude.ai',
-        'https://gemini.google.com',
-        'https://www.perplexity.ai',
-        'https://elevenlabs.io/app',
-      ]);
-    });
-
-    document.getElementById('launch-writing-ai-btn').addEventListener('click', () => {
-      openTabs([
-        'https://claude.ai',
-        'https://www.perplexity.ai',
-      ]);
-    });
-
-    // 5. Private Author Panel & Articles
     let authorToken = sessionStorage.getItem('author_token') || '';
     const tokenInput = document.getElementById('author-token-input');
     const composer = document.getElementById('author-composer');
