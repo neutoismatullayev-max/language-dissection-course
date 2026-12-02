@@ -719,7 +719,6 @@
       }
     });
 
-    // Live speech & recording
     const SpeechCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
     const liveMicBtn = document.getElementById('live-mic-btn');
     const recordMicBtn = document.getElementById('record-mic-btn');
@@ -830,7 +829,6 @@
       recordMicBtn.disabled = true;
     }
 
-    // Mentor chat
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
     const chatBox = document.getElementById('chat-box');
