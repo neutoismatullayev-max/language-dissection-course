@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Language Analyzer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Student Language Analyzer</h1>
+      <p>Analyze your Writing, Reading, and Speaking performance in real time.</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-mode="writing">Writing</button>
+      <button class="tab-btn" data-mode="reading">Reading</button>
+      <button class="tab-btn" data-mode="speaking">Speaking</button>
+    </div>
+
+    <div class="workspace">
+      <div id="speaking-controls" class="hidden">
+        <button id="record-btn">Start Recording</button>
+        <span id="timer">00:00</span>
+        <p class="hint">Speak into your mic or paste a transcript below.</p>
+      </div>
+
+      <textarea id="text-input" placeholder="Paste your essay or paragraph here to analyze..."></textarea>
+
+      <div class="actions">
+        <button id="analyze-btn">Analyze Text</button>
+        <button id="clear-btn" class="secondary">Clear</button>
+      </div>
+    </div>
+
+    <div id="results" class="results hidden"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
