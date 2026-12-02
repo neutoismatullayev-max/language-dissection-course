@@ -27,6 +27,15 @@ app.get('/mentor', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'mentor.html'));
 });
 
+app.get('/speaking-guide', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'speaking-guide.html'));
+});
+
+app.get('/reading-writing', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'reading-writing.html'));
+});
+
+
 // ---------------------------------------------------------------------------
 // Private Vault Storage (Protected by ADMIN_TOKEN)
 // ---------------------------------------------------------------------------

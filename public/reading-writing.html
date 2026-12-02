@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEXGRID // Reading &amp; Writing Craft</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0a0e16;
+      --bg-surface: #101724;
+      --bg-card: #141d2d;
+      --bg-muted-btn: #1d2738;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --lime: #9fef00;
+      --lime-ink: #090d14;
+      --text-main: #f1f5f9;
+      --text-dim: #9aa6b8;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; font-family: "Inter", sans-serif; color: var(--text-main);
+      background-color: var(--bg-canvas);
+      background-image: linear-gradient(125deg, rgba(23, 33, 50, 0.72) 0%, rgba(16, 23, 36, 0.45) 42%, rgba(10, 14, 22, 0.95) 75%);
+      line-height: 1.55;
+    }
+    h1, h2 { font-family: "Space Grotesk", sans-serif; }
+    .navbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(10, 14, 22, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner {
+      max-width: 1200px; margin: 0 auto; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+      color: var(--text-main); font-family: "Space Grotesk", sans-serif; font-weight: 700;
+      font-size: 1.02rem; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .brand-hex {
+      width: 24px; height: 24px; border-radius: 5px; border: 1.5px solid var(--lime);
+      color: var(--lime); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700;
+    }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      text-decoration: none; font-size: 0.84rem; font-weight: 600; padding: 7px 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); color: var(--text-dim);
+    }
+    .nav-link:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .nav-link.active { color: var(--lime); border-color: var(--lime); background: var(--bg-muted-btn); }
+    .page-wrap { max-width: 1200px; margin: 26px auto 72px; padding: 0 24px; }
+    .surface { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 22px; }
+    .btn {
+      font-family: "Inter", sans-serif; font-size: 0.84rem; font-weight: 600; padding: 8px 14px;
+      border-radius: var(--radius-sm); border: 1px solid transparent; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-lime { background: var(--lime); color: var(--lime-ink); }
+    .btn-slate { background: var(--bg-muted-btn); color: var(--text-main); border-color: var(--border-subtle); }
+    .status-msg { font-size: 0.86rem; color: var(--text-dim); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand"><span class="brand-hex">L</span><span>LEXGRID</span></a>
+      <div class="nav-links">
+        <a href="/" class="nav-link">Main Hub</a>
+        <a href="/articles" class="nav-link">Articles</a>
+        <a href="/words" class="nav-link">Words</a>
+        <a href="/speaking-guide" class="nav-link">Spoken &amp; Pronunciation</a>
+        <a href="/reading-writing" class="nav-link active">Reading &amp; Writing</a>
+        <a href="/mentor" class="nav-link">Mentor</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-wrap">
+    <section class="surface">
+      <h1 style="margin:0; font-size:1.45rem;">Reading Comprehension &amp; Writing Craft</h1>
+      <p class="status-msg" style="margin:8px 0 16px;">
+        Jump to your dedicated Articles reader, Word pronunciation bank, or the full AI Mentor page.
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="/articles" class="btn btn-lime">Go to Articles Page</a>
+        <a href="/articles" target="_blank" rel="noopener" class="btn btn-slate">Articles (New Tab) ↗</a>
+        <a href="/words" class="btn btn-slate">Go to Words Page</a>
+        <a href="/mentor" class="btn btn-slate">Go to Mentor Page</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
