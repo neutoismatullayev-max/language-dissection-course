@@ -11,9 +11,6 @@ const ARTICLES_FILE = path.join(DATA_DIR, 'articles.json');
 app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ---------------------------------------------------------------------------
-// Upgradable Storage Adapter (swap to DB later without touching route handlers)
-// ---------------------------------------------------------------------------
 function createJsonArticleStore(filePath) {
   function ensureFile() {
     const dir = path.dirname(filePath);
@@ -70,9 +67,6 @@ function createJsonArticleStore(filePath) {
 
 const articleStore = createJsonArticleStore(ARTICLES_FILE);
 
-// ---------------------------------------------------------------------------
-// Author Authentication Middleware
-// ---------------------------------------------------------------------------
 function extractToken(req) {
   const headerToken = req.get('x-admin-token') || '';
   if (headerToken) return headerToken.trim();
@@ -94,9 +88,6 @@ function requireAuthor(req, res, next) {
   return next();
 }
 
-// ---------------------------------------------------------------------------
-// Language Model & Voice Helpers
-// ---------------------------------------------------------------------------
 async function generateStructuredJson(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -172,11 +163,8 @@ async function generateFreeformReply(contents, systemInstruction) {
   throw lastError;
 }
 
-// ---------------------------------------------------------------------------
-// Routes
-// ---------------------------------------------------------------------------
 app.get('/health', (_req, res) => {
-  res.json({ ok: true, service: 'language-dissection-studio', version: '2.0.0' });
+  res.json({ ok: true, service: 'language-dissection-studio', version: '3.1.0' });
 });
 
 app.get('/api/articles', requireAuthor, async (_req, res) => {
@@ -287,52 +275,82 @@ app.post('/api/dissect', async (req, res) => {
 
     const normalizedMode = ['Speaking', 'Reading', 'Writing'].includes(mode) ? mode : 'Speaking';
 
-    const modeDirective =
-      normalizedMode === 'Speaking'
-        ? 'Prioritize real spoken conversation: natural cadence, contractions, everyday phrasing, fillers/hesitations, stress patterns, and whether a fluent speaker would actually say this aloud.'
-        : normalizedMode === 'Reading'
-          ? 'Prioritize reading mastery: nuance, implied meaning, idiomatic/collocational traps, clause logic, and subtle shifts in tone or stance.'
-          : 'Prioritize strong writing craft: clarity, rhythm, syntactic variety, precision of diction, and natural expression without sounding stiff or artificial.';
-
     const languageDirective =
       language && language !== 'auto'
-        ? `Language preference "${language}" is set, but adapt automatically if the sample is written in another language. Report detectedLanguage and detectedCode (BCP-47) accurately, and write all explanations, examples, rewrite, and critique in the sample's language.`
-        : 'Detect the language of the input automatically across any language. Set detectedLanguage and detectedCode (BCP-47), and write all analysis fields, examples, rewrite, and critique in that same language.';
+        ? `Language preference "${language}" is set, but adapt automatically if the sample is written in another language. Report detectedLanguage and detectedCode (BCP-47) accurately, and write all fields in the sample's language.`
+        : 'Detect the language of the input automatically across any language. Set detectedLanguage and detectedCode (BCP-47), and write all fields in that same language.';
 
-    const prompt = `
-You are an incisive, practical language coach and editorial anatomist dedicated to Reading, Speaking, and Writing.
-Examine the learner's ${normalizedMode} input below. ${modeDirective} ${languageDirective}
+    let modeSchemaAndPrompt = '';
 
-Return strictly valid JSON matching this schema:
+    if (normalizedMode === 'Speaking') {
+      modeSchemaAndPrompt = `
+You are a dedicated SPOKEN LANGUAGE & CONVERSATION coach. Do NOT treat this as a formal essay.
+Focus strictly on how a real person speaks aloud: real-speech naturalness, contractions, rhythm, fillers/false starts, everyday phrasing, and whether this actually works in real conversation.
+
+Return strictly valid JSON:
 {
   "detectedLanguage": "Detected language name",
-  "detectedCode": "BCP-47 code such as en-US, uz-UZ, ru-RU, es-ES, fr-FR, de-DE, ar-SA, ja-JP, zh-CN",
-  "realSpeechVerdict": "Explicit verdict on REAL SPEECH usage (e.g., 'Yes — sounds natural in real speech', 'Careful — workable, but a bit stiff aloud', or 'No — reads like textbook/written prose rather than real speech') with a clear explanation of why.",
-  "headlineVerdict": "Sharp, authoritative 6-12 word editorial verdict",
-  "registerAndTone": "Assessment of register, tone, social context, and naturalness",
-  "syntaxAndStructure": "Breakdown of sentence structure, phrasing, and flow for ${normalizedMode}",
-  "lexicalNotes": [
-    "Practical note #1 on word choice, collocations, or phrasing",
-    "Practical note #2 on nuance or natural usage",
-    "Practical note #3 on common pitfalls or improvements"
+  "detectedCode": "BCP-47 code",
+  "headlineVerdict": "Sharp spoken verdict (6-12 words)",
+  "primaryBreakdown": "Direct REAL SPEECH verdict: tell clearly if you can use this in real speech, if it sounds stiff/bookish/unnatural aloud, and why.",
+  "secondaryBreakdown": "Spoken cadence, contractions, fillers, and conversational flow.",
+  "notes": ["3-4 spoken phrasing & pronunciation/delivery notes"],
+  "examples": [
+    "Everyday real-speech version #1",
+    "Casual spoken variation #2",
+    "Natural direct way to say it aloud #3",
+    "Confident conversational alternative #4"
   ],
-  "moreExamples": [
-    "Natural everyday spoken example #1",
-    "Casual/conversational example #2",
-    "Clear & direct alternative #3",
-    "Refined/polished example #4",
-    "Situational real-world example #5"
+  "refinedVersion": "Most natural way to say this aloud in real speech",
+  "takeaway": "2-3 sentence speaking practice tip for real-world conversation"
+}`;
+    } else if (normalizedMode === 'Reading') {
+      modeSchemaAndPrompt = `
+You are a dedicated READING COMPREHENSION & TEXT ANATOMY specialist. Do NOT judge it as casual spoken dialogue.
+Focus strictly on what the passage means beneath the surface: core argument/meaning, implied assumptions or stance, complex clauses/idioms, and key terms in context.
+
+Return strictly valid JSON:
+{
+  "detectedLanguage": "Detected language name",
+  "detectedCode": "BCP-47 code",
+  "headlineVerdict": "Sharp reading takeaway verdict (6-12 words)",
+  "primaryBreakdown": "Core meaning & author/speaker stance: what the passage is actually saying and implying.",
+  "secondaryBreakdown": "Clause structure, logical transitions, and potential reading traps.",
+  "notes": ["3-4 key vocabulary items, idioms, or nuances in context"],
+  "examples": [
+    "Plain-language paraphrase #1",
+    "Concise summary sentence #2",
+    "Example sentence using a key term/phrase in context #3",
+    "Second example sentence showing another nuance #4"
   ],
-  "elevatedRewrite": "A natural, high-impact rewrite keeping the original intent",
-  "spokenCritique": "Actionable 2-3 sentence coaching note on real-world usage and delivery"
-}
+  "refinedVersion": "Crystal-clear plain-English/target-language restatement of the passage's core point",
+  "takeaway": "2-3 sentence reading strategy note on how to read or unpack similar passages faster"
+}`;
+    } else {
+      modeSchemaAndPrompt = `
+You are a dedicated WRITING & PROSE CRAFT editor. Do NOT focus on spoken fillers or voice delivery.
+Focus strictly on written clarity, sentence rhythm, syntactic variety, word precision, and clean structure.
 
-Learner (${normalizedMode}) sample:
-"""
-${cleaned}
-"""
-`;
+Return strictly valid JSON:
+{
+  "detectedLanguage": "Detected language name",
+  "detectedCode": "BCP-47 code",
+  "headlineVerdict": "Sharp writing craft verdict (6-12 words)",
+  "primaryBreakdown": "Tone, register, and clarity of the written draft.",
+  "secondaryBreakdown": "Sentence variety, transitions, and structural polish.",
+  "notes": ["3-4 specific word-choice, grammar, or style improvements"],
+  "examples": [
+    "Crisp & direct written version #1",
+    "Polished editorial version #2",
+    "Concise streamlined version #3",
+    "Expressive alternative phrasing #4"
+  ],
+  "refinedVersion": "Strong, publication-ready written revision keeping the author's intent",
+  "takeaway": "2-3 sentence writing craft tip for strengthening future drafts"
+}`;
+    }
 
+    const prompt = `${modeSchemaAndPrompt}\n${languageDirective}\n\nInput sample:\n"""\n${cleaned}\n"""`;
     const analysis = await generateStructuredJson(prompt);
     return res.json({ analysis });
   } catch (err) {
@@ -361,8 +379,8 @@ Behavior rules:
 - Obey explicit user commands directly (such as translating to a requested language, generating more examples, comparing formal vs. spoken phrasing, or evaluating whether something works in real speech).
 - Automatically switch to and respond in whatever language the user writes their message in, unless they ask for output in a specific target language.
 - Stay focused on Reading, Speaking, Writing, phrasing, translation, tone, and real-world usage. Answer directly, naturally, and thoroughly.
-- Active studio mode: ${mode}. Language preference: ${language}.
-${sampleText ? `Current text on the studio desk:\n"""\n${String(sampleText).slice(0, 3500)}\n"""` : ''}
+- Current active tab/mode: ${mode}. Language preference: ${language}.
+${sampleText ? `Text currently in the ${mode} tab:\n"""\n${String(sampleText).slice(0, 3500)}\n"""` : ''}
 `;
 
     const safeHistory = Array.isArray(history)
@@ -440,5 +458,5 @@ app.post('/api/speak', async (req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Language Dissection Studio v2 running on port ${PORT}`);
+  console.log(`Language Dissection Studio running on port ${PORT}`);
 });
