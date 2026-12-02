@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEXGRID — Reading · Speaking · Writing · Articles · Words</title>
+  <title>LEXGRID — Reading · Speaking · Writing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -41,9 +41,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    h1, h2, h3, .display-font {
-      font-family: "Space Grotesk", "Inter", sans-serif;
-    }
+    h1, h2, h3 { font-family: "Space Grotesk", "Inter", sans-serif; }
 
     .navbar {
       position: sticky;
@@ -90,129 +88,120 @@
       font-weight: 700;
     }
 
-    .page-switch {
+    .nav-links {
       display: flex;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    .nav-page-btn {
-      font-family: "Inter", sans-serif;
-      font-size: 0.85rem;
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.84rem;
       font-weight: 600;
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-subtle);
-      background: transparent;
       color: var(--text-dim);
-      cursor: pointer;
+      background: transparent;
     }
 
-    .nav-page-btn:hover { color: var(--text-main); border-color: var(--border-strong); }
-    .nav-page-btn.active {
-      background: var(--bg-muted-btn);
-      color: var(--lime);
-      border-color: var(--lime);
-    }
-
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      font-family: "Inter", sans-serif;
-      font-size: 0.85rem;
-      font-weight: 600;
-      padding: 9px 15px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
-
-    .btn-lime { background: var(--lime); color: var(--lime-ink); }
-    .btn-lime:hover { background: var(--lime-hover); }
-
-    .btn-slate {
-      background: var(--bg-muted-btn);
-      color: var(--text-main);
-      border-color: var(--border-subtle);
-    }
-    .btn-slate:hover { background: #243147; border-color: var(--border-strong); }
-
-    .btn-rec { background: #ef4444; color: #ffffff; }
+    .nav-link:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .nav-link.active { color: var(--lime); border-color: var(--lime); background: var(--bg-muted-btn); }
 
     .page-wrap {
       max-width: 1240px;
-      margin: 24px auto 72px;
+      margin: 26px auto 72px;
       padding: 0 24px;
     }
 
-    .tabs-header-wrap { margin-bottom: 18px; }
+    .hero-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
 
-    .tab-bar {
+    @media (max-width: 900px) { .hero-row { grid-template-columns: 1fr; } }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(2rem, 4.2vw, 3.1rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-sub {
+      margin: 12px 0 18px;
+      color: var(--text-dim);
+      max-width: 60ch;
+      font-size: 0.98rem;
+    }
+
+    .status-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.88rem;
+    }
+    .status-row:last-child { border-bottom: none; }
+    .status-key { color: var(--text-dim); }
+    .status-val { font-weight: 600; color: #ffffff; }
+    .status-val.lime { color: var(--lime); }
+
+    .mode-bar {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
+      margin-bottom: 18px;
     }
 
-    @media (max-width: 720px) {
-      .tab-bar { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 720px) { .mode-bar { grid-template-columns: 1fr; } }
 
-    .tab-btn {
+    .mode-card-btn {
       text-align: left;
-      padding: 15px 18px;
+      padding: 16px 18px;
       border-radius: var(--radius-md);
-      background: rgba(16, 23, 36, 0.75);
+      background: rgba(16, 23, 36, 0.8);
       border: 1px solid var(--border-subtle);
       color: var(--text-dim);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
     }
 
-    .tab-btn:hover { color: var(--text-main); border-color: var(--border-strong); }
-    .tab-btn.active {
+    .mode-card-btn:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .mode-card-btn.active {
       background: var(--bg-surface);
       border-color: var(--lime);
       color: #ffffff;
       box-shadow: inset 0 0 0 1px rgba(159, 239, 0, 0.25);
     }
 
-    .tab-btn .tab-title {
+    .mode-card-title {
       display: block;
       font-family: "Space Grotesk", sans-serif;
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
-      margin-bottom: 3px;
     }
-
-    .tab-btn .tab-sub {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--text-faint);
-    }
-
-    .tab-btn.active .tab-sub { color: var(--text-dim); }
 
     .main-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.32fr) minmax(350px, 0.92fr);
+      grid-template-columns: minmax(0, 1.32fr) minmax(340px, 0.92fr);
       gap: 24px;
       align-items: start;
     }
 
-    @media (max-width: 1000px) {
-      .main-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
 
     .surface {
       background: var(--bg-surface);
@@ -232,16 +221,31 @@
       border-bottom: 1px solid var(--border-subtle);
     }
 
-    .surface-title { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    .surface-hint { margin: 4px 0 0; font-size: 0.86rem; color: var(--text-dim); }
+    .surface-title { margin: 0; font-size: 1.22rem; font-weight: 700; }
+    .surface-hint { margin: 4px 0 0; font-size: 0.85rem; color: var(--text-dim); }
 
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
+    .btn {
+      font-family: "Inter", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
       align-items: center;
-      margin-bottom: 14px;
+      gap: 6px;
     }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
+    .btn-lime { background: var(--lime); color: var(--lime-ink); }
+    .btn-lime:hover { background: var(--lime-hover); }
+    .btn-slate { background: var(--bg-muted-btn); color: var(--text-main); border-color: var(--border-subtle); }
+    .btn-slate:hover { background: #243147; border-color: var(--border-strong); }
+    .btn-rec { background: #ef4444; color: #ffffff; }
+
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 
     select, input[type="text"], textarea {
       font-family: "Inter", sans-serif;
@@ -253,14 +257,9 @@
       padding: 9px 12px;
     }
 
-    select:focus, input[type="text"]:focus, textarea:focus {
-      outline: none;
-      border-color: var(--lime);
-    }
-
     textarea.editor-area {
       width: 100%;
-      min-height: 150px;
+      min-height: 155px;
       resize: vertical;
       padding: 14px;
       font-size: 0.96rem;
@@ -286,14 +285,7 @@
       color: var(--text-faint);
     }
 
-    .action-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-top: 14px;
-    }
-
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
     .status-msg { font-size: 0.84rem; color: var(--text-dim); }
 
     .results-stack { margin-top: 20px; display: grid; gap: 12px; }
@@ -313,7 +305,7 @@
       color: var(--lime);
     }
 
-    .verdict-card .headline { margin: 6px 0 0; font-size: 1.2rem; font-weight: 600; color: #ffffff; }
+    .verdict-card .headline { margin: 6px 0 0; font-size: 1.18rem; font-weight: 600; color: #ffffff; }
 
     .detail-card {
       background: var(--bg-card);
@@ -332,28 +324,9 @@
     }
 
     .detail-card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-    .rewrite-text { font-size: 1.02rem; font-weight: 500; color: #ffffff; }
-
-    .mentor-sticky { position: sticky; top: 76px; }
-    @media (max-width: 1000px) { .mentor-sticky { position: static; } }
-
-    .quick-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-
-    .prompt-pill {
-      font-family: "Inter", sans-serif;
-      font-size: 0.78rem;
-      font-weight: 500;
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-card);
-      color: var(--text-dim);
-      cursor: pointer;
-    }
-    .prompt-pill:hover { color: var(--text-main); border-color: var(--lime); }
 
     .chat-box {
-      height: 410px;
+      height: 400px;
       overflow-y: auto;
       background: var(--bg-canvas);
       border: 1px solid var(--border-subtle);
@@ -373,767 +346,425 @@
       line-height: 1.55;
     }
 
-    .chat-bubble.user {
-      background: var(--bg-muted-btn);
-      border: 1px solid var(--border-strong);
-      align-self: flex-end;
-      max-width: 90%;
-    }
-
-    .chat-bubble.model {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-left: 3px solid var(--lime);
-      align-self: flex-start;
-      max-width: 95%;
-    }
-
+    .chat-bubble.user { background: var(--bg-muted-btn); border: 1px solid var(--border-strong); align-self: flex-end; max-width: 90%; }
+    .chat-bubble.model { background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 3px solid var(--lime); align-self: flex-start; max-width: 95%; }
     .chat-sender { font-size: 0.72rem; font-weight: 600; color: var(--text-faint); margin-bottom: 3px; }
     .chat-input-row { display: flex; gap: 8px; }
     .chat-input-row input { flex: 1; min-width: 0; }
 
-    /* Articles & Words Pages */
-    .two-col-page {
-      display: grid;
-      grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.3fr);
-      gap: 24px;
-      align-items: start;
-    }
-
-    @media (max-width: 960px) {
-      .two-col-page { grid-template-columns: 1fr; }
-    }
-
-    .item-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-      margin-top: 12px;
-    }
-
-    .item-meta {
-      font-size: 0.76rem;
-      color: var(--text-faint);
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .clickable-word {
-      cursor: pointer;
-      border-radius: 3px;
-      padding: 0 2px;
-      transition: background 0.12s ease, color 0.12s ease;
-    }
-
-    .clickable-word:hover {
-      background: rgba(159, 239, 0, 0.18);
-      color: var(--lime);
-    }
-
-    .word-inspector {
-      margin-top: 14px;
-      padding: 14px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-    }
-
-    .word-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    .word-tile {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .word-head-term {
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 1.18rem;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .phonetic-tag {
-      font-size: 0.82rem;
-      color: var(--lime);
-    }
-
-    .vault-container {
-      max-width: 1240px;
-      margin: 24px auto 72px;
-      padding: 0 24px;
-    }
-
-    .vault-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 14px 16px;
-      margin-top: 12px;
-    }
-
-    .vault-date { font-size: 0.78rem; color: var(--text-faint); margin-bottom: 6px; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <nav class="navbar">
     <div class="nav-inner">
-      <a href="#" class="brand" id="brand-home-link">
-        <span class="brand-hex">L</span>
-        <span>LEXGRID</span>
-      </a>
-
-      <div class="page-switch" role="navigation" aria-label="Pages">
-        <a href="/" class="nav-page-btn active" style="text-decoration:none;">Studio</a>
-        <a href="/articles" target="_blank" rel="noopener" class="nav-page-btn" style="text-decoration:none;">Articles ↗</a>
-        <a href="/words" target="_blank" rel="noopener" class="nav-page-btn" style="text-decoration:none;">Words ↗</a>
-        <a href="/speaking-guide" target="_blank" rel="noopener" class="nav-page-btn" style="text-decoration:none;">Spoken ↗</a>
-        <a href="/reading-writing" target="_blank" rel="noopener" class="nav-page-btn" style="text-decoration:none;">Reading/Writing ↗</a>
-        <a href="/mentor" target="_blank" rel="noopener" class="nav-page-btn" style="text-decoration:none;">Mentor ↗</a>
-      </div>
-
-      <div class="nav-actions">
-        <span class="status-msg" id="top-lang-label">Auto Language</span>
-        <button type="button" class="btn btn-lime btn-sm" id="open-mentor-btn">Mentor</button>
+      <a href="/" class="brand"><span class="brand-hex">L</span><span>LEXGRID</span></a>
+      <div class="nav-links">
+        <a href="/" class="nav-link active">Studio Desk</a>
+        <a href="/articles" target="_blank" rel="noopener" class="nav-link">Articles ↗</a>
+        <a href="/words" target="_blank" rel="noopener" class="nav-link">Words ↗</a>
+        <a href="/speaking-guide" target="_blank" rel="noopener" class="nav-link">Spoken ↗</a>
+        <a href="/reading-writing" target="_blank" rel="noopener" class="nav-link">Reading/Writing ↗</a>
+        <a href="/mentor" target="_blank" rel="noopener" class="nav-link">Mentor ↗</a>
       </div>
     </div>
   </nav>
 
   <audio id="audio-player" controls class="hidden" style="max-width:1240px; width:calc(100% - 48px); margin:14px auto 0; display:block;"></audio>
 
-  <!-- PAGE 1: Speaking / Reading / Writing Studio + Mentor -->
-  <div class="page-wrap" id="page-studio">
-    <div class="tabs-header-wrap">
-      <div class="tab-bar" role="tablist" aria-label="Skill Tabs">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="Speaking">
-          <span class="tab-title">1. Speaking Tab</span>
-          <span class="tab-sub">Live/recorded speech, real-speech verdicts &amp; spoken variations</span>
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="Reading">
-          <span class="tab-title">2. Reading Tab</span>
-          <span class="tab-sub">Passage meaning, nuance, idioms in context &amp; paraphrases</span>
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="Writing">
-          <span class="tab-title">3. Writing Tab</span>
-          <span class="tab-sub">Draft polish, sentence rhythm, clarity &amp; rewrites</span>
-        </button>
+  <div class="page-wrap">
+    <div class="hero-row">
+      <div>
+        <h1 class="hero-title">Master reading, speaking, and writing in any language</h1>
+        <p class="hero-sub">
+          Switch modes cleanly, test whether phrases work in real speech, generate natural variations, and jump to dedicated Articles or Words pages in new tabs.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-lime" id="hero-analyze-btn">Analyze Sample</button>
+          <a href="#mentor-desk" class="btn btn-slate">Ask Mentor</a>
+        </div>
       </div>
+
+      <aside class="status-panel">
+        <div class="status-row">
+          <span class="status-key">Active Mode</span>
+          <span class="status-val lime" id="badge-active-mode">Speaking</span>
+        </div>
+        <div class="status-row">
+          <span class="status-key">Language Detection</span>
+          <span class="status-val" id="badge-lang-mode">Auto (All Languages)</span>
+        </div>
+        <div class="status-row">
+          <span class="status-key">Sample Length</span>
+          <span class="status-val" id="badge-word-count">0 words</span>
+        </div>
+      </aside>
+    </div>
+
+    <div class="mode-bar" role="tablist" aria-label="Skill Modes">
+      <button type="button" class="mode-card-btn active" role="tab" aria-selected="true" data-mode="Speaking">
+        <span class="mode-card-title">Speaking &amp; Real Speech</span>
+      </button>
+      <button type="button" class="mode-card-btn" role="tab" aria-selected="false" data-mode="Reading">
+        <span class="mode-card-title">Reading &amp; Nuance</span>
+      </button>
+      <button type="button" class="mode-card-btn" role="tab" aria-selected="false" data-mode="Writing">
+        <span class="mode-card-title">Writing &amp; Phrasing</span>
+      </button>
     </div>
 
     <main class="main-grid">
-      <div>
-        <section class="surface" id="active-tab-panel">
-          <div class="surface-header">
-            <div>
-              <h1 class="surface-title" id="tab-heading">Speaking Workspace</h1>
-              <p class="surface-hint" id="tab-subtitle">Isolated to Speaking: test if a phrase works in real speech, get spoken variations, or transcribe your voice.</p>
-            </div>
-            <select id="lang-select" aria-label="Language">
-              <option value="auto" selected>Auto Switch (All Languages)</option>
-              <option value="en-US">English</option>
-              <option value="uz-UZ">Uzbek</option>
-              <option value="ru-RU">Russian</option>
-              <option value="es-ES">Spanish</option>
-              <option value="fr-FR">French</option>
-              <option value="de-DE">German</option>
-              <option value="ar-SA">Arabic</option>
-              <option value="ja-JP">Japanese</option>
-              <option value="zh-CN">Chinese</option>
-              <option value="tr-TR">Turkish</option>
-              <option value="ko-KR">Korean</option>
-            </select>
+      <section class="surface">
+        <div class="surface-header">
+          <div>
+            <h2 class="surface-title" id="desk-heading">Language Dissection Desk — Speaking</h2>
+            <p class="surface-hint" id="desk-hint">Test if a phrase sounds natural in real conversation or transcribe your voice.</p>
           </div>
+          <select id="lang-select" aria-label="Language">
+            <option value="auto" selected>Auto Switch (All Languages)</option>
+            <option value="en-US">English</option>
+            <option value="uz-UZ">Uzbek</option>
+            <option value="ru-RU">Russian</option>
+            <option value="es-ES">Spanish</option>
+            <option value="fr-FR">French</option>
+            <option value="de-DE">German</option>
+            <option value="ar-SA">Arabic</option>
+            <option value="ja-JP">Japanese</option>
+            <option value="zh-CN">Chinese</option>
+            <option value="tr-TR">Turkish</option>
+          </select>
+        </div>
 
-          <div class="controls-row" id="speaking-mic-controls">
-            <button type="button" class="btn btn-lime" id="live-mic-btn">Start Live Transcription</button>
-            <button type="button" class="btn btn-slate" id="record-mic-btn">Record &amp; Transcribe</button>
-            <button type="button" class="btn btn-slate" id="clear-btn">Clear Tab</button>
+        <div class="controls-row" id="mic-row">
+          <button type="button" class="btn btn-lime" id="live-mic-btn">Start Live Transcription</button>
+          <button type="button" class="btn btn-slate" id="record-mic-btn">Record &amp; Transcribe</button>
+          <button type="button" class="btn btn-slate" id="clear-btn">Clear</button>
+        </div>
+
+        <div class="transcript-bar" id="mic-status-bar">
+          <strong id="mic-status-label">Mic ready</strong> —
+          <span>Speak in any language or use <strong>Record &amp; Transcribe</strong>.</span>
+        </div>
+
+        <textarea
+          id="sample-input"
+          class="editor-area"
+          placeholder="Type, paste, or speak in any language..."
+        ></textarea>
+
+        <div class="meta-line">
+          <span id="char-word-meta">0 words · 0 characters</span>
+          <span>Ctrl+Enter to analyze</span>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="btn btn-lime" id="analyze-btn">Dissect &amp; Give Examples</button>
+          <button type="button" class="btn btn-slate" id="speak-btn">Pronounce</button>
+          <button type="button" class="btn btn-slate" id="send-mentor-btn">Send to Mentor</button>
+          <span class="status-msg" id="desk-status"></span>
+        </div>
+
+        <div class="results-stack hidden" id="results-panel">
+          <div class="verdict-card">
+            <div class="eyebrow" id="res-eyebrow">Verdict</div>
+            <p class="headline" id="res-headline"></p>
           </div>
-
-          <div class="transcript-bar" id="transcript-status-box">
-            <strong id="mic-state-text">Mic ready</strong> —
-            <span>Speak in any language or use <strong>Record &amp; Transcribe</strong> if live speech streaming is blocked in your browser.</span>
+          <div class="detail-card">
+            <h3>Primary Breakdown</h3>
+            <div id="res-primary"></div>
           </div>
-
-          <textarea
-            id="sample-input"
-            class="editor-area"
-            placeholder="Speak or type what you want to say in real speech..."
-          ></textarea>
-
-          <div class="meta-line">
-            <span id="word-char-readout">0 words · 0 characters</span>
-            <span>Ctrl+Enter to analyze this tab</span>
+          <div class="detail-card">
+            <h3>Structure &amp; Cadence</h3>
+            <div id="res-secondary"></div>
           </div>
-
-          <div class="action-bar">
-            <button type="button" class="btn btn-lime" id="analyze-btn">Analyze Speaking</button>
-            <button type="button" class="btn btn-slate" id="speak-btn">Pronounce Result</button>
-            <button type="button" class="btn btn-slate" id="send-to-mentor-btn">Send to Mentor</button>
-            <span class="status-msg" id="studio-status"></span>
+          <div class="detail-card">
+            <h3>Natural Variations</h3>
+            <ul id="res-examples"></ul>
           </div>
-
-          <div class="results-stack hidden" id="results-panel">
-            <div class="verdict-card">
-              <div class="eyebrow" id="lbl-headline">Speaking Verdict</div>
-              <p class="headline" id="res-headline"></p>
+          <div class="detail-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <h3 style="margin:0;">Refined Version</h3>
+              <button type="button" class="btn btn-slate btn-sm" id="copy-refined-btn">Copy</button>
             </div>
-
-            <div class="detail-card">
-              <h3 id="lbl-primary">Real Speech &amp; Everyday Usage</h3>
-              <div id="res-primary"></div>
-            </div>
-
-            <div class="detail-card">
-              <h3 id="lbl-secondary">Spoken Cadence &amp; Delivery</h3>
-              <div id="res-secondary"></div>
-            </div>
-
-            <div class="detail-card">
-              <h3 id="lbl-examples">Natural Spoken Variations</h3>
-              <ul id="res-examples"></ul>
-            </div>
-
-            <div class="detail-card">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                <h3 id="lbl-refined" style="margin:0;">Most Natural Spoken Phrasing</h3>
-                <button type="button" class="btn btn-slate btn-sm" id="copy-btn">Copy</button>
-              </div>
-              <div class="rewrite-text" id="res-refined"></div>
-            </div>
-
-            <div class="detail-card">
-              <h3 id="lbl-notes">Speaking Notes</h3>
-              <ul id="res-notes"></ul>
-            </div>
-
-            <div class="detail-card">
-              <h3 id="lbl-takeaway">Speaking Coaching Takeaway</h3>
-              <div id="res-takeaway"></div>
-            </div>
+            <div id="res-refined" style="font-weight:600; color:#fff;"></div>
           </div>
-        </section>
-      </div>
-
-      <aside class="mentor-sticky">
-        <section class="surface" id="mentor-desk">
-          <div class="surface-header">
-            <h2 class="surface-title">AI Mentor</h2>
-            <button type="button" class="btn btn-slate btn-sm" id="clear-chat-btn">Clear</button>
+          <div class="detail-card">
+            <h3>Notes</h3>
+            <ul id="res-notes"></ul>
           </div>
-
-          <div class="quick-prompts" id="quick-prompts"></div>
-
-          <div class="chat-box" id="chat-box">
-            <div class="chat-bubble model">
-              <div class="chat-sender">Mentor</div>
-              Ask me to translate, give more examples, or tell you whether a phrase works in real speech—always aligned with your active tab.
-            </div>
+          <div class="detail-card">
+            <h3>Takeaway</h3>
+            <div id="res-takeaway"></div>
           </div>
+        </div>
+      </section>
 
-          <form class="chat-input-row" id="chat-form">
-            <input type="text" id="chat-input" placeholder="Message mentor or give a command..." autocomplete="off" />
-            <button type="submit" class="btn btn-lime">Send</button>
-          </form>
-          <div class="status-msg" id="chat-status" style="margin-top:8px;"></div>
-        </section>
+      <aside class="surface" id="mentor-desk">
+        <div class="surface-header">
+          <h2 class="surface-title">AI Mentor</h2>
+          <button type="button" class="btn btn-slate btn-sm" id="clear-chat-btn">Clear</button>
+        </div>
+
+        <div class="chat-box" id="chat-box">
+          <div class="chat-bubble model">
+            <div class="chat-sender">Mentor</div>
+            Ask me to translate, compare spoken vs. written phrasing, or give more examples in your active mode.
+          </div>
+        </div>
+
+        <form class="chat-input-row" id="chat-form">
+          <input type="text" id="chat-input" placeholder="Message mentor..." autocomplete="off" />
+          <button type="submit" class="btn btn-lime">Send</button>
+        </form>
+        <div class="status-msg" id="chat-status" style="margin-top:8px;"></div>
       </aside>
     </main>
   </div>
 
-  <!-- PAGE 2: Articles Page (Add Articles & Click Words to Pronounce or Save) -->
-  <div class="page-wrap hidden" id="page-articles">
-    <div class="two-col-page">
-      <section class="surface">
-        <div class="surface-header">
-          <div>
-            <h1 class="surface-title">Add Article</h1>
-            <p class="surface-hint">Create an article to read, click words to pronounce, and save vocabulary.</p>
-          </div>
-        </div>
-
-        <div style="display:grid; gap:10px;">
-          <input type="text" id="study-art-title" placeholder="Article title..." />
-          <input type="text" id="study-art-category" placeholder="Topic / Category (e.g. Speaking, Culture, Tech)" value="General" />
-          <textarea id="study-art-body" class="editor-area" style="min-height:170px;" placeholder="Paste or write your article text here..."></textarea>
-          <div class="action-bar" style="margin-top:4px;">
-            <button type="button" class="btn btn-lime" id="add-study-art-btn">Publish Article</button>
-            <span class="status-msg" id="study-art-status"></span>
-          </div>
-        </div>
-      </section>
-
-      <section class="surface">
-        <div class="surface-header">
-          <div>
-            <h2 class="surface-title">Articles Reader</h2>
-            <p class="surface-hint">Click any word inside an article to pronounce it or send it to your Words page.</p>
-          </div>
-        </div>
-
-        <div class="word-inspector" id="article-word-bar">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div>
-              <span class="status-msg">Selected word:</span>
-              <strong id="selected-article-word" style="color:var(--lime); font-size:1.05rem; margin-left:6px;">None</strong>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-lime btn-sm" id="pronounce-selected-word-btn">Pronounce</button>
-              <button type="button" class="btn btn-slate btn-sm" id="save-selected-word-btn">Save to Words Page</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="study-articles-list"></div>
-      </section>
-    </div>
-  </div>
-
-  <!-- PAGE 3: Words Page (Add Words, Phonetics, Meaning & Pronounce) -->
-  <div class="page-wrap hidden" id="page-words">
-    <div class="two-col-page">
-      <section class="surface">
-        <div class="surface-header">
-          <div>
-            <h1 class="surface-title">Add Word Entry</h1>
-            <p class="surface-hint">Save words or phrases to practice pronunciation and example sentences.</p>
-          </div>
-        </div>
-
-        <div style="display:grid; gap:10px;">
-          <input type="text" id="word-term-input" placeholder="Word or phrase (e.g., articulate, nuance, to pull off)..." />
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <select id="word-lang-select" aria-label="Word Language">
-              <option value="en-US" selected>English (en-US)</option>
-              <option value="uz-UZ">Uzbek (uz-UZ)</option>
-              <option value="ru-RU">Russian (ru-RU)</option>
-              <option value="es-ES">Spanish (es-ES)</option>
-              <option value="fr-FR">French (fr-FR)</option>
-              <option value="de-DE">German (de-DE)</option>
-              <option value="ar-SA">Arabic (ar-SA)</option>
-              <option value="ja-JP">Japanese (ja-JP)</option>
-              <option value="zh-CN">Chinese (zh-CN)</option>
-              <option value="tr-TR">Turkish (tr-TR)</option>
-            </select>
-            <input type="text" id="word-phonetic-input" placeholder="Phonetic / IPA (optional)" />
-          </div>
-          <input type="text" id="word-meaning-input" placeholder="Meaning / translation..." />
-          <textarea id="word-example-input" class="editor-area" style="min-height:95px;" placeholder="Example sentence using this word..."></textarea>
-          <div class="action-bar" style="margin-top:4px;">
-            <button type="button" class="btn btn-lime" id="save-word-btn">Save Word</button>
-            <button type="button" class="btn btn-slate" id="preview-word-btn">Test Pronounce</button>
-            <span class="status-msg" id="word-form-status"></span>
-          </div>
-        </div>
-      </section>
-
-      <section class="surface">
-        <div class="surface-header">
-          <div>
-            <h2 class="surface-title">Word Pronunciation Bank</h2>
-            <p class="surface-hint">Click Pronounce on any word or example sentence.</p>
-          </div>
-          <input type="text" id="word-search-input" placeholder="Filter words..." style="min-width:170px;" />
-        </div>
-
-        <div class="word-grid" id="words-bank-list"></div>
-      </section>
-    </div>
-  </div>
-
-  <!-- Private Vault: Hidden from regular visitors unless unlocked with author token -->
-  <section class="vault-container hidden" id="private-vault">
-    <div class="surface">
-      <div class="surface-header">
-        <h2 class="surface-title">Private Vault</h2>
-        <button type="button" class="btn btn-slate btn-sm" id="lock-vault-btn">Lock</button>
-      </div>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <input type="text" id="vault-title" placeholder="Title..." style="flex:2; min-width:220px;" />
-        <input type="text" id="vault-tag" placeholder="Tag" value="Private" style="flex:1; min-width:150px;" />
-      </div>
-      <textarea id="vault-body" class="editor-area" style="min-height:110px;" placeholder="Write a private note..."></textarea>
-      <div class="action-bar">
-        <button type="button" class="btn btn-lime" id="save-vault-btn">Save Private Note</button>
-        <span class="status-msg" id="vault-status"></span>
-      </div>
-
-      <div id="vault-list"></div>
-    </div>
-  </section>
-
   <script>
-    const audioPlayer = document.getElementById('audio-player');
-
-    // Shared Pronunciation Helper: tries /api/speak first, falls back to browser speechSynthesis
-    async function pronouncePhrase(text, langCode = 'en-US', statusEl = null) {
-      const clean = String(text || '').trim();
-      if (!clean) return;
-      if (statusEl) statusEl.textContent = `Pronouncing "${clean.slice(0, 40)}"...`;
-
-      try {
-        const res = await fetch('/api/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: clean }),
-        });
-        if (res.ok) {
-          const blob = await res.blob();
-          audioPlayer.src = URL.createObjectURL(blob);
-          audioPlayer.classList.remove('hidden');
-          await audioPlayer.play();
-          if (statusEl) statusEl.textContent = 'Playing audio.';
-          return;
-        }
-      } catch {
-        // Fall back to browser speech synthesis below
-      }
-
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(clean);
-        utter.lang = langCode || 'en-US';
-        utter.onend = () => {
-          if (statusEl) statusEl.textContent = 'Pronunciation finished.';
-        };
-        window.speechSynthesis.speak(utter);
-        if (statusEl) statusEl.textContent = `Speaking aloud (${utter.lang}).`;
-      } else if (statusEl) {
-        statusEl.textContent = 'Voice playback is unavailable in this browser.';
-      }
-    }
-
-    // Top-level Page Navigation (Studio | Articles | Words)
-    const pageButtons = Array.from(document.querySelectorAll('.nav-page-btn'));
-    const pages = {
-      studio: document.getElementById('page-studio'),
-      articles: document.getElementById('page-articles'),
-      words: document.getElementById('page-words'),
-    };
-
-    function showPage(name) {
-      if (!pages[name]) return;
-      Object.entries(pages).forEach(([key, el]) => {
-        el.classList.toggle('hidden', key !== name);
-      });
-      pageButtons.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.page === name);
-      });
-      if (name === 'articles') loadStudyArticles();
-      if (name === 'words') loadStudyWords();
-    }
-
-    pageButtons.forEach((btn) => {
-      btn.addEventListener('click', () => showPage(btn.dataset.page));
-    });
-    document.getElementById('brand-home-link').addEventListener('click', (e) => {
-      e.preventDefault();
-      showPage('studio');
-    });
-
-    // Studio Tabs: Speaking | Reading | Writing
-    const TAB_CONFIG = {
+    const MODE_META = {
       Speaking: {
-        heading: 'Speaking Workspace',
-        subtitle: 'Isolated to Speaking: test if a phrase works in real speech, get spoken variations, or transcribe your voice.',
+        heading: 'Language Dissection Desk — Speaking',
+        hint: 'Test if a phrase sounds natural in real conversation or transcribe your voice.',
         placeholder: 'Speak or type what you want to say in real speech...',
-        analyzeLabel: 'Analyze Speaking',
-        headlineLabel: 'Speaking Verdict',
-        primaryLabel: 'Real Speech & Everyday Usage',
-        secondaryLabel: 'Spoken Cadence & Delivery',
-        examplesLabel: 'Natural Spoken Variations',
-        refinedLabel: 'Most Natural Spoken Phrasing',
-        notesLabel: 'Speaking & Delivery Notes',
-        takeawayLabel: 'Speaking Coaching Takeaway',
-        chips: [
-          { label: 'Real speech?', cmd: 'Can I say this in real speech or does it sound unnatural?' },
-          { label: 'More spoken examples', cmd: 'Give me 5 more natural ways to say this out loud.' },
-          { label: 'Translate EN / UZ', cmd: 'Translate this naturally into English and Uzbek for real speech.' },
-        ],
       },
       Reading: {
-        heading: 'Reading Workspace',
-        subtitle: 'Isolated to Reading: unpack passage meaning, implied nuance, idioms in context, and clear paraphrases.',
-        placeholder: 'Paste a reading passage, article excerpt, or sentence to unpack...',
-        analyzeLabel: 'Analyze Reading',
-        headlineLabel: 'Reading Verdict',
-        primaryLabel: 'Core Meaning & Implied Stance',
-        secondaryLabel: 'Clause Structure & Nuance',
-        examplesLabel: 'Paraphrases & Context Sentences',
-        refinedLabel: 'Plain-Language Restatement',
-        notesLabel: 'Key Terms & Reading Notes',
-        takeawayLabel: 'Reading Strategy Takeaway',
-        chips: [
-          { label: 'What does this mean?', cmd: 'Explain what this passage really means in plain, clear words.' },
-          { label: 'More examples', cmd: 'Give me 4 example sentences showing how the key phrases here are used.' },
-          { label: 'Translate EN / UZ', cmd: 'Translate this passage accurately into English and Uzbek.' },
-        ],
+        heading: 'Language Dissection Desk — Reading',
+        hint: 'Unpack passage meaning, implied nuance, idioms in context, and clear paraphrases.',
+        placeholder: 'Paste a reading passage, article excerpt, or sentence to analyze...',
       },
       Writing: {
-        heading: 'Writing Workspace',
-        subtitle: 'Isolated to Writing: sharpen prose clarity, sentence rhythm, tone, and polished revisions.',
-        placeholder: 'Write or paste a draft paragraph or sentence to refine...',
-        analyzeLabel: 'Analyze Writing',
-        headlineLabel: 'Writing Verdict',
-        primaryLabel: 'Tone, Register & Clarity',
-        secondaryLabel: 'Sentence Rhythm & Structure',
-        examplesLabel: 'Alternative Written Versions',
-        refinedLabel: 'Polished Revision',
-        notesLabel: 'Editing & Style Notes',
-        takeawayLabel: 'Writing Craft Takeaway',
-        chips: [
-          { label: 'Sharper versions', cmd: 'Give me 5 stronger, cleaner written versions of this draft.' },
-          { label: 'Fix awkwardness', cmd: 'Point out awkward phrasing in this writing and show how to fix it.' },
-          { label: 'Translate EN / UZ', cmd: 'Translate this draft naturally into English and Uzbek.' },
-        ],
+        heading: 'Language Dissection Desk — Writing',
+        hint: 'Refine written clarity, sentence rhythm, tone, and polished alternatives.',
+        placeholder: 'Write or paste a draft sentence or paragraph to refine...',
       },
     };
 
-    const tabState = {
+    const modeState = {
       Speaking: { text: '', analysis: null },
       Reading: { text: '', analysis: null },
       Writing: { text: '', analysis: null },
     };
 
-    let activeTab = 'Speaking';
-    let manualLang = false;
+    let activeMode = 'Speaking';
 
+    const modeButtons = Array.from(document.querySelectorAll('.mode-card-btn'));
+    const badgeActiveMode = document.getElementById('badge-active-mode');
+    const badgeLangMode = document.getElementById('badge-lang-mode');
+    const badgeWordCount = document.getElementById('badge-word-count');
+    const deskHeading = document.getElementById('desk-heading');
+    const deskHint = document.getElementById('desk-hint');
     const sampleInput = document.getElementById('sample-input');
+    const charWordMeta = document.getElementById('char-word-meta');
     const langSelect = document.getElementById('lang-select');
-    const topLangLabel = document.getElementById('top-lang-label');
-    const wordCharReadout = document.getElementById('word-char-readout');
-    const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
-    const micControls = document.getElementById('speaking-mic-controls');
-    const transcriptStatusBox = document.getElementById('transcript-status-box');
+    const deskStatus = document.getElementById('desk-status');
     const resultsPanel = document.getElementById('results-panel');
-    const quickPromptsEl = document.getElementById('quick-prompts');
-    const studioStatus = document.getElementById('studio-status');
+    const audioPlayer = document.getElementById('audio-player');
 
-    function detectLang(raw) {
-      const s = String(raw || '').trim();
-      if (!s) return null;
-      if (/[\u0600-\u06FF]/.test(s)) return { label: 'Arabic', code: 'ar-SA' };
-      if (/[\u4E00-\u9FFF]/.test(s)) return { label: 'Chinese', code: 'zh-CN' };
-      if (/[\u3040-\u30FF\u31F0-\u31FF]/.test(s)) return { label: 'Japanese', code: 'ja-JP' };
-      if (/[\uAC00-\uD7AF]/.test(s)) return { label: 'Korean', code: 'ko-KR' };
-      if (/[\u0400-\u04FF]/.test(s)) return { label: 'Russian', code: 'ru-RU' };
-      if (/[oʻgʻshch’']/i.test(s) && /\b(men|sen|biz|va|uchun|bilan|qanday|nima|gapirish|oʻqish|yozish)\b/i.test(s)) {
-        return { label: 'Uzbek', code: 'uz-UZ' };
-      }
-      if (/[áéíóúñ¿¡]/i.test(s)) return { label: 'Spanish', code: 'es-ES' };
-      if (/[àâçéèêëîïôùûüÿœ]/i.test(s)) return { label: 'French', code: 'fr-FR' };
-      if (/[äöüß]/i.test(s)) return { label: 'German', code: 'de-DE' };
-      if (/[a-zA-Z]/.test(s)) return { label: 'English', code: 'en-US' };
-      return null;
+    function updateCounts() {
+      const raw = sampleInput.value;
+      const trimmed = raw.trim();
+      const words = trimmed ? trimmed.split(/\s+/).length : 0;
+      charWordMeta.textContent = `${words} words · ${raw.length} characters`;
+      badgeWordCount.textContent = `${words} words`;
     }
 
-    function currentLangCode() {
-      if (manualLang && langSelect.value !== 'auto') return langSelect.value;
-      const guessed = detectLang(sampleInput.value);
-      return guessed ? guessed.code : 'en-US';
-    }
-
-    function refreshStats() {
-      const txt = sampleInput.value.trim();
-      const words = txt ? txt.split(/\s+/).length : 0;
-      const chars = sampleInput.value.length;
-      wordCharReadout.textContent = `${words} words · ${chars} characters`;
-    }
-
-    function syncAutoLang(text) {
-      if (manualLang) return;
-      const hit = detectLang(text);
-      if (hit) {
-        topLangLabel.textContent = `Auto: ${hit.label}`;
-        if (recognition && !isListening) recognition.lang = hit.code;
-      } else {
-        topLangLabel.textContent = 'Auto Language';
-      }
-    }
-
-    function renderAnalysisForTab(tabName, analysis) {
-      const cfg = TAB_CONFIG[tabName];
-      document.getElementById('lbl-headline').textContent = cfg.headlineLabel;
-      document.getElementById('lbl-primary').textContent = cfg.primaryLabel;
-      document.getElementById('lbl-secondary').textContent = cfg.secondaryLabel;
-      document.getElementById('lbl-examples').textContent = cfg.examplesLabel;
-      document.getElementById('lbl-refined').textContent = cfg.refinedLabel;
-      document.getElementById('lbl-notes').textContent = cfg.notesLabel;
-      document.getElementById('lbl-takeaway').textContent = cfg.takeawayLabel;
-
+    function renderAnalysis(analysis) {
       if (!analysis) {
         resultsPanel.classList.add('hidden');
         return;
       }
-
+      document.getElementById('res-eyebrow').textContent = `${activeMode} Verdict`;
       document.getElementById('res-headline').textContent = analysis.headlineVerdict || '';
       document.getElementById('res-primary').textContent = analysis.primaryBreakdown || '';
       document.getElementById('res-secondary').textContent = analysis.secondaryBreakdown || '';
       document.getElementById('res-refined').textContent = analysis.refinedVersion || '';
       document.getElementById('res-takeaway').textContent = analysis.takeaway || '';
 
-      const exList = document.getElementById('res-examples');
-      exList.innerHTML = '';
-      (analysis.examples || []).forEach((ex) => {
+      const exUl = document.getElementById('res-examples');
+      exUl.innerHTML = '';
+      (analysis.examples || []).forEach((item) => {
         const li = document.createElement('li');
-        li.textContent = ex;
-        exList.appendChild(li);
+        li.textContent = item;
+        exUl.appendChild(li);
       });
 
-      const notesList = document.getElementById('res-notes');
-      notesList.innerHTML = '';
-      (analysis.notes || []).forEach((n) => {
+      const notesUl = document.getElementById('res-notes');
+      notesUl.innerHTML = '';
+      (analysis.notes || []).forEach((item) => {
         const li = document.createElement('li');
-        li.textContent = n;
-        notesList.appendChild(li);
+        li.textContent = item;
+        notesUl.appendChild(li);
       });
 
       resultsPanel.classList.remove('hidden');
     }
 
-    function renderQuickChips(tabName) {
-      const cfg = TAB_CONFIG[tabName];
-      quickPromptsEl.innerHTML = '';
-      cfg.chips.forEach((item) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'prompt-pill';
-        btn.textContent = item.label;
-        btn.addEventListener('click', () => {
-          const sample = sampleInput.value.trim();
-          chatInput.value = sample ? `${item.cmd}\n\n"${sample}"` : item.cmd;
-          chatInput.focus();
-        });
-        quickPromptsEl.appendChild(btn);
-      });
-    }
+    function selectMode(nextMode) {
+      if (!MODE_META[nextMode]) return;
+      modeState[activeMode].text = sampleInput.value;
+      activeMode = nextMode;
 
-    function switchTab(nextTab) {
-      if (!TAB_CONFIG[nextTab]) return;
-      tabState[activeTab].text = sampleInput.value;
-      activeTab = nextTab;
-
-      tabButtons.forEach((btn) => {
-        const isCurrent = btn.dataset.tab === activeTab;
-        btn.classList.toggle('active', isCurrent);
-        btn.setAttribute('aria-selected', String(isCurrent));
+      modeButtons.forEach((btn) => {
+        const isSelected = btn.dataset.mode === activeMode;
+        btn.classList.toggle('active', isSelected);
+        btn.setAttribute('aria-selected', String(isSelected));
       });
 
-      const cfg = TAB_CONFIG[activeTab];
-      document.getElementById('tab-heading').textContent = cfg.heading;
-      document.getElementById('tab-subtitle').textContent = cfg.subtitle;
-      sampleInput.placeholder = cfg.placeholder;
-      document.getElementById('analyze-btn').textContent = cfg.analyzeLabel;
-
-      const isSpeaking = activeTab === 'Speaking';
-      micControls.classList.toggle('hidden', !isSpeaking);
-      transcriptStatusBox.classList.toggle('hidden', !isSpeaking);
-
-      sampleInput.value = tabState[activeTab].text;
-      studioStatus.textContent = '';
-      refreshStats();
-      syncAutoLang(sampleInput.value);
-      renderQuickChips(activeTab);
-      renderAnalysisForTab(activeTab, tabState[activeTab].analysis);
+      badgeActiveMode.textContent = activeMode;
+      deskHeading.textContent = MODE_META[activeMode].heading;
+      deskHint.textContent = MODE_META[activeMode].hint;
+      sampleInput.placeholder = MODE_META[activeMode].placeholder;
+      sampleInput.value = modeState[activeMode].text;
+      deskStatus.textContent = `Switched to ${activeMode}.`;
+      updateCounts();
+      renderAnalysis(modeState[activeMode].analysis);
     }
 
-    tabButtons.forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => selectMode(btn.dataset.mode));
     });
 
     langSelect.addEventListener('change', () => {
-      manualLang = langSelect.value !== 'auto';
-      const label = langSelect.options[langSelect.selectedIndex].text;
-      topLangLabel.textContent = manualLang ? label : 'Auto Language';
+      badgeLangMode.textContent = langSelect.options[langSelect.selectedIndex].text;
     });
-
-    function appendSample(chunk) {
-      const clean = String(chunk || '').trim();
-      if (!clean) return;
-      sampleInput.value = sampleInput.value.trim() ? `${sampleInput.value.trim()} ${clean}` : clean;
-      tabState[activeTab].text = sampleInput.value;
-      refreshStats();
-      syncAutoLang(sampleInput.value);
-    }
 
     sampleInput.addEventListener('input', () => {
-      tabState[activeTab].text = sampleInput.value;
-      refreshStats();
-      syncAutoLang(sampleInput.value);
+      modeState[activeMode].text = sampleInput.value;
+      updateCounts();
     });
 
+    async function analyzeCurrent() {
+      const text = sampleInput.value.trim();
+      if (!text) {
+        deskStatus.textContent = 'Enter or speak some text first.';
+        return;
+      }
+      deskStatus.textContent = `Analyzing (${activeMode})...`;
+      try {
+        const res = await fetch('/api/dissect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, mode: activeMode, language: langSelect.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Analysis failed');
+        modeState[activeMode].analysis = data.analysis || null;
+        renderAnalysis(modeState[activeMode].analysis);
+        deskStatus.textContent = 'Analysis ready.';
+      } catch (err) {
+        deskStatus.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    document.getElementById('analyze-btn').addEventListener('click', analyzeCurrent);
+    document.getElementById('hero-analyze-btn').addEventListener('click', analyzeCurrent);
+
+    sampleInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        analyzeCurrent();
+      }
+    });
+
+    document.getElementById('clear-btn').addEventListener('click', () => {
+      sampleInput.value = '';
+      modeState[activeMode].text = '';
+      modeState[activeMode].analysis = null;
+      renderAnalysis(null);
+      updateCounts();
+      deskStatus.textContent = '';
+    });
+
+    document.getElementById('copy-refined-btn').addEventListener('click', async () => {
+      const txt = document.getElementById('res-refined').textContent.trim();
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        deskStatus.textContent = 'Copied.';
+      } catch {
+        deskStatus.textContent = 'Clipboard unavailable.';
+      }
+    });
+
+    document.getElementById('speak-btn').addEventListener('click', async () => {
+      const phrase = document.getElementById('res-refined').textContent.trim() || sampleInput.value.trim();
+      if (!phrase) {
+        deskStatus.textContent = 'Nothing to pronounce.';
+        return;
+      }
+      deskStatus.textContent = 'Pronouncing...';
+      try {
+        const res = await fetch('/api/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: phrase }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        audioPlayer.src = URL.createObjectURL(blob);
+        audioPlayer.classList.remove('hidden');
+        await audioPlayer.play();
+        deskStatus.textContent = 'Playing audio.';
+      } catch {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(phrase);
+          utter.lang = langSelect.value === 'auto' ? 'en-US' : langSelect.value;
+          window.speechSynthesis.speak(utter);
+          deskStatus.textContent = 'Speaking via browser voice.';
+        } else {
+          deskStatus.textContent = 'Voice playback unavailable.';
+        }
+      }
+    });
+
+    // Live speech & recording
     const SpeechCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
     const liveMicBtn = document.getElementById('live-mic-btn');
     const recordMicBtn = document.getElementById('record-mic-btn');
-    const micStateText = document.getElementById('mic-state-text');
+    const micStatusLabel = document.getElementById('mic-status-label');
 
     let recognition = null;
-    let isListening = false;
+    let listening = false;
+
+    function appendTranscript(t) {
+      const clean = String(t || '').trim();
+      if (!clean) return;
+      sampleInput.value = sampleInput.value.trim() ? `${sampleInput.value.trim()} ${clean}` : clean;
+      modeState[activeMode].text = sampleInput.value;
+      updateCounts();
+    }
 
     if (SpeechCtor) {
       recognition = new SpeechCtor();
       recognition.continuous = true;
       recognition.interimResults = true;
-
       recognition.onstart = () => {
-        isListening = true;
+        listening = true;
         liveMicBtn.textContent = 'Stop Live Transcription';
         liveMicBtn.classList.add('btn-rec');
-        micStateText.textContent = 'Listening live';
+        micStatusLabel.textContent = 'Listening live';
       };
-
       recognition.onresult = (ev) => {
-        let interim = '';
-        let finalPart = '';
+        let finalText = '';
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const t = ev.results[i][0].transcript;
-          if (ev.results[i].isFinal) finalPart += `${t} `;
-          else interim += t;
+          if (ev.results[i].isFinal) finalText += `${ev.results[i][0].transcript} `;
         }
-        if (finalPart) appendSample(finalPart);
-        transcriptStatusBox.innerHTML = interim
-          ? `<strong>Live:</strong> <span>${escapeHtml(interim)}</span>`
-          : `<strong>Listening live</strong> — <span>Speak naturally...</span>`;
+        if (finalText) appendTranscript(finalText);
       };
-
       recognition.onerror = (ev) => {
-        if (ev.error === 'network') {
-          micStateText.textContent = 'Live stream blocked';
-          transcriptStatusBox.innerHTML =
-            `<strong>Live stream blocked</strong> — <span>Use <strong>Record &amp; Transcribe</strong> to record audio and transcribe.</span>`;
-        } else {
-          micStateText.textContent = `Mic error: ${ev.error}`;
-        }
+        micStatusLabel.textContent = ev.error === 'network' ? 'Live stream blocked' : `Mic: ${ev.error}`;
       };
-
       recognition.onend = () => {
-        isListening = false;
+        listening = false;
         liveMicBtn.textContent = 'Start Live Transcription';
         liveMicBtn.classList.remove('btn-rec');
-        if (!micStateText.textContent.includes('blocked') && !micStateText.textContent.startsWith('Mic error')) {
-          micStateText.textContent = 'Mic ready';
-        }
+        if (!micStatusLabel.textContent.includes('blocked')) micStatusLabel.textContent = 'Mic ready';
       };
-
       liveMicBtn.addEventListener('click', () => {
-        if (!isListening) {
-          const guessed = detectLang(sampleInput.value);
-          recognition.lang = manualLang ? langSelect.value : (guessed ? guessed.code : (navigator.language || 'en-US'));
+        if (!listening) {
+          recognition.lang = langSelect.value === 'auto' ? (navigator.language || 'en-US') : langSelect.value;
           recognition.start();
         } else {
           recognition.stop();
@@ -1141,33 +772,29 @@
       });
     } else {
       liveMicBtn.disabled = true;
-      micStateText.textContent = 'Live speech unavailable';
     }
 
-    let recorder = null;
-    let chunks = [];
-    let isRecording = false;
+    let mediaRec = null;
+    let audioChunks = [];
+    let recording = false;
 
     if (navigator.mediaDevices && window.MediaRecorder) {
       recordMicBtn.addEventListener('click', async () => {
-        if (!isRecording) {
+        if (!recording) {
           try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            chunks = [];
-            recorder = new MediaRecorder(stream);
-            recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-            recorder.onstop = async () => {
+            audioChunks = [];
+            mediaRec = new MediaRecorder(stream);
+            mediaRec.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+            mediaRec.onstop = () => {
               stream.getTracks().forEach((tr) => tr.stop());
-              isRecording = false;
+              recording = false;
               recordMicBtn.textContent = 'Record & Transcribe';
               recordMicBtn.classList.remove('btn-rec');
-              const mimeType = recorder.mimeType || 'audio/webm';
-              const blob = new Blob(chunks, { type: mimeType });
-              if (!blob.size) {
-                micStateText.textContent = 'No audio captured';
-                return;
-              }
-              micStateText.textContent = 'Transcribing...';
+              const mimeType = mediaRec.mimeType || 'audio/webm';
+              const blob = new Blob(audioChunks, { type: mimeType });
+              if (!blob.size) return;
+              micStatusLabel.textContent = 'Transcribing...';
               const reader = new FileReader();
               reader.onloadend = async () => {
                 const audioBase64 = String(reader.result || '').split(',')[1] || '';
@@ -1179,169 +806,83 @@
                   });
                   const data = await res.json();
                   if (!res.ok) throw new Error(data.error || 'Transcription failed');
-                  appendSample(data.transcript || '');
-                  micStateText.textContent = 'Transcribed';
+                  appendTranscript(data.transcript || '');
+                  micStatusLabel.textContent = 'Transcribed';
                 } catch (err) {
-                  micStateText.textContent = `Error: ${err.message}`;
+                  micStatusLabel.textContent = `Error: ${err.message}`;
                 }
               };
               reader.readAsDataURL(blob);
             };
-            recorder.start();
-            isRecording = true;
+            mediaRec.start();
+            recording = true;
             recordMicBtn.textContent = 'Stop & Transcribe';
             recordMicBtn.classList.add('btn-rec');
-            micStateText.textContent = 'Recording...';
+            micStatusLabel.textContent = 'Recording...';
           } catch (err) {
-            micStateText.textContent = `Mic error: ${err.message}`;
+            micStatusLabel.textContent = `Mic error: ${err.message}`;
           }
-        } else if (recorder && recorder.state !== 'inactive') {
-          recorder.stop();
+        } else if (mediaRec && mediaRec.state !== 'inactive') {
+          mediaRec.stop();
         }
       });
     } else {
       recordMicBtn.disabled = true;
     }
 
-    document.getElementById('clear-btn').addEventListener('click', () => {
-      sampleInput.value = '';
-      tabState[activeTab].text = '';
-      tabState[activeTab].analysis = null;
-      renderAnalysisForTab(activeTab, null);
-      refreshStats();
-      syncAutoLang('');
-      studioStatus.textContent = '';
-    });
-
-    async function runDissection() {
-      const targetTab = activeTab;
-      const text = sampleInput.value.trim();
-      tabState[targetTab].text = sampleInput.value;
-      if (!text) {
-        studioStatus.textContent = `Enter text in the ${targetTab} tab first.`;
-        return;
-      }
-      studioStatus.textContent = `Analyzing ${targetTab}...`;
-      try {
-        const res = await fetch('/api/dissect', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, mode: targetTab, language: langSelect.value }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Analysis failed');
-
-        const a = data.analysis || {};
-        tabState[targetTab].analysis = a;
-
-        if (!manualLang && a.detectedLanguage) {
-          topLangLabel.textContent = `Auto: ${a.detectedLanguage}`;
-          if (a.detectedCode && recognition && !isListening) recognition.lang = a.detectedCode;
-        }
-
-        if (activeTab === targetTab) {
-          renderAnalysisForTab(targetTab, a);
-        }
-        studioStatus.textContent = `${targetTab} analysis complete.`;
-      } catch (err) {
-        studioStatus.textContent = `Error: ${err.message}`;
-      }
-    }
-
-    document.getElementById('analyze-btn').addEventListener('click', runDissection);
-
-    sampleInput.addEventListener('keydown', (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
-        ev.preventDefault();
-        runDissection();
-      }
-    });
-
-    document.getElementById('copy-btn').addEventListener('click', async () => {
-      const txt = document.getElementById('res-refined').textContent.trim();
-      if (!txt) return;
-      try {
-        await navigator.clipboard.writeText(txt);
-        studioStatus.textContent = 'Copied.';
-      } catch {
-        studioStatus.textContent = 'Copy unavailable.';
-      }
-    });
-
-    document.getElementById('speak-btn').addEventListener('click', () => {
-      const text = document.getElementById('res-refined').textContent.trim() || sampleInput.value.trim();
-      pronouncePhrase(text, currentLangCode(), studioStatus);
-    });
-
-    // Mentor Chat
+    // Mentor chat
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
     const chatBox = document.getElementById('chat-box');
     const chatStatus = document.getElementById('chat-status');
     const chatHistory = [];
 
-    function addBubble(role, text) {
+    function pushBubble(role, text) {
       const el = document.createElement('div');
       el.className = `chat-bubble ${role}`;
-      const sender = document.createElement('div');
-      sender.className = 'chat-sender';
-      sender.textContent = role === 'user' ? 'You' : 'Mentor';
-      const body = document.createElement('div');
-      body.textContent = text;
-      el.appendChild(sender);
-      el.appendChild(body);
+      const s = document.createElement('div');
+      s.className = 'chat-sender';
+      s.textContent = role === 'user' ? 'You' : 'Mentor';
+      const b = document.createElement('div');
+      b.textContent = text;
+      el.appendChild(s);
+      el.appendChild(b);
       chatBox.appendChild(el);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    async function sendToMentor(msg) {
-      const clean = String(msg || '').trim();
-      if (!clean) return;
-      addBubble('user', clean);
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = chatInput.value.trim();
+      if (!msg) return;
+      chatInput.value = '';
+      pushBubble('user', msg);
       chatStatus.textContent = 'Thinking...';
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            message: clean,
+            message: msg,
             history: chatHistory,
             sampleText: sampleInput.value.trim(),
-            mode: activeTab,
+            mode: activeMode,
             language: langSelect.value,
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Chat failed');
-        const reply = data.reply || '';
-        addBubble('model', reply);
-        chatHistory.push({ role: 'user', text: clean });
-        chatHistory.push({ role: 'model', text: reply });
+        pushBubble('model', data.reply || '');
+        chatHistory.push({ role: 'user', text: msg }, { role: 'model', text: data.reply || '' });
         chatStatus.textContent = '';
       } catch (err) {
         chatStatus.textContent = `Error: ${err.message}`;
       }
-    }
-
-    chatForm.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const val = chatInput.value.trim();
-      if (!val) return;
-      chatInput.value = '';
-      await sendToMentor(val);
     });
 
-    document.getElementById('send-to-mentor-btn').addEventListener('click', () => {
+    document.getElementById('send-mentor-btn').addEventListener('click', () => {
       const sample = sampleInput.value.trim();
-      chatInput.value = sample
-        ? `[${activeTab}] Help me with this and give more examples:\n"${sample}"`
-        : `Give me practice examples for the ${activeTab} tab.`;
-      chatInput.focus();
-    });
-
-    document.getElementById('open-mentor-btn').addEventListener('click', () => {
-      showPage('studio');
-      document.getElementById('mentor-desk').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      chatInput.value = sample ? `[${activeMode}] Help me with:\n"${sample}"` : `Give me ${activeMode} examples.`;
       chatInput.focus();
     });
 
@@ -1351,364 +892,7 @@
       chatStatus.textContent = '';
     });
 
-    // Articles Page Logic (Add Articles + Click Words to Pronounce or Save)
-    const studyArticlesList = document.getElementById('study-articles-list');
-    const studyArtStatus = document.getElementById('study-art-status');
-    const selectedWordEl = document.getElementById('selected-article-word');
-    let selectedArticleWord = '';
-
-    function formatClickableBody(text) {
-      // Split into tokens preserving spaces/newlines so each word can be clicked
-      return String(text || '')
-        .split(/(\s+)/)
-        .map((token) => {
-          if (/^\s+$/.test(token)) return token;
-          const cleanWord = token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
-          if (!cleanWord) return escapeHtml(token);
-          return `<span class="clickable-word" data-word="${escapeHtml(cleanWord)}">${escapeHtml(token)}</span>`;
-        })
-        .join('');
-    }
-
-    async function loadStudyArticles() {
-      try {
-        const res = await fetch('/api/study-articles');
-        const data = await res.json();
-        const items = data.articles || [];
-        if (!items.length) {
-          studyArticlesList.innerHTML = '<p class="status-msg" style="margin-top:12px;">No articles added yet. Add one on the left.</p>';
-          return;
-        }
-        studyArticlesList.innerHTML = items.map((art) => `
-          <article class="item-card">
-            <div class="item-meta">
-              <span><strong>${escapeHtml(art.category || 'General')}</strong> · ${new Date(art.createdAt).toLocaleString()}</span>
-              <div style="display:flex; gap:6px;">
-                <button type="button" class="btn btn-slate btn-sm" onclick="pronounceArticleText('${art.id}')">Read Aloud</button>
-                <button type="button" class="btn btn-slate btn-sm" onclick="deleteStudyArticle('${art.id}')">Delete</button>
-              </div>
-            </div>
-            <h3 style="margin:0 0 10px; font-size:1.15rem;">${escapeHtml(art.title)}</h3>
-            <div id="art-body-${art.id}" style="white-space:pre-wrap; font-size:0.96rem;">${formatClickableBody(art.body)}</div>
-          </article>
-        `).join('');
-        window.__loadedStudyArticles = items;
-      } catch (err) {
-        studyArticlesList.innerHTML = `<p class="status-msg">Could not load articles: ${escapeHtml(err.message)}</p>`;
-      }
-    }
-
-    studyArticlesList.addEventListener('click', (ev) => {
-      const target = ev.target.closest('.clickable-word');
-      if (!target) return;
-      const word = target.getAttribute('data-word') || '';
-      if (!word) return;
-      selectedArticleWord = word;
-      selectedWordEl.textContent = word;
-      pronouncePhrase(word, 'en-US', studyArtStatus);
-    });
-
-    window.pronounceArticleText = (id) => {
-      const found = (window.__loadedStudyArticles || []).find((a) => a.id === id);
-      if (found) pronouncePhrase(found.body, 'en-US', studyArtStatus);
-    };
-
-    document.getElementById('pronounce-selected-word-btn').addEventListener('click', () => {
-      if (!selectedArticleWord) return;
-      pronouncePhrase(selectedArticleWord, 'en-US', studyArtStatus);
-    });
-
-    document.getElementById('save-selected-word-btn').addEventListener('click', async () => {
-      if (!selectedArticleWord) {
-        studyArtStatus.textContent = 'Click a word in an article first.';
-        return;
-      }
-      try {
-        const res = await fetch('/api/study-words', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            word: selectedArticleWord,
-            languageCode: 'en-US',
-            meaning: 'Saved from article reader',
-          }),
-        });
-        if (!res.ok) throw new Error('Could not save word');
-        studyArtStatus.textContent = `Saved "${selectedArticleWord}" to Words page.`;
-      } catch (err) {
-        studyArtStatus.textContent = `Error: ${err.message}`;
-      }
-    });
-
-    document.getElementById('add-study-art-btn').addEventListener('click', async () => {
-      const title = document.getElementById('study-art-title').value.trim();
-      const category = document.getElementById('study-art-category').value.trim();
-      const body = document.getElementById('study-art-body').value.trim();
-      if (!title || !body) {
-        studyArtStatus.textContent = 'Title and article body are required.';
-        return;
-      }
-      studyArtStatus.textContent = 'Publishing...';
-      try {
-        const res = await fetch('/api/study-articles', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, category, body }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Publish failed');
-        document.getElementById('study-art-title').value = '';
-        document.getElementById('study-art-body').value = '';
-        studyArtStatus.textContent = 'Article published.';
-        await loadStudyArticles();
-      } catch (err) {
-        studyArtStatus.textContent = `Error: ${err.message}`;
-      }
-    });
-
-    window.deleteStudyArticle = async (id) => {
-      try {
-        const res = await fetch(`/api/study-articles/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        if (!res.ok) throw new Error('Delete failed');
-        await loadStudyArticles();
-      } catch (err) {
-        studyArtStatus.textContent = `Delete error: ${err.message}`;
-      }
-    };
-
-    // Words Page Logic (Add Words + Pronounce Word / Example)
-    const wordsBankList = document.getElementById('words-bank-list');
-    const wordFormStatus = document.getElementById('word-form-status');
-    const wordSearchInput = document.getElementById('word-search-input');
-    let allWordsCache = [];
-
-    function renderWordsList(filterText = '') {
-      const q = String(filterText || '').trim().toLowerCase();
-      const list = q
-        ? allWordsCache.filter(
-            (w) =>
-              w.word.toLowerCase().includes(q) ||
-              (w.meaning || '').toLowerCase().includes(q) ||
-              (w.exampleSentence || '').toLowerCase().includes(q)
-          )
-        : allWordsCache;
-
-      if (!list.length) {
-        wordsBankList.innerHTML = '<p class="status-msg">No saved words match yet.</p>';
-        return;
-      }
-
-      wordsBankList.innerHTML = list.map((w) => `
-        <div class="word-tile">
-          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
-            <span class="word-head-term">${escapeHtml(w.word)}</span>
-            <span class="status-msg">${escapeHtml(w.languageCode || 'en-US')}</span>
-          </div>
-          ${w.phonetic ? `<div class="phonetic-tag">${escapeHtml(w.phonetic)}</div>` : ''}
-          ${w.meaning ? `<div style="font-size:0.9rem;">${escapeHtml(w.meaning)}</div>` : ''}
-          ${w.exampleSentence ? `<div class="status-msg" style="font-style:italic;">"${escapeHtml(w.exampleSentence)}"</div>` : ''}
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:6px;">
-            <button type="button" class="btn btn-lime btn-sm" onclick="saySavedWord('${w.id}', 'word')">Pronounce</button>
-            ${w.exampleSentence ? `<button type="button" class="btn btn-slate btn-sm" onclick="saySavedWord('${w.id}', 'example')">Say Example</button>` : ''}
-            <button type="button" class="btn btn-slate btn-sm" onclick="removeSavedWord('${w.id}')">Delete</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    async function loadStudyWords() {
-      try {
-        const res = await fetch('/api/study-words');
-        const data = await res.json();
-        allWordsCache = data.words || [];
-        renderWordsList(wordSearchInput.value);
-      } catch (err) {
-        wordsBankList.innerHTML = `<p class="status-msg">Could not load words: ${escapeHtml(err.message)}</p>`;
-      }
-    }
-
-    window.saySavedWord = (id, kind) => {
-      const entry = allWordsCache.find((w) => w.id === id);
-      if (!entry) return;
-      const phrase = kind === 'example' ? entry.exampleSentence : entry.word;
-      pronouncePhrase(phrase, entry.languageCode || 'en-US', wordFormStatus);
-    };
-
-    window.removeSavedWord = async (id) => {
-      try {
-        const res = await fetch(`/api/study-words/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        if (!res.ok) throw new Error('Delete failed');
-        await loadStudyWords();
-      } catch (err) {
-        wordFormStatus.textContent = `Delete error: ${err.message}`;
-      }
-    };
-
-    wordSearchInput.addEventListener('input', () => renderWordsList(wordSearchInput.value));
-
-    document.getElementById('preview-word-btn').addEventListener('click', () => {
-      const word = document.getElementById('word-term-input').value.trim();
-      const lang = document.getElementById('word-lang-select').value;
-      if (!word) {
-        wordFormStatus.textContent = 'Enter a word first.';
-        return;
-      }
-      pronouncePhrase(word, lang, wordFormStatus);
-    });
-
-    document.getElementById('save-word-btn').addEventListener('click', async () => {
-      const word = document.getElementById('word-term-input').value.trim();
-      const languageCode = document.getElementById('word-lang-select').value;
-      const phonetic = document.getElementById('word-phonetic-input').value.trim();
-      const meaning = document.getElementById('word-meaning-input').value.trim();
-      const exampleSentence = document.getElementById('word-example-input').value.trim();
-      if (!word) {
-        wordFormStatus.textContent = 'Word is required.';
-        return;
-      }
-      wordFormStatus.textContent = 'Saving word...';
-      try {
-        const res = await fetch('/api/study-words', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ word, languageCode, phonetic, meaning, exampleSentence }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Save failed');
-        document.getElementById('word-term-input').value = '';
-        document.getElementById('word-phonetic-input').value = '';
-        document.getElementById('word-meaning-input').value = '';
-        document.getElementById('word-example-input').value = '';
-        wordFormStatus.textContent = 'Word saved.';
-        await loadStudyWords();
-      } catch (err) {
-        wordFormStatus.textContent = `Error: ${err.message}`;
-      }
-    });
-
-    // Private Vault (Hidden from public visitors unless unlocked with author token)
-    const privateVault = document.getElementById('private-vault');
-    const vaultList = document.getElementById('vault-list');
-    const vaultStatus = document.getElementById('vault-status');
-    let authorToken = sessionStorage.getItem('lexgrid_author_token') || '';
-
-    async function loadVault(token) {
-      const clean = String(token || '').trim();
-      if (!clean) {
-        privateVault.classList.add('hidden');
-        return false;
-      }
-      try {
-        const res = await fetch('/api/articles', { headers: { 'x-admin-token': clean } });
-        if (!res.ok) {
-          sessionStorage.removeItem('lexgrid_author_token');
-          authorToken = '';
-          privateVault.classList.add('hidden');
-          return false;
-        }
-        const data = await res.json();
-        authorToken = clean;
-        sessionStorage.setItem('lexgrid_author_token', authorToken);
-        privateVault.classList.remove('hidden');
-        renderVault(data.articles || []);
-        return true;
-      } catch {
-        privateVault.classList.add('hidden');
-        return false;
-      }
-    }
-
-    window.unlockAuthor = async (passphrase) => {
-      const ok = await loadVault(passphrase);
-      return ok ? 'Unlocked.' : 'Invalid password.';
-    };
-
-    document.getElementById('lock-vault-btn').addEventListener('click', () => {
-      authorToken = '';
-      sessionStorage.removeItem('lexgrid_author_token');
-      privateVault.classList.add('hidden');
-    });
-
-    function renderVault(articles) {
-      if (!articles.length) {
-        vaultList.innerHTML = '<p class="status-msg" style="margin-top:12px;">No private notes yet.</p>';
-        return;
-      }
-      vaultList.innerHTML = articles.map((a) => `
-        <article class="vault-card">
-          <div class="vault-date">${escapeHtml(a.tag || 'Private')} · ${new Date(a.createdAt).toLocaleString()}</div>
-          <h3 style="margin:0 0 8px; font-size:1.05rem;">${escapeHtml(a.title)}</h3>
-          <p style="margin:0; white-space:pre-wrap;">${escapeHtml(a.body)}</p>
-          <div style="margin-top:10px;">
-            <button type="button" class="btn btn-slate btn-sm" onclick="deleteVaultArticle('${a.id}')">Delete</button>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    document.getElementById('save-vault-btn').addEventListener('click', async () => {
-      const title = document.getElementById('vault-title').value.trim();
-      const tag = document.getElementById('vault-tag').value.trim();
-      const body = document.getElementById('vault-body').value.trim();
-      if (!title || !body) {
-        vaultStatus.textContent = 'Title and text required.';
-        return;
-      }
-      vaultStatus.textContent = 'Saving...';
-      try {
-        const res = await fetch('/api/articles', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-token': authorToken },
-          body: JSON.stringify({ title, tag, body }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Save failed');
-        document.getElementById('vault-title').value = '';
-        document.getElementById('vault-body').value = '';
-        vaultStatus.textContent = 'Saved.';
-        await loadVault(authorToken);
-      } catch (err) {
-        vaultStatus.textContent = `Error: ${err.message}`;
-      }
-    });
-
-    window.deleteVaultArticle = async (id) => {
-      try {
-        const res = await fetch(`/api/articles/${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-          headers: { 'x-admin-token': authorToken },
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Delete failed');
-        await loadVault(authorToken);
-      } catch (err) {
-        vaultStatus.textContent = `Delete error: ${err.message}`;
-      }
-    };
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    switchTab('Speaking');
-
-    (async () => {
-      const params = new URLSearchParams(window.location.search);
-      const authParam = params.get('author');
-      if (authParam) {
-        params.delete('author');
-        const qs = params.toString();
-        const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
-        window.history.replaceState({}, '', cleanUrl);
-        await loadVault(authParam);
-      } else if (authorToken) {
-        await loadVault(authorToken);
-      }
-    })();
+    selectMode('Speaking');
   </script>
 </body>
 </html>
