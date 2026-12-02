@@ -44,25 +44,28 @@ function isAuthorized(req) {
   return headerToken === ADMIN_TOKEN || bearerToken === ADMIN_TOKEN;
 }
 
-app.get('/health', (_req, res) => {
-  res.json({ ok: true, service: 'language-dissection-course' });
-});
-
-app.get('/api/articles', (_req, res) => {
-  const articles = readArticles();
-  res.json({ articles });
-});
-
-app.post('/api/articles', (req, res) => {
+function requireAuthor(req, res, next) {
   if (!ADMIN_TOKEN) {
     return res.status(403).json({
       error: 'ADMIN_TOKEN is not configured on the server. Set ADMIN_TOKEN in Render environment variables.',
     });
   }
   if (!isAuthorized(req)) {
-    return res.status(401).json({ error: 'Unauthorized: invalid author token.' });
+    return res.status(401).json({ error: 'Unauthorized.' });
   }
+  return next();
+}
 
+app.get('/health', (_req, res) => {
+  res.json({ ok: true, service: 'language-dissection-course' });
+});
+
+app.get('/api/articles', requireAuthor, (_req, res) => {
+  const articles = readArticles();
+  res.json({ articles });
+});
+
+app.post('/api/articles', requireAuthor, (req, res) => {
   const { title = '', tag = 'Editorial', body = '' } = req.body || {};
   const cleanTitle = String(title).trim();
   const cleanBody = String(body).trim();
@@ -83,14 +86,7 @@ app.post('/api/articles', (req, res) => {
   return res.status(201).json({ article });
 });
 
-app.delete('/api/articles/:id', (req, res) => {
-  if (!ADMIN_TOKEN) {
-    return res.status(403).json({ error: 'ADMIN_TOKEN is not configured on the server.' });
-  }
-  if (!isAuthorized(req)) {
-    return res.status(401).json({ error: 'Unauthorized: invalid author token.' });
-  }
-
+app.delete('/api/articles/:id', requireAuthor, (req, res) => {
   const articles = readArticles();
   const filtered = articles.filter((item) => item.id !== req.params.id);
   if (filtered.length === articles.length) {

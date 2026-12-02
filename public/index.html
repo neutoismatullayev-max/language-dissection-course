@@ -198,7 +198,6 @@
   </header>
 
   <main>
-    <!-- 1. Reading / Speaking / Writing Studio -->
     <section class="panel" id="studio-panel">
       <div class="panel-title">
         <span>Reading · Speaking · Writing Desk</span>
@@ -284,7 +283,6 @@
       </div>
     </section>
 
-    <!-- 2. Interactive AI Mentor / Command Chat Panel -->
     <section class="panel" id="mentor-panel">
       <div class="panel-title">
         <span>AI Mentor — Ask, Translate &amp; Command</span>
@@ -308,23 +306,22 @@
       </div>
     </section>
 
-    <!-- 3. Articles + Private Author-Only Publishing Panel -->
-    <section class="panel" id="articles-panel">
+    <!-- Private Author-Only Section: Hidden from all other visitors -->
+    <section class="panel hidden" id="articles-panel">
       <div class="panel-title">
-        <span>Editorial Articles</span>
+        <span>Private Editorial Articles</span>
         <div class="row" style="margin:0;">
-          <input type="password" id="author-token-input" placeholder="Author passphrase..." />
-          <button type="button" class="secondary" id="unlock-author-btn">Unlock Author Panel</button>
-          <button type="button" class="secondary hidden" id="lock-author-btn">Lock</button>
+          <span class="status" id="author-session-badge">Unlocked</span>
+          <button type="button" class="secondary" id="lock-author-btn">Lock</button>
         </div>
       </div>
 
-      <div class="hidden" id="author-composer">
+      <div id="author-composer">
         <div class="row">
           <input type="text" id="article-title" placeholder="Article headline..." style="flex:2; min-width:220px;" />
           <input type="text" id="article-tag" placeholder="Tag (e.g., Speaking, Reading, Writing)" value="Editorial" style="flex:1; min-width:140px;" />
         </div>
-        <textarea id="article-body" placeholder="Write an editorial article..."></textarea>
+        <textarea id="article-body" placeholder="Write a private editorial article..."></textarea>
         <div class="row" style="margin-top:10px;">
           <button type="button" class="accent" id="publish-article-btn">Save Article</button>
           <span class="status" id="article-status"></span>
@@ -347,7 +344,6 @@
     const studioStatus = document.getElementById('studio-status');
     const audioPlayer = document.getElementById('audio-player');
 
-    // Heuristic auto-language detection for live switching as user types/pastes
     function detectScriptLanguage(sample) {
       const s = String(sample || '').trim();
       if (!s) return null;
@@ -397,7 +393,6 @@
       autoSwitchLanguageFromText(inputText.value);
     }
 
-    // Live SpeechRecognition
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let isListening = false;
@@ -473,7 +468,6 @@
       micStatus.textContent = 'Live speech unavailable (use Record & Transcribe)';
     }
 
-    // MediaRecorder fallback -> /api/transcribe
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecordingAudio = false;
@@ -552,7 +546,6 @@
       interimBox.innerHTML = '<em>Live speech transcript appears here while transcribing...</em>';
     });
 
-    // Analyze & Give Examples
     document.getElementById('analyze-btn').addEventListener('click', async () => {
       const text = inputText.value.trim();
       const mode = modeSelect.value;
@@ -609,7 +602,6 @@
       }
     });
 
-    // Speak Rewrite
     document.getElementById('speakBtn').addEventListener('click', async () => {
       const text =
         document.getElementById('out-rewrite').textContent.trim() ||
@@ -640,7 +632,6 @@
       }
     });
 
-    // AI Mentor Chat Panel
     const mentorPanel = document.getElementById('mentor-panel');
     const chatLog = document.getElementById('chat-log');
     const chatInput = document.getElementById('chat-input');
@@ -731,61 +722,67 @@
       }
     });
 
-    // Private Author Panel & Articles
-    let authorToken = sessionStorage.getItem('author_token') || '';
-    const tokenInput = document.getElementById('author-token-input');
-    const composer = document.getElementById('author-composer');
-    const unlockBtn = document.getElementById('unlock-author-btn');
+    // Private Author-Only Articles Logic (hidden unless verified with your password)
+    const articlesPanel = document.getElementById('articles-panel');
     const lockBtn = document.getElementById('lock-author-btn');
     const articleStatus = document.getElementById('article-status');
+    let authorToken = sessionStorage.getItem('author_token') || '';
 
-    function syncAuthorUI() {
-      const unlocked = Boolean(authorToken);
-      composer.classList.toggle('hidden', !unlocked);
-      lockBtn.classList.toggle('hidden', !unlocked);
-      unlockBtn.classList.toggle('hidden', unlocked);
-      tokenInput.classList.toggle('hidden', unlocked);
-      renderArticles();
+    async function verifyAndShowAuthorPanel(token) {
+      if (!token) {
+        articlesPanel.classList.add('hidden');
+        return false;
+      }
+      try {
+        const res = await fetch('/api/articles', {
+          headers: { 'x-admin-token': token },
+        });
+        if (!res.ok) {
+          sessionStorage.removeItem('author_token');
+          authorToken = '';
+          articlesPanel.classList.add('hidden');
+          return false;
+        }
+        const data = await res.json();
+        authorToken = token;
+        sessionStorage.setItem('author_token', authorToken);
+        articlesPanel.classList.remove('hidden');
+        renderArticlesList(data.articles || []);
+        return true;
+      } catch {
+        articlesPanel.classList.add('hidden');
+        return false;
+      }
     }
 
-    unlockBtn.addEventListener('click', () => {
-      const val = tokenInput.value.trim();
-      if (!val) return;
-      authorToken = val;
-      sessionStorage.setItem('author_token', authorToken);
-      tokenInput.value = '';
-      syncAuthorUI();
-    });
+    // Allows unlocking via DevTools console: unlockAuthor('your-password')
+    window.unlockAuthor = async (passphrase) => {
+      const ok = await verifyAndShowAuthorPanel(String(passphrase || '').trim());
+      return ok ? 'Author panel unlocked.' : 'Invalid password.';
+    };
 
     lockBtn.addEventListener('click', () => {
       authorToken = '';
       sessionStorage.removeItem('author_token');
-      syncAuthorUI();
+      articlesPanel.classList.add('hidden');
     });
 
-    async function renderArticles() {
+    function renderArticlesList(articles) {
       const listEl = document.getElementById('articles-list');
-      try {
-        const res = await fetch('/api/articles');
-        const data = await res.json();
-        const articles = data.articles || [];
-        if (!articles.length) {
-          listEl.innerHTML = '<p class="status">No articles published yet.</p>';
-          return;
-        }
-        listEl.innerHTML = articles.map((a) => `
-          <article class="article-item">
-            <div class="article-meta">
-              <strong>${escapeHtml(a.tag || 'Editorial')}</strong> · ${new Date(a.createdAt).toLocaleString()}
-            </div>
-            <h3 style="margin:0 0 8px;">${escapeHtml(a.title)}</h3>
-            <p style="margin:0; white-space:pre-wrap;">${escapeHtml(a.body)}</p>
-            ${authorToken ? `<div style="margin-top:10px;"><button type="button" class="secondary" onclick="deleteArticle('${a.id}')">Delete</button></div>` : ''}
-          </article>
-        `).join('');
-      } catch (err) {
-        listEl.innerHTML = `<p class="status">Failed to load articles: ${escapeHtml(err.message)}</p>`;
+      if (!articles.length) {
+        listEl.innerHTML = '<p class="status">No private articles saved yet.</p>';
+        return;
       }
+      listEl.innerHTML = articles.map((a) => `
+        <article class="article-item">
+          <div class="article-meta">
+            <strong>${escapeHtml(a.tag || 'Editorial')}</strong> · ${new Date(a.createdAt).toLocaleString()}
+          </div>
+          <h3 style="margin:0 0 8px;">${escapeHtml(a.title)}</h3>
+          <p style="margin:0; white-space:pre-wrap;">${escapeHtml(a.body)}</p>
+          <div style="margin-top:10px;"><button type="button" class="secondary" onclick="deleteArticle('${a.id}')">Delete</button></div>
+        </article>
+      `).join('');
     }
 
     document.getElementById('publish-article-btn').addEventListener('click', async () => {
@@ -810,8 +807,8 @@
         if (!res.ok) throw new Error(data.error || 'Save failed');
         document.getElementById('article-title').value = '';
         document.getElementById('article-body').value = '';
-        articleStatus.textContent = 'Article saved.';
-        renderArticles();
+        articleStatus.textContent = 'Saved.';
+        verifyAndShowAuthorPanel(authorToken);
       } catch (err) {
         articleStatus.textContent = `Error: ${err.message}`;
       }
@@ -825,7 +822,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Delete failed');
-        renderArticles();
+        verifyAndShowAuthorPanel(authorToken);
       } catch (err) {
         articleStatus.textContent = `Delete error: ${err.message}`;
       }
@@ -839,7 +836,20 @@
         .replace(/"/g, '&quot;');
     }
 
-    syncAuthorUI();
+    // Check ?author=YOUR_PASSWORD once on load and strip it from the URL bar
+    (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const urlPass = params.get('author');
+      if (urlPass) {
+        params.delete('author');
+        const cleanQuery = params.toString();
+        const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', cleanUrl);
+        await verifyAndShowAuthorPanel(urlPass);
+      } else if (authorToken) {
+        await verifyAndShowAuthorPanel(authorToken);
+      }
+    })();
   </script>
 </body>
 </html>
