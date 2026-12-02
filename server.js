@@ -785,55 +785,43 @@ ${sampleText ? `Text currently in the ${mode} tab:\n"""\n${String(sampleText).sl
   }
 });
 
-app.post('/api/speak', async (req, res) => {
+app.post("/api/speak", async (req, res) => {
   try {
+    const { text, voiceId } = req.body || {};
+    if (!text || typeof text !== "string" || !text.trim()) {
+      return res.status(400).json({ error: "Text is required" });
+    }
+    const cleanText = text.trim();
     const apiKey = process.env.ELEVENLABS_API_KEY;
+    const targetVoice = voiceId || process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
     if (!apiKey) {
-      return res.status(400).json({ error: 'Voice synthesis is not configured.' });
+      return res.status(503).json({ error: "ElevenLabs API key not configured" });
     }
-
-    const { text = '', voiceId } = req.body || {};
-    const narration = String(text).trim().slice(0, 1500);
-    if (!narration) {
-      return res.status(400).json({ error: 'No text provided for synthesis.' });
-    }
-
-    const selectedVoice = voiceId || process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
     const response = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(selectedVoice)}?output_format=mp3_44100_128`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(targetVoice)}`,
       {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'xi-api-key': apiKey,
-          'Content-Type': 'application/json',
+          "xi-api-key": apiKey,
+          "Content-Type": "application/json",
+          "Accept": "audio/mpeg"
         },
         body: JSON.stringify({
-          text: narration,
-          model_id: 'eleven_multilingual_v2',
-          voice_settings: {
-            stability: 0.45,
-            similarity_boost: 0.8,
-            style: 0.35,
-            use_speaker_boost: true,
-          },
-        }),
+          text: cleanText,
+          model_id: "eleven_flash_v2_5"
+        })
       }
     );
-
     if (!response.ok) {
       const errText = await response.text();
-      return res.status(response.status).json({
-        error: `Speech synthesis error (${response.status}): ${errText || 'Failed'}`,
-      });
+      return res.status(response.status).send(errText);
     }
-
     const arrayBuffer = await response.arrayBuffer();
-    const audioBuffer = Buffer.from(arrayBuffer);
-    res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', audioBuffer.length);
-    return res.send(audioBuffer);
+    res.set("Content-Type", "audio/mpeg");
+    res.send(Buffer.from(arrayBuffer));
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'Voice synthesis failed.' });
+    console.error("Speak route error:", err);
+    res.status(500).json({ error: "Speech synthesis failed" });
   }
 });
 
