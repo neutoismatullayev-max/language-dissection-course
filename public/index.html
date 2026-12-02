@@ -3,40 +3,613 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Language Dissection Course</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Language Dissection Course — Editorial Linguistics Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --navy: #081e3f;
+      --navy-deep: #041226;
+      --crimson: #b91c1c;
+      --gold: #c59b27;
+      --paper: #faf8f3;
+      --card: #ffffff;
+      --ink: #161b22;
+      --muted: #57606a;
+      --border: #dcd6c8;
+      --accent-soft: #eef3fa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+    }
+
+    .topbar {
+      background: var(--navy-deep);
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      padding: 0.45rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .topbar strong { color: #f8fafc; font-weight: 600; }
+
+    .masthead {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 65%, #12356b 100%);
+      color: #ffffff;
+      padding: 2.2rem 1.5rem 2rem;
+      border-bottom: 4px solid var(--crimson);
+    }
+
+    .masthead-inner { max-width: 1180px; margin: 0 auto; }
+
+    .kicker {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #f6d365;
+      margin-bottom: 0.5rem;
+    }
+
+    h1.brand-title {
+      margin: 0 0 0.5rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-weight: 900;
+      font-size: clamp(1.9rem, 3.8vw, 2.85rem);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 720px;
+      color: #e2e8f0;
+      font-size: 1.02rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 2rem auto 3.5rem;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.75rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      padding: 1.5rem;
+      box-shadow: 0 6px 24px rgba(8, 30, 63, 0.05);
+    }
+
+    .panel-title {
+      margin: 0 0 1rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--navy);
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .mode-btn {
+      border: 1px solid var(--navy);
+      background: #ffffff;
+      color: var(--navy);
+      padding: 0.45rem 0.95rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active,
+    .mode-btn:hover { background: var(--navy); color: #ffffff; }
+
+    .voice-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding: 0.7rem 0.85rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+
+    .voice-controls select {
+      padding: 0.35rem 0.55rem;
+      border: 1px solid #b8b1a2;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 0.85rem;
+    }
+
+    .timer-badge {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--crimson);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      padding: 0.95rem 1rem;
+      border: 1px solid #b8b1a2;
+      background: #fffefa;
+      color: var(--ink);
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 0.98rem;
+      line-height: 1.7;
+      resize: vertical;
+    }
+
+    textarea:focus { outline: 2px solid var(--navy); border-color: var(--navy); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    button.primary {
+      background: var(--crimson);
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1.2rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button.primary:hover { background: #991b1b; }
+
+    button.secondary {
+      background: var(--navy);
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.95rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric-box {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .metric-value {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--navy);
+      margin-top: 0.15rem;
+    }
+
+    .feedback-box {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--navy);
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.92rem;
+    }
+
+    .dossier-card {
+      border: 1px solid var(--border);
+      background: var(--paper);
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+
+    .dossier-card h3 {
+      margin: 0 0 0.45rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1rem;
+      color: var(--navy);
+    }
+
+    .verdict {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--crimson);
+      margin: 0.25rem 0 0.75rem;
+    }
+
+    .rewrite-box {
+      background: #ffffff;
+      border: 1px dashed var(--navy);
+      padding: 0.8rem 0.95rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+      margin-top: 0.4rem;
+    }
+
+    ul.notes-list { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+    ul.notes-list li { margin-bottom: 0.35rem; }
+
+    audio { width: 100%; margin-top: 0.75rem; }
+
+    .status-msg {
+      margin-top: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>Language Dissection Course</h1>
-      <p>Analyze your Writing, Reading, and Speaking performance in real time.</p>
-    </header>
-
-    <div class="tabs">
-      <button class="tab-btn active" data-mode="writing">Writing</button>
-      <button class="tab-btn" data-mode="reading">Reading</button>
-      <button class="tab-btn" data-mode="speaking">Speaking</button>
-    </div>
-
-    <div class="workspace">
-      <div id="speaking-controls" class="hidden">
-        <button id="record-btn">Start Recording</button>
-        <span id="timer">00:00</span>
-        <p class="hint">Speak into your mic or paste a transcript below.</p>
-      </div>
-
-      <textarea id="text-input" placeholder="Paste your essay or paragraph here to analyze..."></textarea>
-
-      <div class="actions">
-        <button id="analyze-btn">Analyze Text</button>
-        <button id="clear-btn" class="secondary">Clear</button>
-      </div>
-    </div>
-
-    <div id="results" class="results hidden"></div>
+  <div class="topbar">
+    <span><strong>ENCYCLOPEDIC RHETORIC &amp; PROSODY DESK</strong></span>
+    <span>Writing · Reading · Speaking</span>
   </div>
 
-  <script src="app.js"></script>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <span class="kicker">Language Dissection Course</span>
+      <h1 class="brand-title">Language Dissection Course</h1>
+      <p class="subtitle">
+        Dissect syntax, lexical precision, and dramatic delivery across Writing, Reading, and Speaking.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <h2 class="panel-title">
+        <span>Editorial Input Desk</span>
+        <span id="activeModeLabel" style="font-size: 0.85rem; color: var(--crimson);">Mode: Writing</span>
+      </h2>
+
+      <div class="mode-bar" role="group" aria-label="Study mode">
+        <button type="button" class="mode-btn active" data-mode="Writing">Writing</button>
+        <button type="button" class="mode-btn" data-mode="Reading">Reading</button>
+        <button type="button" class="mode-btn" data-mode="Speaking">Speaking</button>
+      </div>
+
+      <div class="voice-controls">
+        <button type="button" class="secondary" id="recordBtn">Start Recording</button>
+        <span class="timer-badge" id="timerDisplay">00:00</span>
+        <label for="voiceSelect">Narrator:</label>
+        <select id="voiceSelect">
+          <option value="JBFqnCBsd6RMkjVDRZzb">George (Authoritative British)</option>
+          <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Clear Editorial)</option>
+          <option value="onwK4e9ZLuTAKqWW03F9">Daniel (Steady Broadcast)</option>
+          <option value="EXAVITQu4vr4xnSDxMaL">Sarah (Expressive Coaching)</option>
+        </select>
+      </div>
+
+      <textarea
+        id="sampleInput"
+        placeholder="Speak into your microphone or paste a passage or transcript here to dissect its grammar, cadence, and impact..."
+      ></textarea>
+
+      <div class="actions">
+        <button type="button" class="primary" id="analyzeBtn">Analyze &amp; Dissect</button>
+        <button type="button" class="secondary" id="speakBtn">Speak Rewrite (ElevenLabs)</button>
+        <button type="button" class="ghost" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="status-msg" id="statusMsg"></div>
+    </section>
+
+    <aside class="panel">
+      <h2 class="panel-title">Linguistic Dossier</h2>
+
+      <div class="metrics">
+        <div class="metric-box">
+          <div class="metric-label">Total Words</div>
+          <div class="metric-value" id="wordCount">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Sentences</div>
+          <div class="metric-value" id="sentenceCount">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Lexical Diversity</div>
+          <div class="metric-value" id="lexicalDiversity">0.0%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Avg Sentence Len</div>
+          <div class="metric-value" id="avgSentenceLen">0.0</div>
+        </div>
+      </div>
+
+      <div class="feedback-box" id="structureFeedback">
+        <strong>Structure Feedback:</strong> Enter text or speak a sample to inspect sentence rhythm and academic flow.
+      </div>
+
+      <div id="geminiDossier" style="display: none;">
+        <div class="dossier-card">
+          <h3>Editorial Verdict</h3>
+          <p class="verdict" id="verdictText"></p>
+          <p id="registerText"></p>
+          <p id="syntaxText"></p>
+          <h3>Lexical &amp; Stylistic Notes</h3>
+          <ul class="notes-list" id="notesList"></ul>
+          <h3>Elevated Rewrite</h3>
+          <div class="rewrite-box" id="rewriteText"></div>
+        </div>
+      </div>
+
+      <div class="dossier-card" id="audioCard" style="display: none;">
+        <h3>Dramatic Voice Readback</h3>
+        <p id="spokenCritiqueText" style="margin: 0.25rem 0 0; font-size: 0.92rem;"></p>
+        <audio id="elevenAudio" controls></audio>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    let currentMode = "Writing";
+    let recognition = null;
+    let isRecording = false;
+    let secondsElapsed = 0;
+    let timerInterval = null;
+    let latestRewrite = "";
+
+    const sampleInput = document.getElementById("sampleInput");
+    const statusMsg = document.getElementById("statusMsg");
+    const audioEl = document.getElementById("elevenAudio");
+
+    function setStatus(msg, isError = false) {
+      statusMsg.textContent = msg;
+      statusMsg.style.color = isError ? "#b91c1c" : "#57606a";
+    }
+
+    function computeLocalMetrics(text) {
+      const words = text.trim().match(/\b[\w'-]+\b/g) || [];
+      const sentences = text
+        .trim()
+        .split(/[.!?]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const totalWords = words.length;
+      const totalSentences = sentences.length;
+      const uniqueWords = new Set(words.map((w) => w.toLowerCase()));
+      const diversity = totalWords > 0 ? ((uniqueWords.size / totalWords) * 100).toFixed(1) : "0.0";
+      const avgLen = totalSentences > 0 ? (totalWords / totalSentences).toFixed(1) : "0.0";
+
+      document.getElementById("wordCount").textContent = String(totalWords);
+      document.getElementById("sentenceCount").textContent = String(totalSentences);
+      document.getElementById("lexicalDiversity").textContent = `${diversity}%`;
+      document.getElementById("avgSentenceLen").textContent = avgLen;
+
+      const fbEl = document.getElementById("structureFeedback");
+      if (totalWords === 0) {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Enter text or speak a sample to inspect sentence rhythm and academic flow.";
+      } else if (parseFloat(avgLen) < 10) {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Short, punchy sentences. Try combining a few with subordinate clauses or transitions for richer academic flow.";
+      } else if (parseFloat(avgLen) > 26) {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Long, dense sentences. Consider breaking multi-clause stretches into sharper editorial beats.";
+      } else {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Balanced sentence cadence with strong pacing for analytical and spoken delivery.";
+      }
+    }
+
+    sampleInput.addEventListener("input", () => computeLocalMetrics(sampleInput.value));
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        document.getElementById("activeModeLabel").textContent = `Mode: ${currentMode}`;
+      });
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recordBtn = document.getElementById("recordBtn");
+    const timerDisplay = document.getElementById("timerDisplay");
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    recordBtn.addEventListener("click", () => {
+      if (!SpeechRecognition) {
+        setStatus("Speech recognition is not supported in this browser; paste a transcript instead.", true);
+        return;
+      }
+
+      if (!isRecording) {
+        recognition = new SpeechRecognition();
+        recognition.lang = "en-US";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = (event) => {
+          let finalTranscript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+              finalTranscript += event.results[i][0].transcript + " ";
+            }
+          }
+          if (finalTranscript) {
+            sampleInput.value = (sampleInput.value + " " + finalTranscript).trim();
+            computeLocalMetrics(sampleInput.value);
+          }
+        };
+
+        recognition.onerror = (e) => setStatus(`Microphone error: ${e.error}`, true);
+        recognition.start();
+        isRecording = true;
+        recordBtn.textContent = "Stop Recording";
+        secondsElapsed = 0;
+        timerDisplay.textContent = "00:00";
+        timerInterval = setInterval(() => {
+          secondsElapsed += 1;
+          timerDisplay.textContent = formatTimer(secondsElapsed);
+        }, 1000);
+        setStatus("Recording live speech...");
+      } else {
+        recognition?.stop();
+        isRecording = false;
+        recordBtn.textContent = "Start Recording";
+        clearInterval(timerInterval);
+        setStatus("Recording stopped.");
+      }
+    });
+
+    document.getElementById("analyzeBtn").addEventListener("click", async () => {
+      const text = sampleInput.value.trim();
+      computeLocalMetrics(text);
+      if (!text) {
+        setStatus("Please enter or record some text first.", true);
+        return;
+      }
+
+      setStatus("Dissecting passage with Gemini...");
+      try {
+        const res = await fetch("/api/dissect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, mode: currentMode }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Dissection failed");
+
+        const a = data.analysis || {};
+        latestRewrite = a.elevatedRewrite || text;
+
+        document.getElementById("verdictText").textContent = a.headlineVerdict || "";
+        document.getElementById("registerText").innerHTML = `<strong>Register &amp; Tone:</strong> ${a.registerAndTone || ""}`;
+        document.getElementById("syntaxText").innerHTML = `<strong>Syntax &amp; Rhythm:</strong> ${a.syntaxAndStructure || ""}`;
+        document.getElementById("rewriteText").textContent = latestRewrite;
+
+        const notesList = document.getElementById("notesList");
+        notesList.innerHTML = "";
+        (a.lexicalNotes || []).forEach((note) => {
+          const li = document.createElement("li");
+          li.textContent = note;
+          notesList.appendChild(li);
+        });
+
+        document.getElementById("geminiDossier").style.display = "block";
+        if (a.spokenCritique) {
+          document.getElementById("spokenCritiqueText").textContent = a.spokenCritique;
+          document.getElementById("audioCard").style.display = "block";
+        }
+        setStatus("Dissection complete.");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    document.getElementById("speakBtn").addEventListener("click", async () => {
+      const toSpeak = (latestRewrite || sampleInput.value).trim();
+      if (!toSpeak) {
+        setStatus("Enter text or run dissection first so ElevenLabs has lines to speak.", true);
+        return;
+      }
+
+      setStatus("Synthesizing dramatic voice readback via ElevenLabs...");
+      try {
+        const res = await fetch("/api/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: toSpeak,
+            voiceId: document.getElementById("voiceSelect").value,
+          }),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || "ElevenLabs request failed");
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        audioEl.src = url;
+        document.getElementById("audioCard").style.display = "block";
+        await audioEl.play();
+        setStatus("Playing ElevenLabs narration.");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      sampleInput.value = "";
+      latestRewrite = "";
+      computeLocalMetrics("");
+      document.getElementById("geminiDossier").style.display = "none";
+      document.getElementById("audioCard").style.display = "none";
+      setStatus("Cleared.");
+    });
+  </script>
 </body>
 </html>
