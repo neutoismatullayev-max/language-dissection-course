@@ -3,615 +3,955 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Language Dissection Course — Editorial Studio</title>
+  <title>The Dissection Desk — Reading · Speaking · Writing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f3ec;
-      --paper: #fffdf9;
-      --ink: #191816;
-      --muted: #5c574f;
-      --rule: #d8d1c5;
-      --accent: #8c2d19;
-      --accent-soft: #f5e8e4;
-      --chat-user: #efeae0;
+      --bg: #f4efe6;
+      --surface: #fcfaf5;
+      --surface-alt: #ebe4d7;
+      --ink: #141311;
+      --ink-soft: #4c4841;
+      --rule: #c9c0b0;
+      --rule-strong: #141311;
+      --crimson: #9b2214;
+      --crimson-bg: #f7e6e3;
+      --sage: #234e3d;
+      --sage-bg: #e5efe9;
+      --radius: 3px;
     }
+
     * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(155, 34, 20, 0.05), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(35, 78, 61, 0.05), transparent 36%),
+        var(--bg);
       color: var(--ink);
-      line-height: 1.55;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      border-bottom: 2px solid var(--ink);
-      background: var(--paper);
-      padding: 18px 24px;
+
+    .mono { font-family: "IBM Plex Mono", monospace; }
+    .serif { font-family: "Instrument Serif", Georgia, serif; }
+
+    /* Broadsheet Masthead */
+    .masthead {
+      border-bottom: 3px double var(--rule-strong);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .masthead-top {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 8px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .masthead-main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+      font-weight: 400;
+      line-height: 0.98;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 6px 0 0;
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1240px;
+      margin: 28px auto 72px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.9fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sheet {
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 6px 6px 0 rgba(20, 19, 17, 0.06);
+    }
+
+    .sheet + .sheet {
+      margin-top: 24px;
+    }
+
+    .sheet-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--rule-strong);
     }
-    header h1 {
-      margin: 0;
-      font-size: 1.65rem;
-      letter-spacing: 0.02em;
+
+    .sheet-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--crimson);
     }
-    header p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.95rem;
+
+    .sheet-heading {
+      margin: 2px 0 0;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 1.85rem;
+      font-weight: 400;
+      line-height: 1.1;
     }
-    main {
-      max-width: 1120px;
-      margin: 24px auto;
-      padding: 0 20px 48px;
-      display: grid;
-      gap: 24px;
-    }
-    .panel {
-      background: var(--paper);
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--surface-alt);
       border: 1px solid var(--rule);
-      border-radius: 6px;
-      padding: 20px;
+      border-radius: var(--radius);
+      margin-bottom: 14px;
     }
-    .panel-title {
+
+    .control-group {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin: 0 0 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--rule);
-      font-size: 1.15rem;
+      gap: 6px;
     }
-    .row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 12px;
+
+    .control-group label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
     }
-    textarea, input[type="text"], input[type="password"], select {
+
+    select, input[type="text"], textarea {
       font-family: inherit;
-      font-size: 0.98rem;
-      padding: 10px 12px;
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      background: #fff;
+      font-size: 0.94rem;
       color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      padding: 9px 12px;
     }
-    textarea {
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      outline: 2px solid var(--crimson);
+      outline-offset: 1px;
+    }
+
+    textarea.desk-input {
       width: 100%;
-      min-height: 120px;
+      min-height: 150px;
       resize: vertical;
+      font-size: 1rem;
+      line-height: 1.65;
+      padding: 14px 16px;
     }
-    button {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 0.9rem;
-      font-weight: 600;
+
+    .btn {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
       padding: 9px 14px;
-      border-radius: 4px;
-      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      border: 1px solid var(--rule-strong);
       background: var(--ink);
       color: #fff;
       cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
     }
-    button.secondary {
-      background: #fff;
-      color: var(--ink);
-    }
-    button.accent {
-      background: var(--accent);
-      border-color: var(--accent);
+
+    .btn:hover { background: #2c2a26; }
+    .btn:active { transform: translateY(1px); }
+
+    .btn.crimson {
+      background: var(--crimson);
+      border-color: var(--crimson);
       color: #fff;
     }
-    button.active-rec {
+    .btn.crimson:hover { background: #7d1a0f; }
+
+    .btn.ghost {
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .btn.ghost:hover { background: var(--surface-alt); }
+
+    .btn.recording {
       background: #b91c1c;
       border-color: #b91c1c;
       color: #fff;
     }
-    .live-box {
-      background: var(--accent-soft);
-      border-left: 3px solid var(--accent);
-      padding: 10px 12px;
-      font-size: 0.92rem;
-      margin-bottom: 12px;
-      min-height: 40px;
+
+    .transcript-strip {
+      background: var(--crimson-bg);
+      border-left: 3px solid var(--crimson);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      color: var(--ink);
+      border-radius: 0 var(--radius) var(--radius) 0;
     }
-    .result-grid {
-      display: grid;
-      gap: 12px;
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--rule-strong);
+      background: #fff;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.75rem;
+      color: var(--ink);
+    }
+
+    .pill.live-lang {
+      background: var(--sage-bg);
+      border-color: var(--sage);
+      color: var(--sage);
+      font-weight: 600;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
       margin-top: 14px;
     }
-    .card {
-      border: 1px solid var(--rule);
-      background: #fff;
-      padding: 12px 14px;
-      border-radius: 4px;
+
+    .status-note {
+      font-size: 0.84rem;
+      color: var(--ink-soft);
     }
-    .card h3 {
-      margin: 0 0 6px;
-      font-size: 0.92rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-    }
-    .chat-log {
-      border: 1px solid var(--rule);
-      background: #fff;
-      border-radius: 4px;
-      padding: 12px;
-      max-height: 360px;
-      overflow-y: auto;
+
+    /* Dissection Cards */
+    .dissection-stack {
+      margin-top: 22px;
       display: grid;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 14px;
     }
-    .chat-msg {
-      padding: 10px 12px;
-      border-radius: 4px;
-      white-space: pre-wrap;
+
+    .verdict-banner {
+      background: var(--ink);
+      color: #fcfaf5;
+      padding: 16px 18px;
+      border-radius: var(--radius);
     }
-    .chat-msg.user {
-      background: var(--chat-user);
-      border-left: 3px solid var(--ink);
-    }
-    .chat-msg.model {
-      background: #fdfbf7;
-      border-left: 3px solid var(--accent);
-    }
-    .chat-role {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 0.75rem;
+
+    .verdict-banner .label {
+      font-size: 0.72rem;
       font-weight: 700;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: #e6b8af;
       margin-bottom: 4px;
     }
-    .article-item {
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      padding: 14px;
-      background: #fff;
-      margin-top: 12px;
+
+    .verdict-banner .verdict-text {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 1.55rem;
+      line-height: 1.2;
+      margin: 0;
     }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+    }
+
+    .card.speech-card {
+      border-left: 4px solid var(--sage);
+      background: #fafdfb;
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .card ul {
+      margin: 0;
+      padding-left: 20px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .rewrite-box {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 1.4rem;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    /* Right Column: Mentor Console */
+    .mentor-column {
+      position: sticky;
+      top: 96px;
+    }
+
+    @media (max-width: 980px) {
+      .mentor-column { position: static; }
+    }
+
+    .chat-stream {
+      border: 1px solid var(--rule);
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 14px;
+      height: 410px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .bubble {
+      padding: 11px 13px;
+      border-radius: var(--radius);
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+
+    .bubble.user {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--ink);
+      align-self: flex-end;
+      max-width: 92%;
+    }
+
+    .bubble.model {
+      background: #fcfaf5;
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--crimson);
+      align-self: flex-start;
+      max-width: 96%;
+    }
+
+    .bubble-meta {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+
+    .quick-cmds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      padding: 5px 9px;
+      border-radius: var(--radius);
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      border-color: var(--ink);
+      background: var(--surface-alt);
+    }
+
+    .chat-composer {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-composer input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Private Vault (Hidden for all public visitors) */
+    .vault-section {
+      max-width: 1240px;
+      margin: 0 auto 72px;
+      padding: 0 24px;
+    }
+
+    .article-card {
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 14px;
+    }
+
     .article-meta {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 0.8rem;
-      color: var(--muted);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.75rem;
+      color: var(--ink-soft);
       margin-bottom: 6px;
     }
-    .hidden { display: none; }
-    .status { font-size: 0.88rem; color: var(--muted); }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Language Dissection Course</h1>
-      <p>Reading, Speaking &amp; Writing Studio — Auto Language Switch, Examples &amp; Mentor Chat</p>
+  <header class="masthead">
+    <div class="masthead-top">
+      <span>Reading · Speaking · Writing Studio</span>
+      <span class="mono" id="session-clock">AUTO-LANGUAGE · READY</span>
     </div>
-    <button type="button" class="accent" id="open-chat-panel-btn">AI Mentor Panel</button>
+    <div class="masthead-main">
+      <div>
+        <h1 class="brand-title">The Dissection Desk</h1>
+        <p class="brand-sub">Linguistic anatomy, real-speech verdicts, multi-example phrasing &amp; command mentor across all languages</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn crimson" id="focus-mentor-btn">Open AI Mentor</button>
+      </div>
+    </div>
   </header>
 
-  <main>
-    <section class="panel" id="studio-panel">
-      <div class="panel-title">
-        <span>Reading · Speaking · Writing Desk</span>
-        <span class="status" id="mic-status">Mic idle</span>
-      </div>
-
-      <div class="row">
-        <label for="mode-select"><strong>Mode:</strong></label>
-        <select id="mode-select">
-          <option value="Speaking" selected>Speaking</option>
-          <option value="Reading">Reading</option>
-          <option value="Writing">Writing</option>
-        </select>
-
-        <label for="lang-select"><strong>Language:</strong></label>
-        <select id="lang-select">
-          <option value="auto" selected>Auto Switch (Any Language)</option>
-          <option value="en-US">English</option>
-          <option value="uz-UZ">Uzbek</option>
-          <option value="ru-RU">Russian</option>
-          <option value="es-ES">Spanish</option>
-          <option value="fr-FR">French</option>
-          <option value="de-DE">German</option>
-          <option value="ar-SA">Arabic</option>
-          <option value="ja-JP">Japanese</option>
-          <option value="zh-CN">Chinese</option>
-        </select>
-        <span class="status" id="detected-lang-badge">Auto-detect ready</span>
-
-        <button type="button" class="accent" id="toggle-mic-btn">Start Live Transcription</button>
-        <button type="button" class="secondary" id="record-audio-btn">Record &amp; Transcribe</button>
-        <button type="button" class="secondary" id="clear-text-btn">Clear</button>
-      </div>
-
-      <div class="live-box" id="interim-box">
-        <em>Live speech transcript appears here while transcribing (auto-switches language or use "Record &amp; Transcribe" if live speech streaming is blocked)...</em>
-      </div>
-
-      <textarea id="input-text" placeholder="Type, paste, or speak in any language for Speaking, Reading, or Writing feedback..."></textarea>
-
-      <div class="row" style="margin-top: 12px;">
-        <button type="button" id="analyze-btn">Analyze &amp; Give Examples</button>
-        <button type="button" class="secondary" id="speakBtn">Speak Rewrite</button>
-        <button type="button" class="secondary" id="toggle-chat-inline-btn">Talk to AI Mentor</button>
-        <span class="status" id="studio-status"></span>
-      </div>
-
-      <audio id="audio-player" controls class="hidden" style="width:100%; margin-top:8px;"></audio>
-
-      <div class="result-grid hidden" id="analysis-output">
-        <div class="card">
-          <h3>Real Speech &amp; Usage Verdict</h3>
-          <div id="out-speech-verdict"></div>
+  <main class="container">
+    <!-- Left / Primary Column: Dissection & Transcription Desk -->
+    <div>
+      <section class="sheet" id="desk-panel">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-kicker">Editorial &amp; Speech Lab</div>
+            <h2 class="sheet-heading">Reading, Speaking &amp; Writing Dissection</h2>
+          </div>
+          <span class="pill live-lang" id="lang-status-pill">Auto Switch: Any Language</span>
         </div>
-        <div class="card">
-          <h3>Headline Verdict</h3>
-          <div id="out-verdict"></div>
-        </div>
-        <div class="card">
-          <h3>More Examples &amp; Variations</h3>
-          <ul id="out-examples" style="margin:0; padding-left:18px;"></ul>
-        </div>
-        <div class="card">
-          <h3>Register, Tone &amp; Flow</h3>
-          <div id="out-register"></div>
-        </div>
-        <div class="card">
-          <h3>Syntax &amp; Structure</h3>
-          <div id="out-syntax"></div>
-        </div>
-        <div class="card">
-          <h3>Key Notes</h3>
-          <ul id="out-notes" style="margin:0; padding-left:18px;"></ul>
-        </div>
-        <div class="card">
-          <h3>Elevated Rewrite</h3>
-          <div id="out-rewrite"></div>
-        </div>
-        <div class="card">
-          <h3>Speaking &amp; Practice Coaching</h3>
-          <div id="out-critique"></div>
-        </div>
-      </div>
-    </section>
 
-    <section class="panel" id="mentor-panel">
-      <div class="panel-title">
-        <span>AI Mentor — Ask, Translate &amp; Command</span>
-        <div class="row" style="margin:0;">
-          <button type="button" class="secondary" id="send-sample-to-chat-btn">Send Sample to Chat</button>
-          <button type="button" class="secondary" id="clear-chat-btn">Clear Chat</button>
-        </div>
-      </div>
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="mode-select">Mode</label>
+            <select id="mode-select">
+              <option value="Speaking" selected>Speaking</option>
+              <option value="Reading">Reading</option>
+              <option value="Writing">Writing</option>
+            </select>
+          </div>
 
-      <div class="chat-log" id="chat-log">
-        <div class="chat-msg model">
-          <div class="chat-role">Mentor</div>
-          Ask me anything about Reading, Speaking, or Writing—give commands like "translate this to Uzbek/English/Russian", "give me 5 spoken examples", or "would a native speaker really say this?"
-        </div>
-      </div>
+          <div class="control-group">
+            <label for="lang-select">Language</label>
+            <select id="lang-select">
+              <option value="auto" selected>Auto Switch (All Languages)</option>
+              <option value="en-US">English</option>
+              <option value="uz-UZ">Uzbek</option>
+              <option value="ru-RU">Russian</option>
+              <option value="es-ES">Spanish</option>
+              <option value="fr-FR">French</option>
+              <option value="de-DE">German</option>
+              <option value="ar-SA">Arabic</option>
+              <option value="ja-JP">Japanese</option>
+              <option value="zh-CN">Chinese</option>
+              <option value="tr-TR">Turkish</option>
+              <option value="ko-KR">Korean</option>
+            </select>
+          </div>
 
-      <div class="row" style="margin-bottom:0;">
-        <input type="text" id="chat-input" placeholder="Type a message or command (e.g. 'Translate this to English and give 4 spoken examples')..." style="flex:1; min-width:240px;" />
-        <button type="button" class="accent" id="send-chat-btn">Send</button>
-        <span class="status" id="chat-status"></span>
-      </div>
-    </section>
-
-    <!-- Private Author-Only Section: Hidden from all other visitors -->
-    <section class="panel hidden" id="articles-panel">
-      <div class="panel-title">
-        <span>Private Editorial Articles</span>
-        <div class="row" style="margin:0;">
-          <span class="status" id="author-session-badge">Unlocked</span>
-          <button type="button" class="secondary" id="lock-author-btn">Lock</button>
+          <button type="button" class="btn crimson" id="live-mic-btn">Start Live Transcription</button>
+          <button type="button" class="btn ghost" id="record-mic-btn">Record &amp; Transcribe</button>
+          <button type="button" class="btn ghost" id="clear-desk-btn">Clear</button>
         </div>
-      </div>
 
-      <div id="author-composer">
-        <div class="row">
-          <input type="text" id="article-title" placeholder="Article headline..." style="flex:2; min-width:220px;" />
-          <input type="text" id="article-tag" placeholder="Tag (e.g., Speaking, Reading, Writing)" value="Editorial" style="flex:1; min-width:140px;" />
+        <div class="transcript-strip" id="live-transcript-box">
+          <span class="mono" id="mic-state-label" style="font-weight:600;">MIC IDLE</span> —
+          <span>Speak in any language or use <strong>Record &amp; Transcribe</strong> if live streaming is unavailable in your browser.</span>
         </div>
-        <textarea id="article-body" placeholder="Write a private editorial article..."></textarea>
-        <div class="row" style="margin-top:10px;">
-          <button type="button" class="accent" id="publish-article-btn">Save Article</button>
-          <span class="status" id="article-status"></span>
-        </div>
-      </div>
 
-      <div id="articles-list"></div>
-    </section>
+        <textarea
+          id="sample-input"
+          class="desk-input"
+          placeholder="Type, paste, or speak in any language—test a spoken phrase, analyze a reading passage, or refine your writing..."
+        ></textarea>
+
+        <div class="action-row">
+          <button type="button" class="btn" id="dissect-btn">Dissect &amp; Give Examples</button>
+          <button type="button" class="btn ghost" id="speak-btn">Speak Rewrite</button>
+          <button type="button" class="btn ghost" id="ask-about-sample-btn">Send to Mentor</button>
+          <span class="status-note" id="desk-status"></span>
+        </div>
+
+        <audio id="voice-player" controls class="hidden" style="width:100%; margin-top:12px;"></audio>
+
+        <div class="dissection-stack hidden" id="dissection-results">
+          <div class="verdict-banner">
+            <div class="label">Editorial Verdict</div>
+            <p class="verdict-text" id="res-headline"></p>
+          </div>
+
+          <div class="card speech-card">
+            <h3>Real Speech &amp; Everyday Usage Verdict</h3>
+            <div id="res-speech-verdict"></div>
+          </div>
+
+          <div class="card">
+            <h3>More Examples &amp; Natural Variations</h3>
+            <ul id="res-examples"></ul>
+          </div>
+
+          <div class="card">
+            <h3>Elevated Rewrite</h3>
+            <div class="rewrite-box" id="res-rewrite"></div>
+          </div>
+
+          <div class="card">
+            <h3>Register, Tone &amp; Social Fit</h3>
+            <div id="res-register"></div>
+          </div>
+
+          <div class="card">
+            <h3>Syntax, Flow &amp; Structure</h3>
+            <div id="res-syntax"></div>
+          </div>
+
+          <div class="card">
+            <h3>Lexical &amp; Usage Notes</h3>
+            <ul id="res-notes"></ul>
+          </div>
+
+          <div class="card">
+            <h3>Speaking &amp; Practice Coaching</h3>
+            <div id="res-critique"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Interactive AI Mentor Console -->
+    <aside class="mentor-column">
+      <section class="sheet" id="mentor-panel">
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-kicker">Conversational Mentor</div>
+            <h2 class="sheet-heading">Command &amp; Ask</h2>
+          </div>
+          <button type="button" class="btn ghost" id="clear-chat-btn">Reset</button>
+        </div>
+
+        <div class="quick-cmds">
+          <button type="button" class="chip" data-cmd="Can I say this in real speech, or does it sound unnatural?">Real speech check</button>
+          <button type="button" class="chip" data-cmd="Give me 5 more natural variations for this.">More examples</button>
+          <button type="button" class="chip" data-cmd="Translate this naturally into English and Uzbek.">Translate EN / UZ</button>
+        </div>
+
+        <div class="chat-stream" id="chat-stream">
+          <div class="bubble model">
+            <div class="bubble-meta">Mentor</div>
+            Tell me what you want to do—translate, test if a phrase works in real speech, ask for more examples, or work through Reading, Speaking, and Writing in any language.
+          </div>
+        </div>
+
+        <form class="chat-composer" id="chat-form">
+          <input
+            type="text"
+            id="chat-prompt"
+            placeholder="Give a command or ask a question..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn crimson">Send</button>
+        </form>
+        <div class="status-note" id="chat-status" style="margin-top:8px;"></div>
+      </section>
+    </aside>
   </main>
 
+  <!-- Hidden Private Editorial Vault: Never rendered for regular visitors -->
+  <section class="vault-section hidden" id="private-vault">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-kicker">Private Author Vault</div>
+          <h2 class="sheet-heading">Personal Editorial Notes</h2>
+        </div>
+        <button type="button" class="btn ghost" id="lock-vault-btn">Lock Vault</button>
+      </div>
+
+      <div class="row" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <input type="text" id="vault-title" placeholder="Note / article title..." style="flex:2; min-width:220px;" />
+        <input type="text" id="vault-tag" placeholder="Tag (Speaking, Reading, Writing)" value="Private Note" style="flex:1; min-width:160px;" />
+      </div>
+      <textarea id="vault-body" class="desk-input" style="min-height:110px;" placeholder="Write a private note or draft..."></textarea>
+      <div class="action-row">
+        <button type="button" class="btn crimson" id="save-vault-btn">Save Note</button>
+        <span class="status-note" id="vault-status"></span>
+      </div>
+
+      <div id="vault-list"></div>
+    </div>
+  </section>
+
   <script>
-    const inputText = document.getElementById('input-text');
-    const modeSelect = document.getElementById('mode-select');
-    const langSelect = document.getElementById('lang-select');
-    const detectedBadge = document.getElementById('detected-lang-badge');
-    const micBtn = document.getElementById('toggle-mic-btn');
-    const recordBtn = document.getElementById('record-audio-btn');
-    const micStatus = document.getElementById('mic-status');
-    const interimBox = document.getElementById('interim-box');
-    const studioStatus = document.getElementById('studio-status');
-    const audioPlayer = document.getElementById('audio-player');
+    // -----------------------------------------------------------------------
+    // 1. Language Auto-Switch Module
+    // -----------------------------------------------------------------------
+    const LanguageEngine = (() => {
+      const selectEl = document.getElementById('lang-select');
+      const badgeEl = document.getElementById('lang-status-pill');
+      let locked = false;
 
-    function detectScriptLanguage(sample) {
-      const s = String(sample || '').trim();
-      if (!s) return null;
-      if (/[\u0600-\u06FF]/.test(s)) return { label: 'Arabic', code: 'ar-SA' };
-      if (/[\u4E00-\u9FFF]/.test(s)) return { label: 'Chinese', code: 'zh-CN' };
-      if (/[\u3040-\u30FF]/.test(s)) return { label: 'Japanese', code: 'ja-JP' };
-      if (/[\u0400-\u04FF]/.test(s)) return { label: 'Russian', code: 'ru-RU' };
-      if (/[oʻgʻshch’']/i.test(s) && /\b(men|sen|biz|va|uchun|bilan|qanday|nima|gapirish|oʻqish|yozish)\b/i.test(s)) {
-        return { label: 'Uzbek', code: 'uz-UZ' };
+      function detectFromText(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return null;
+        if (/[\u0600-\u06FF]/.test(text)) return { label: 'Arabic', code: 'ar-SA' };
+        if (/[\u4E00-\u9FFF]/.test(text)) return { label: 'Chinese', code: 'zh-CN' };
+        if (/[\u3040-\u30FF\u31F0-\u31FF]/.test(text)) return { label: 'Japanese', code: 'ja-JP' };
+        if (/[\uAC00-\uD7AF]/.test(text)) return { label: 'Korean', code: 'ko-KR' };
+        if (/[\u0400-\u04FF]/.test(text)) return { label: 'Russian', code: 'ru-RU' };
+        if (/[oʻgʻshch’']/i.test(text) && /\b(men|sen|biz|va|uchun|bilan|qanday|nima|gapirish|oʻqish|yozish)\b/i.test(text)) {
+          return { label: 'Uzbek', code: 'uz-UZ' };
+        }
+        if (/[áéíóúñ¿¡]/i.test(text)) return { label: 'Spanish', code: 'es-ES' };
+        if (/[àâçéèêëîïôùûüÿœ]/i.test(text)) return { label: 'French', code: 'fr-FR' };
+        if (/[äöüß]/i.test(text)) return { label: 'German', code: 'de-DE' };
+        if (/[a-zA-Z]/.test(text)) return { label: 'English', code: 'en-US' };
+        return null;
       }
-      if (/[áéíóúñ¿¡]/i.test(s)) return { label: 'Spanish', code: 'es-ES' };
-      if (/[àâçéèêëîïôùûüÿœ]/i.test(s)) return { label: 'French', code: 'fr-FR' };
-      if (/[äöüß]/i.test(s)) return { label: 'German', code: 'de-DE' };
-      if (/[a-zA-Z]/.test(s)) return { label: 'English', code: 'en-US' };
-      return null;
-    }
 
-    let manualLanguageLocked = false;
-    langSelect.addEventListener('change', () => {
-      manualLanguageLocked = langSelect.value !== 'auto';
-      detectedBadge.textContent = manualLanguageLocked
-        ? `Locked: ${langSelect.options[langSelect.selectedIndex].text}`
-        : 'Auto-switch active';
-    });
-
-    function autoSwitchLanguageFromText(sample) {
-      if (manualLanguageLocked) return;
-      const hit = detectScriptLanguage(sample);
-      if (hit) {
-        detectedBadge.textContent = `Auto-switched: ${hit.label}`;
-        if (recognition && !isListening) {
-          recognition.lang = hit.code;
+      function syncFromInput(text, onCodeHint) {
+        if (locked) return;
+        const detected = detectFromText(text);
+        if (detected) {
+          badgeEl.textContent = `Auto Switch: ${detected.label}`;
+          if (typeof onCodeHint === 'function') onCodeHint(detected.code);
+        } else {
+          badgeEl.textContent = 'Auto Switch: Any Language';
         }
       }
+
+      function applyServerDetection(label, code, onCodeHint) {
+        if (locked || !label) return;
+        badgeEl.textContent = `Auto Switch: ${label}`;
+        if (code && typeof onCodeHint === 'function') onCodeHint(code);
+      }
+
+      selectEl.addEventListener('change', () => {
+        locked = selectEl.value !== 'auto';
+        badgeEl.textContent = locked
+          ? `Selected: ${selectEl.options[selectEl.selectedIndex].text}`
+          : 'Auto Switch: Any Language';
+      });
+
+      return {
+        getValue: () => selectEl.value,
+        detectFromText,
+        syncFromInput,
+        applyServerDetection,
+      };
+    })();
+
+    // -----------------------------------------------------------------------
+    // 2. Audio Capture & Transcription Module (Live + MediaRecorder Fallback)
+    // -----------------------------------------------------------------------
+    const sampleInput = document.getElementById('sample-input');
+    const modeSelect = document.getElementById('mode-select');
+    const liveMicBtn = document.getElementById('live-mic-btn');
+    const recordMicBtn = document.getElementById('record-mic-btn');
+    const micStateLabel = document.getElementById('mic-state-label');
+    const transcriptBox = document.getElementById('live-transcript-box');
+
+    function appendToSample(chunk) {
+      const clean = String(chunk || '').trim();
+      if (!clean) return;
+      sampleInput.value = sampleInput.value.trim()
+        ? `${sampleInput.value.trim()} ${clean}`
+        : clean;
+      LanguageEngine.syncFromInput(sampleInput.value, (code) => {
+        if (recognition && !isListening) recognition.lang = code;
+      });
     }
 
-    inputText.addEventListener('input', () => {
-      autoSwitchLanguageFromText(inputText.value);
+    sampleInput.addEventListener('input', () => {
+      LanguageEngine.syncFromInput(sampleInput.value, (code) => {
+        if (recognition && !isListening) recognition.lang = code;
+      });
     });
 
-    function appendTranscriptText(spokenChunk) {
-      const clean = String(spokenChunk || '').trim();
-      if (!clean) return;
-      inputText.value = inputText.value.trim()
-        ? `${inputText.value.trim()} ${clean}`
-        : clean;
-      autoSwitchLanguageFromText(inputText.value);
-    }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let isListening = false;
 
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
+    if (SpeechRecognitionCtor) {
+      recognition = new SpeechRecognitionCtor();
       recognition.continuous = true;
       recognition.interimResults = true;
 
       recognition.onstart = () => {
         isListening = true;
-        micBtn.textContent = 'Stop Transcription';
-        micBtn.classList.add('active-rec');
-        micStatus.textContent = 'Listening live...';
+        liveMicBtn.textContent = 'Stop Live Transcription';
+        liveMicBtn.classList.add('recording');
+        micStateLabel.textContent = 'LIVE LISTENING';
       };
 
       recognition.onresult = (event) => {
         let interim = '';
-        let newlyFinal = '';
+        let finalChunk = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
+          const text = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            newlyFinal += transcript + ' ';
+            finalChunk += `${text} `;
           } else {
-            interim += transcript;
+            interim += text;
           }
         }
-        if (newlyFinal) {
-          appendTranscriptText(newlyFinal);
-        }
-        interimBox.innerHTML = interim
-          ? `<strong>Live:</strong> ${escapeHtml(interim)}`
-          : '<em>Listening for next phrase...</em>';
+        if (finalChunk) appendToSample(finalChunk);
+        transcriptBox.innerHTML = interim
+          ? `<span class="mono" style="font-weight:600;">LIVE:</span> ${escapeHtml(interim)}`
+          : `<span class="mono" style="font-weight:600;">LIVE LISTENING</span> — <span>Speak naturally...</span>`;
       };
 
-      recognition.onerror = (e) => {
-        if (e.error === 'network') {
-          micStatus.textContent = 'Mic error: network (use "Record & Transcribe")';
-          interimBox.innerHTML =
-            '<strong>Live speech stream blocked/unreachable:</strong> Click <em>Record &amp; Transcribe</em> to capture audio and transcribe.';
+      recognition.onerror = (event) => {
+        if (event.error === 'network') {
+          micStateLabel.textContent = 'STREAM BLOCKED';
+          transcriptBox.innerHTML =
+            `<span class="mono" style="font-weight:600;">STREAM BLOCKED</span> — <span>Use <strong>Record &amp; Transcribe</strong> to record audio and transcribe via the server.</span>`;
         } else {
-          micStatus.textContent = `Mic error: ${e.error}`;
+          micStateLabel.textContent = `ERROR: ${event.error}`;
         }
       };
 
       recognition.onend = () => {
         isListening = false;
-        micBtn.textContent = 'Start Live Transcription';
-        micBtn.classList.remove('active-rec');
-        if (!micStatus.textContent.startsWith('Mic error')) {
-          micStatus.textContent = 'Mic idle';
+        liveMicBtn.textContent = 'Start Live Transcription';
+        liveMicBtn.classList.remove('recording');
+        if (!micStateLabel.textContent.startsWith('STREAM') && !micStateLabel.textContent.startsWith('ERROR')) {
+          micStateLabel.textContent = 'MIC IDLE';
         }
       };
 
-      micBtn.addEventListener('click', () => {
+      liveMicBtn.addEventListener('click', () => {
         if (!isListening) {
-          const chosenLang = langSelect.value;
-          const autoGuess = detectScriptLanguage(inputText.value);
-          if (chosenLang && chosenLang !== 'auto') {
-            recognition.lang = chosenLang;
-          } else if (autoGuess) {
-            recognition.lang = autoGuess.code;
-          } else {
-            recognition.lang = navigator.language || 'en-US';
-          }
+          const pref = LanguageEngine.getValue();
+          const guessed = LanguageEngine.detectFromText(sampleInput.value);
+          recognition.lang = pref !== 'auto' ? pref : (guessed ? guessed.code : (navigator.language || 'en-US'));
           recognition.start();
         } else {
           recognition.stop();
         }
       });
     } else {
-      micBtn.disabled = true;
-      micStatus.textContent = 'Live speech unavailable (use Record & Transcribe)';
+      liveMicBtn.disabled = true;
+      micStateLabel.textContent = 'LIVE UNSUPPORTED';
     }
 
     let mediaRecorder = null;
-    let audioChunks = [];
-    let isRecordingAudio = false;
+    let recordedChunks = [];
+    let isRecording = false;
 
     if (navigator.mediaDevices && window.MediaRecorder) {
-      recordBtn.addEventListener('click', async () => {
-        if (!isRecordingAudio) {
+      recordMicBtn.addEventListener('click', async () => {
+        if (!isRecording) {
           try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            audioChunks = [];
+            recordedChunks = [];
             mediaRecorder = new MediaRecorder(stream);
 
-            mediaRecorder.ondataavailable = (event) => {
-              if (event.data && event.data.size > 0) {
-                audioChunks.push(event.data);
-              }
+            mediaRecorder.ondataavailable = (ev) => {
+              if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
             };
 
             mediaRecorder.onstop = async () => {
-              stream.getTracks().forEach((track) => track.stop());
-              isRecordingAudio = false;
-              recordBtn.textContent = 'Record & Transcribe';
-              recordBtn.classList.remove('active-rec');
+              stream.getTracks().forEach((t) => t.stop());
+              isRecording = false;
+              recordMicBtn.textContent = 'Record & Transcribe';
+              recordMicBtn.classList.remove('recording');
 
               const mimeType = mediaRecorder.mimeType || 'audio/webm';
-              const blob = new Blob(audioChunks, { type: mimeType });
+              const blob = new Blob(recordedChunks, { type: mimeType });
               if (!blob.size) {
-                micStatus.textContent = 'No audio captured.';
+                micStateLabel.textContent = 'NO AUDIO';
                 return;
               }
 
-              micStatus.textContent = 'Transcribing recording...';
+              micStateLabel.textContent = 'TRANSCRIBING...';
               const reader = new FileReader();
               reader.onloadend = async () => {
-                const base64Data = String(reader.result || '').split(',')[1] || '';
+                const audioBase64 = String(reader.result || '').split(',')[1] || '';
                 try {
                   const res = await fetch('/api/transcribe', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                      audioBase64: base64Data,
+                      audioBase64,
                       mimeType,
-                      language: langSelect.value,
+                      language: LanguageEngine.getValue(),
                     }),
                   });
                   const data = await res.json();
                   if (!res.ok) throw new Error(data.error || 'Transcription failed');
-                  appendTranscriptText(data.transcript || '');
-                  micStatus.textContent = 'Recording transcribed.';
-                  interimBox.innerHTML = '<em>Transcription appended to editor box.</em>';
+                  appendToSample(data.transcript || '');
+                  micStateLabel.textContent = 'TRANSCRIBED';
                 } catch (err) {
-                  micStatus.textContent = `Transcribe error: ${err.message}`;
+                  micStateLabel.textContent = `ERR: ${err.message}`;
                 }
               };
               reader.readAsDataURL(blob);
             };
 
             mediaRecorder.start();
-            isRecordingAudio = true;
-            recordBtn.textContent = 'Stop & Transcribe';
-            recordBtn.classList.add('active-rec');
-            micStatus.textContent = 'Recording voice... speak now';
+            isRecording = true;
+            recordMicBtn.textContent = 'Stop & Transcribe';
+            recordMicBtn.classList.add('recording');
+            micStateLabel.textContent = 'RECORDING...';
           } catch (err) {
-            micStatus.textContent = `Mic access error: ${err.message}`;
+            micStateLabel.textContent = `MIC ERR: ${err.message}`;
           }
         } else if (mediaRecorder && mediaRecorder.state !== 'inactive') {
           mediaRecorder.stop();
         }
       });
     } else {
-      recordBtn.disabled = true;
+      recordMicBtn.disabled = true;
     }
 
-    document.getElementById('clear-text-btn').addEventListener('click', () => {
-      inputText.value = '';
-      interimBox.innerHTML = '<em>Live speech transcript appears here while transcribing...</em>';
+    document.getElementById('clear-desk-btn').addEventListener('click', () => {
+      sampleInput.value = '';
+      LanguageEngine.syncFromInput('');
+      transcriptBox.innerHTML =
+        `<span class="mono" style="font-weight:600;">MIC IDLE</span> — <span>Speak in any language or use <strong>Record &amp; Transcribe</strong> if live streaming is unavailable in your browser.</span>`;
     });
 
-    document.getElementById('analyze-btn').addEventListener('click', async () => {
-      const text = inputText.value.trim();
-      const mode = modeSelect.value;
-      const language = langSelect.value;
+    // -----------------------------------------------------------------------
+    // 3. Dissection, Real-Speech Verdict, More Examples & Voice Output
+    // -----------------------------------------------------------------------
+    const deskStatus = document.getElementById('desk-status');
+    const voicePlayer = document.getElementById('voice-player');
+
+    document.getElementById('dissect-btn').addEventListener('click', async () => {
+      const text = sampleInput.value.trim();
       if (!text) {
-        studioStatus.textContent = 'Enter or transcribe some text first.';
+        deskStatus.textContent = 'Enter or transcribe text first.';
         return;
       }
-      studioStatus.textContent = `Analyzing ${mode} sample & generating examples...`;
+
+      deskStatus.textContent = `Dissecting ${modeSelect.value} sample & generating examples...`;
       try {
         const res = await fetch('/api/dissect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, mode, language }),
+          body: JSON.stringify({
+            text,
+            mode: modeSelect.value,
+            language: LanguageEngine.getValue(),
+          }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Analysis failed');
+        if (!res.ok) throw new Error(data.error || 'Dissection failed');
 
         const a = data.analysis || {};
-        if (a.detectedLanguage && !manualLanguageLocked) {
-          detectedBadge.textContent = `Detected: ${a.detectedLanguage}`;
-          if (a.detectedCode && recognition && !isListening) {
-            recognition.lang = a.detectedCode;
-          }
-        }
+        LanguageEngine.applyServerDetection(a.detectedLanguage, a.detectedCode, (code) => {
+          if (recognition && !isListening) recognition.lang = code;
+        });
 
-        document.getElementById('out-speech-verdict').textContent = a.realSpeechVerdict || '';
-        document.getElementById('out-verdict').textContent = a.headlineVerdict || '';
-        document.getElementById('out-register').textContent = a.registerAndTone || '';
-        document.getElementById('out-syntax').textContent = a.syntaxAndStructure || '';
-        document.getElementById('out-rewrite').textContent = a.elevatedRewrite || '';
-        document.getElementById('out-critique').textContent = a.spokenCritique || '';
+        document.getElementById('res-headline').textContent = a.headlineVerdict || '';
+        document.getElementById('res-speech-verdict').textContent = a.realSpeechVerdict || '';
+        document.getElementById('res-rewrite').textContent = a.elevatedRewrite || '';
+        document.getElementById('res-register').textContent = a.registerAndTone || '';
+        document.getElementById('res-syntax').textContent = a.syntaxAndStructure || '';
+        document.getElementById('res-critique').textContent = a.spokenCritique || '';
 
-        const examplesList = document.getElementById('out-examples');
+        const examplesList = document.getElementById('res-examples');
         examplesList.innerHTML = '';
-        (a.moreExamples || []).forEach((ex) => {
+        (a.moreExamples || []).forEach((item) => {
           const li = document.createElement('li');
-          li.textContent = ex;
+          li.textContent = item;
           examplesList.appendChild(li);
         });
 
-        const notesList = document.getElementById('out-notes');
+        const notesList = document.getElementById('res-notes');
         notesList.innerHTML = '';
-        (a.lexicalNotes || []).forEach((n) => {
+        (a.lexicalNotes || []).forEach((note) => {
           const li = document.createElement('li');
-          li.textContent = n;
+          li.textContent = note;
           notesList.appendChild(li);
         });
 
-        document.getElementById('analysis-output').classList.remove('hidden');
-        studioStatus.textContent = 'Analysis & examples ready.';
+        document.getElementById('dissection-results').classList.remove('hidden');
+        deskStatus.textContent = 'Dissection complete.';
       } catch (err) {
-        studioStatus.textContent = `Error: ${err.message}`;
+        deskStatus.textContent = `Error: ${err.message}`;
       }
     });
 
-    document.getElementById('speakBtn').addEventListener('click', async () => {
+    document.getElementById('speak-btn').addEventListener('click', async () => {
       const text =
-        document.getElementById('out-rewrite').textContent.trim() ||
-        document.getElementById('out-critique').textContent.trim() ||
-        inputText.value.trim();
+        document.getElementById('res-rewrite').textContent.trim() ||
+        sampleInput.value.trim();
       if (!text) {
-        studioStatus.textContent = 'No text to speak.';
+        deskStatus.textContent = 'Nothing to speak.';
         return;
       }
-      studioStatus.textContent = 'Synthesizing voice...';
+      deskStatus.textContent = 'Generating voice audio...';
       try {
         const res = await fetch('/api/speak', {
           method: 'POST',
@@ -619,75 +959,47 @@
           body: JSON.stringify({ text }),
         });
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || `HTTP ${res.status}`);
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || `HTTP ${res.status}`);
         }
         const blob = await res.blob();
-        audioPlayer.src = URL.createObjectURL(blob);
-        audioPlayer.classList.remove('hidden');
-        audioPlayer.play();
-        studioStatus.textContent = 'Playing synthesized audio.';
+        voicePlayer.src = URL.createObjectURL(blob);
+        voicePlayer.classList.remove('hidden');
+        voicePlayer.play();
+        deskStatus.textContent = 'Playing audio.';
       } catch (err) {
-        studioStatus.textContent = `Voice error: ${err.message}`;
+        deskStatus.textContent = `Voice error: ${err.message}`;
       }
     });
 
-    const mentorPanel = document.getElementById('mentor-panel');
-    const chatLog = document.getElementById('chat-log');
-    const chatInput = document.getElementById('chat-input');
+    // -----------------------------------------------------------------------
+    // 4. Interactive AI Mentor Panel
+    // -----------------------------------------------------------------------
+    const chatForm = document.getElementById('chat-form');
+    const chatPrompt = document.getElementById('chat-prompt');
+    const chatStream = document.getElementById('chat-stream');
     const chatStatus = document.getElementById('chat-status');
-    const chatHistory = [];
+    const mentorHistory = [];
 
-    function focusMentorPanel() {
-      mentorPanel.classList.remove('hidden');
-      mentorPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      chatInput.focus();
+    function appendBubble(role, text) {
+      const wrap = document.createElement('div');
+      wrap.className = `bubble ${role}`;
+      const meta = document.createElement('div');
+      meta.className = 'bubble-meta';
+      meta.textContent = role === 'user' ? 'You' : 'Mentor';
+      const content = document.createElement('div');
+      content.textContent = text;
+      wrap.appendChild(meta);
+      wrap.appendChild(content);
+      chatStream.appendChild(wrap);
+      chatStream.scrollTop = chatStream.scrollHeight;
     }
 
-    document.getElementById('open-chat-panel-btn').addEventListener('click', focusMentorPanel);
-    document.getElementById('toggle-chat-inline-btn').addEventListener('click', focusMentorPanel);
-
-    document.getElementById('send-sample-to-chat-btn').addEventListener('click', () => {
-      const sample = inputText.value.trim();
-      if (!sample) {
-        chatStatus.textContent = 'Input box is empty.';
-        return;
-      }
-      chatInput.value = `Analyze this for ${modeSelect.value} and give me real-speech examples: "${sample}"`;
-      chatInput.focus();
-    });
-
-    document.getElementById('clear-chat-btn').addEventListener('click', () => {
-      chatHistory.length = 0;
-      chatLog.innerHTML = `
-        <div class="chat-msg model">
-          <div class="chat-role">Mentor</div>
-          Chat cleared. Give a command, ask for translations, or test whether a phrase works in real speech.
-        </div>
-      `;
-      chatStatus.textContent = '';
-    });
-
-    function appendChatBubble(role, text) {
-      const div = document.createElement('div');
-      div.className = `chat-msg ${role}`;
-      const label = document.createElement('div');
-      label.className = 'chat-role';
-      label.textContent = role === 'user' ? 'You' : 'Mentor';
-      const body = document.createElement('div');
-      body.textContent = text;
-      div.appendChild(label);
-      div.appendChild(body);
-      chatLog.appendChild(div);
-      chatLog.scrollTop = chatLog.scrollHeight;
-    }
-
-    async function sendChatMessage() {
-      const msg = chatInput.value.trim();
+    async function dispatchMentorMessage(messageText) {
+      const msg = String(messageText || '').trim();
       if (!msg) return;
-      chatInput.value = '';
-      appendChatBubble('user', msg);
-      chatStatus.textContent = 'Thinking...';
+      appendBubble('user', msg);
+      chatStatus.textContent = 'Mentor is responding...';
 
       try {
         const res = await fetch('/api/chat', {
@@ -695,136 +1007,171 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: msg,
-            history: chatHistory,
-            sampleText: inputText.value.trim(),
+            history: mentorHistory,
+            sampleText: sampleInput.value.trim(),
             mode: modeSelect.value,
-            language: langSelect.value,
+            language: LanguageEngine.getValue(),
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Chat failed');
 
         const reply = data.reply || '';
-        appendChatBubble('model', reply);
-        chatHistory.push({ role: 'user', text: msg });
-        chatHistory.push({ role: 'model', text: reply });
+        appendBubble('model', reply);
+        mentorHistory.push({ role: 'user', text: msg });
+        mentorHistory.push({ role: 'model', text: reply });
         chatStatus.textContent = '';
       } catch (err) {
         chatStatus.textContent = `Error: ${err.message}`;
       }
     }
 
-    document.getElementById('send-chat-btn').addEventListener('click', sendChatMessage);
-    chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendChatMessage();
-      }
+    chatForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const text = chatPrompt.value.trim();
+      if (!text) return;
+      chatPrompt.value = '';
+      await dispatchMentorMessage(text);
     });
 
-    // Private Author-Only Articles Logic (hidden unless verified with your password)
-    const articlesPanel = document.getElementById('articles-panel');
-    const lockBtn = document.getElementById('lock-author-btn');
-    const articleStatus = document.getElementById('article-status');
-    let authorToken = sessionStorage.getItem('author_token') || '';
+    document.querySelectorAll('.chip[data-cmd]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const cmd = chip.getAttribute('data-cmd');
+        const currentSample = sampleInput.value.trim();
+        const combined = currentSample ? `${cmd}\n\nSample: "${currentSample}"` : cmd;
+        chatPrompt.value = combined;
+        chatPrompt.focus();
+      });
+    });
 
-    async function verifyAndShowAuthorPanel(token) {
-      if (!token) {
-        articlesPanel.classList.add('hidden');
+    document.getElementById('ask-about-sample-btn').addEventListener('click', () => {
+      const currentSample = sampleInput.value.trim();
+      chatPrompt.value = currentSample
+        ? `Evaluate this for ${modeSelect.value}: tell me if it works in real speech and give more examples:\n"${currentSample}"`
+        : `Help me practice ${modeSelect.value} with real-world examples.`;
+      chatPrompt.focus();
+    });
+
+    document.getElementById('focus-mentor-btn').addEventListener('click', () => {
+      document.getElementById('mentor-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      chatPrompt.focus();
+    });
+
+    document.getElementById('clear-chat-btn').addEventListener('click', () => {
+      mentorHistory.length = 0;
+      chatStream.innerHTML = `
+        <div class="bubble model">
+          <div class="bubble-meta">Mentor</div>
+          Session reset. Give a command, ask for translations, or check real-speech usage.
+        </div>
+      `;
+      chatStatus.textContent = '';
+    });
+
+    // -----------------------------------------------------------------------
+    // 5. Private Author Vault (Hidden unless authenticated with ADMIN_TOKEN)
+    // -----------------------------------------------------------------------
+    const vaultSection = document.getElementById('private-vault');
+    const vaultList = document.getElementById('vault-list');
+    const vaultStatus = document.getElementById('vault-status');
+    let sessionToken = sessionStorage.getItem('studio_author_token') || '';
+
+    async function unlockVault(token) {
+      const clean = String(token || '').trim();
+      if (!clean) {
+        vaultSection.classList.add('hidden');
         return false;
       }
       try {
         const res = await fetch('/api/articles', {
-          headers: { 'x-admin-token': token },
+          headers: { 'x-admin-token': clean },
         });
         if (!res.ok) {
-          sessionStorage.removeItem('author_token');
-          authorToken = '';
-          articlesPanel.classList.add('hidden');
+          sessionStorage.removeItem('studio_author_token');
+          sessionToken = '';
+          vaultSection.classList.add('hidden');
           return false;
         }
         const data = await res.json();
-        authorToken = token;
-        sessionStorage.setItem('author_token', authorToken);
-        articlesPanel.classList.remove('hidden');
-        renderArticlesList(data.articles || []);
+        sessionToken = clean;
+        sessionStorage.setItem('studio_author_token', sessionToken);
+        vaultSection.classList.remove('hidden');
+        renderVaultArticles(data.articles || []);
         return true;
       } catch {
-        articlesPanel.classList.add('hidden');
+        vaultSection.classList.add('hidden');
         return false;
       }
     }
 
-    // Allows unlocking via DevTools console: unlockAuthor('your-password')
     window.unlockAuthor = async (passphrase) => {
-      const ok = await verifyAndShowAuthorPanel(String(passphrase || '').trim());
-      return ok ? 'Author panel unlocked.' : 'Invalid password.';
+      const ok = await unlockVault(passphrase);
+      return ok ? 'Vault unlocked.' : 'Invalid password.';
     };
 
-    lockBtn.addEventListener('click', () => {
-      authorToken = '';
-      sessionStorage.removeItem('author_token');
-      articlesPanel.classList.add('hidden');
+    document.getElementById('lock-vault-btn').addEventListener('click', () => {
+      sessionToken = '';
+      sessionStorage.removeItem('studio_author_token');
+      vaultSection.classList.add('hidden');
     });
 
-    function renderArticlesList(articles) {
-      const listEl = document.getElementById('articles-list');
+    function renderVaultArticles(articles) {
       if (!articles.length) {
-        listEl.innerHTML = '<p class="status">No private articles saved yet.</p>';
+        vaultList.innerHTML = '<p class="status-note" style="margin-top:12px;">No private notes saved yet.</p>';
         return;
       }
-      listEl.innerHTML = articles.map((a) => `
-        <article class="article-item">
-          <div class="article-meta">
-            <strong>${escapeHtml(a.tag || 'Editorial')}</strong> · ${new Date(a.createdAt).toLocaleString()}
-          </div>
-          <h3 style="margin:0 0 8px;">${escapeHtml(a.title)}</h3>
+      vaultList.innerHTML = articles.map((a) => `
+        <article class="article-card">
+          <div class="article-meta">${escapeHtml(a.tag || 'Private Note')} · ${new Date(a.createdAt).toLocaleString()}</div>
+          <h3 style="margin:0 0 8px; font-family:'Instrument Serif',Georgia,serif; font-size:1.45rem; font-weight:400;">${escapeHtml(a.title)}</h3>
           <p style="margin:0; white-space:pre-wrap;">${escapeHtml(a.body)}</p>
-          <div style="margin-top:10px;"><button type="button" class="secondary" onclick="deleteArticle('${a.id}')">Delete</button></div>
+          <div style="margin-top:10px;">
+            <button type="button" class="btn ghost" onclick="deleteVaultArticle('${a.id}')">Delete</button>
+          </div>
         </article>
       `).join('');
     }
 
-    document.getElementById('publish-article-btn').addEventListener('click', async () => {
-      const title = document.getElementById('article-title').value.trim();
-      const tag = document.getElementById('article-tag').value.trim();
-      const body = document.getElementById('article-body').value.trim();
+    document.getElementById('save-vault-btn').addEventListener('click', async () => {
+      const title = document.getElementById('vault-title').value.trim();
+      const tag = document.getElementById('vault-tag').value.trim();
+      const body = document.getElementById('vault-body').value.trim();
       if (!title || !body) {
-        articleStatus.textContent = 'Title and body are required.';
+        vaultStatus.textContent = 'Title and note text are required.';
         return;
       }
-      articleStatus.textContent = 'Saving article...';
+      vaultStatus.textContent = 'Saving...';
       try {
         const res = await fetch('/api/articles', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'x-admin-token': authorToken,
+            'x-admin-token': sessionToken,
           },
           body: JSON.stringify({ title, tag, body }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Save failed');
-        document.getElementById('article-title').value = '';
-        document.getElementById('article-body').value = '';
-        articleStatus.textContent = 'Saved.';
-        verifyAndShowAuthorPanel(authorToken);
+        document.getElementById('vault-title').value = '';
+        document.getElementById('vault-body').value = '';
+        vaultStatus.textContent = 'Saved.';
+        await unlockVault(sessionToken);
       } catch (err) {
-        articleStatus.textContent = `Error: ${err.message}`;
+        vaultStatus.textContent = `Error: ${err.message}`;
       }
     });
 
-    window.deleteArticle = async (id) => {
+    window.deleteVaultArticle = async (id) => {
       try {
         const res = await fetch(`/api/articles/${encodeURIComponent(id)}`, {
           method: 'DELETE',
-          headers: { 'x-admin-token': authorToken },
+          headers: { 'x-admin-token': sessionToken },
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Delete failed');
-        verifyAndShowAuthorPanel(authorToken);
+        await unlockVault(sessionToken);
       } catch (err) {
-        articleStatus.textContent = `Delete error: ${err.message}`;
+        vaultStatus.textContent = `Delete error: ${err.message}`;
       }
     };
 
@@ -836,18 +1183,18 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Check ?author=YOUR_PASSWORD once on load and strip it from the URL bar
+    // Boot sequence: strip ?author= from URL immediately after verifying
     (async () => {
       const params = new URLSearchParams(window.location.search);
-      const urlPass = params.get('author');
-      if (urlPass) {
+      const authorParam = params.get('author');
+      if (authorParam) {
         params.delete('author');
-        const cleanQuery = params.toString();
-        const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+        const query = params.toString();
+        const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
         window.history.replaceState({}, '', cleanUrl);
-        await verifyAndShowAuthorPanel(urlPass);
-      } else if (authorToken) {
-        await verifyAndShowAuthorPanel(authorToken);
+        await unlockVault(authorParam);
+      } else if (sessionToken) {
+        await unlockVault(sessionToken);
       }
     })();
   </script>

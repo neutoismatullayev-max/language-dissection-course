@@ -8,101 +8,102 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const DATA_DIR = path.join(__dirname, 'data');
 const ARTICLES_FILE = path.join(DATA_DIR, 'articles.json');
 
-app.use(express.json({ limit: '15mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-function ensureArticlesFile() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+// ---------------------------------------------------------------------------
+// Upgradable Storage Adapter (swap to DB later without touching route handlers)
+// ---------------------------------------------------------------------------
+function createJsonArticleStore(filePath) {
+  function ensureFile() {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, JSON.stringify([], null, 2), 'utf8');
+    }
   }
-  if (!fs.existsSync(ARTICLES_FILE)) {
-    fs.writeFileSync(ARTICLES_FILE, JSON.stringify([], null, 2), 'utf8');
+
+  function readAllRaw() {
+    ensureFile();
+    try {
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   }
+
+  function writeAllRaw(items) {
+    ensureFile();
+    fs.writeFileSync(filePath, JSON.stringify(items, null, 2), 'utf8');
+  }
+
+  return {
+    async list() {
+      return readAllRaw();
+    },
+    async create({ title, tag, body }) {
+      const items = readAllRaw();
+      const article = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        title: String(title).trim(),
+        tag: String(tag || 'Editorial').trim() || 'Editorial',
+        body: String(body).trim(),
+        createdAt: new Date().toISOString(),
+      };
+      items.unshift(article);
+      writeAllRaw(items);
+      return article;
+    },
+    async remove(id) {
+      const items = readAllRaw();
+      const next = items.filter((item) => item.id !== id);
+      if (next.length === items.length) return false;
+      writeAllRaw(next);
+      return true;
+    },
+  };
 }
 
-function readArticles() {
-  ensureArticlesFile();
-  try {
-    const raw = fs.readFileSync(ARTICLES_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+const articleStore = createJsonArticleStore(ARTICLES_FILE);
 
-function writeArticles(articles) {
-  ensureArticlesFile();
-  fs.writeFileSync(ARTICLES_FILE, JSON.stringify(articles, null, 2), 'utf8');
-}
-
-function isAuthorized(req) {
-  if (!ADMIN_TOKEN) return false;
+// ---------------------------------------------------------------------------
+// Author Authentication Middleware
+// ---------------------------------------------------------------------------
+function extractToken(req) {
   const headerToken = req.get('x-admin-token') || '';
-  const authHeader = req.get('authorization') || '';
-  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  return headerToken === ADMIN_TOKEN || bearerToken === ADMIN_TOKEN;
+  if (headerToken) return headerToken.trim();
+  const auth = req.get('authorization') || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+  return '';
 }
 
 function requireAuthor(req, res, next) {
   if (!ADMIN_TOKEN) {
     return res.status(403).json({
-      error: 'ADMIN_TOKEN is not configured on the server. Set ADMIN_TOKEN in Render environment variables.',
+      error: 'Author access is not configured on the server.',
     });
   }
-  if (!isAuthorized(req)) {
+  const token = extractToken(req);
+  if (!token || token !== ADMIN_TOKEN) {
     return res.status(401).json({ error: 'Unauthorized.' });
   }
   return next();
 }
 
-app.get('/health', (_req, res) => {
-  res.json({ ok: true, service: 'language-dissection-course' });
-});
-
-app.get('/api/articles', requireAuthor, (_req, res) => {
-  const articles = readArticles();
-  res.json({ articles });
-});
-
-app.post('/api/articles', requireAuthor, (req, res) => {
-  const { title = '', tag = 'Editorial', body = '' } = req.body || {};
-  const cleanTitle = String(title).trim();
-  const cleanBody = String(body).trim();
-  if (!cleanTitle || !cleanBody) {
-    return res.status(400).json({ error: 'Both article title and body are required.' });
-  }
-
-  const articles = readArticles();
-  const article = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    title: cleanTitle,
-    tag: String(tag).trim() || 'Editorial',
-    body: cleanBody,
-    createdAt: new Date().toISOString(),
-  };
-  articles.unshift(article);
-  writeArticles(articles);
-  return res.status(201).json({ article });
-});
-
-app.delete('/api/articles/:id', requireAuthor, (req, res) => {
-  const articles = readArticles();
-  const filtered = articles.filter((item) => item.id !== req.params.id);
-  if (filtered.length === articles.length) {
-    return res.status(404).json({ error: 'Article not found.' });
-  }
-  writeArticles(filtered);
-  return res.json({ deleted: req.params.id });
-});
-
-async function callGeminiJson(prompt) {
+// ---------------------------------------------------------------------------
+// Language Model & Voice Helpers
+// ---------------------------------------------------------------------------
+async function generateStructuredJson(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    throw new Error('Missing GEMINI_API_KEY in environment variables.');
+    throw new Error('Language analysis service is not configured (missing API key).');
   }
 
-  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
   let lastError = null;
 
   for (const model of models) {
@@ -128,18 +129,16 @@ async function callGeminiJson(prompt) {
       return JSON.parse(rawText);
     }
 
-    lastError = new Error(
-      data?.error?.message || `Gemini HTTP ${response.status} on ${model}`
-    );
+    lastError = new Error(data?.error?.message || `Upstream HTTP ${response.status}`);
   }
 
   throw lastError;
 }
 
-async function callGeminiText(contents, systemInstruction) {
+async function generateFreeformReply(contents, systemInstruction) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    throw new Error('Missing GEMINI_API_KEY in environment variables.');
+    throw new Error('Mentor service is not configured (missing API key).');
   }
 
   const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
@@ -167,19 +166,58 @@ async function callGeminiText(contents, systemInstruction) {
       return (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
     }
 
-    lastError = new Error(
-      data?.error?.message || `Gemini HTTP ${response.status} on ${model}`
-    );
+    lastError = new Error(data?.error?.message || `Upstream HTTP ${response.status}`);
   }
 
   throw lastError;
 }
 
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+app.get('/health', (_req, res) => {
+  res.json({ ok: true, service: 'language-dissection-studio', version: '2.0.0' });
+});
+
+app.get('/api/articles', requireAuthor, async (_req, res) => {
+  try {
+    const articles = await articleStore.list();
+    return res.json({ articles });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not load articles.' });
+  }
+});
+
+app.post('/api/articles', requireAuthor, async (req, res) => {
+  try {
+    const { title = '', tag = 'Editorial', body = '' } = req.body || {};
+    if (!String(title).trim() || !String(body).trim()) {
+      return res.status(400).json({ error: 'Title and body are required.' });
+    }
+    const article = await articleStore.create({ title, tag, body });
+    return res.status(201).json({ article });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not save article.' });
+  }
+});
+
+app.delete('/api/articles/:id', requireAuthor, async (req, res) => {
+  try {
+    const deleted = await articleStore.remove(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Article not found.' });
+    }
+    return res.json({ deleted: req.params.id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not delete article.' });
+  }
+});
+
 app.post('/api/transcribe', async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return res.status(400).json({ error: 'Missing GEMINI_API_KEY in environment variables.' });
+      return res.status(400).json({ error: 'Transcription service is not configured.' });
     }
 
     const { audioBase64 = '', mimeType = 'audio/webm', language = 'auto' } = req.body || {};
@@ -190,8 +228,8 @@ app.post('/api/transcribe', async (req, res) => {
     const cleanMime = String(mimeType || 'audio/webm').split(';')[0].trim();
     const langHint =
       language && language !== 'auto'
-        ? `The speaker is likely speaking in "${language}", though switch automatically if another language is spoken.`
-        : 'Detect the spoken language automatically.';
+        ? `Primary expected language: "${language}", but switch automatically if another language is spoken.`
+        : 'Detect the spoken language automatically across all languages.';
 
     const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
     let lastError = null;
@@ -216,7 +254,7 @@ app.post('/api/transcribe', async (req, res) => {
                   },
                 },
                 {
-                  text: `${langHint} Transcribe this audio recording accurately in its original spoken language into plain text without translating or adding commentary. Return only the transcript.`,
+                  text: `${langHint} Transcribe this audio faithfully in its original spoken language into plain text without translating or adding labels. Return only the transcript.`,
                 },
               ],
             },
@@ -230,9 +268,7 @@ app.post('/api/transcribe', async (req, res) => {
         return res.json({ transcript });
       }
 
-      lastError = new Error(
-        data?.error?.message || `Gemini HTTP ${response.status} on ${model}`
-      );
+      lastError = new Error(data?.error?.message || `Transcription HTTP ${response.status}`);
     }
 
     throw lastError;
@@ -246,54 +282,61 @@ app.post('/api/dissect', async (req, res) => {
     const { text = '', mode = 'Speaking', language = 'auto' } = req.body || {};
     const cleaned = String(text).trim();
     if (!cleaned) {
-      return res.status(400).json({ error: 'Please provide text or a transcript to dissect.' });
+      return res.status(400).json({ error: 'Provide text or speech to dissect.' });
     }
 
-    const modeFocus =
-      String(mode).toLowerCase() === 'speaking'
-        ? 'Focus heavily on real spoken English/language habits: natural rhythm, contractions, stress/cadence, filler words, run-on phrasing, and whether someone would actually say this aloud in real conversation.'
-        : String(mode).toLowerCase() === 'reading'
-          ? 'Focus on comprehension nuances, implicit meaning, dense phrasing, idiomatic/collocational traps, and how ideas connect across clauses.'
-          : 'Focus on prose precision, sentence rhythm, register control, lexical elevation, and natural phrasing without sounding stiff or unnatural.';
+    const normalizedMode = ['Speaking', 'Reading', 'Writing'].includes(mode) ? mode : 'Speaking';
 
-    const languageRule =
+    const modeDirective =
+      normalizedMode === 'Speaking'
+        ? 'Prioritize real spoken conversation: natural cadence, contractions, everyday phrasing, fillers/hesitations, stress patterns, and whether a fluent speaker would actually say this aloud.'
+        : normalizedMode === 'Reading'
+          ? 'Prioritize reading mastery: nuance, implied meaning, idiomatic/collocational traps, clause logic, and subtle shifts in tone or stance.'
+          : 'Prioritize strong writing craft: clarity, rhythm, syntactic variety, precision of diction, and natural expression without sounding stiff or artificial.';
+
+    const languageDirective =
       language && language !== 'auto'
-        ? `User selected language hint: "${language}". If the sample is in a different language, follow the sample's actual language (and report detectedLanguage accurately). Write explanations, examples, rewrite, and critique in the sample's language unless helpful to clarify.`
-        : 'Detect the language of the sample automatically (e.g., English, Uzbek, Russian, Spanish, etc.). Set detectedLanguage and detectedCode (BCP-47 like en-US, uz-UZ, ru-RU, es-ES, fr-FR, de-DE, ar-SA, ja-JP, zh-CN), and write the analysis, examples, rewrite, and spoken critique in that same language.';
+        ? `Language preference "${language}" is set, but adapt automatically if the sample is written in another language. Report detectedLanguage and detectedCode (BCP-47) accurately, and write all explanations, examples, rewrite, and critique in the sample's language.`
+        : 'Detect the language of the input automatically across any language. Set detectedLanguage and detectedCode (BCP-47), and write all analysis fields, examples, rewrite, and critique in that same language.';
 
     const prompt = `
-You are an insightful, practical language mentor and editor focused specifically on Reading, Speaking, and Writing.
-Analyze the learner's ${mode} sample below. ${modeFocus} ${languageRule}
+You are an incisive, practical language coach and editorial anatomist dedicated to Reading, Speaking, and Writing.
+Examine the learner's ${normalizedMode} input below. ${modeDirective} ${languageDirective}
 
 Return strictly valid JSON matching this schema:
 {
-  "detectedLanguage": "Name of the detected language",
-  "detectedCode": "BCP-47 code such as en-US, uz-UZ, ru-RU, es-ES",
-  "realSpeechVerdict": "Direct answer on whether this works in REAL SPEECH (e.g. 'Yes — natural in everyday speech', 'Borderline — sounds a bit stiff/bookish aloud', or 'No — reads like written text rather than real speech') plus why.",
-  "headlineVerdict": "A crisp, punchy editorial verdict",
-  "registerAndTone": "Assessment of tone, naturalness, and social/situational fit",
-  "syntaxAndStructure": "Breakdown of phrasing, structure, and flow for ${mode}",
-  "lexicalNotes": ["3 to 4 practical notes on word choice, collocations, or phrasing"],
-  "moreExamples": [
-    "Natural everyday spoken version #1",
-    "Relaxed/conversational variation #2",
-    "Clear/confident alternative #3",
-    "Polished/elevated version #4"
+  "detectedLanguage": "Detected language name",
+  "detectedCode": "BCP-47 code such as en-US, uz-UZ, ru-RU, es-ES, fr-FR, de-DE, ar-SA, ja-JP, zh-CN",
+  "realSpeechVerdict": "Explicit verdict on REAL SPEECH usage (e.g., 'Yes — sounds natural in real speech', 'Careful — workable, but a bit stiff aloud', or 'No — reads like textbook/written prose rather than real speech') with a clear explanation of why.",
+  "headlineVerdict": "Sharp, authoritative 6-12 word editorial verdict",
+  "registerAndTone": "Assessment of register, tone, social context, and naturalness",
+  "syntaxAndStructure": "Breakdown of sentence structure, phrasing, and flow for ${normalizedMode}",
+  "lexicalNotes": [
+    "Practical note #1 on word choice, collocations, or phrasing",
+    "Practical note #2 on nuance or natural usage",
+    "Practical note #3 on common pitfalls or improvements"
   ],
-  "elevatedRewrite": "A strong, natural rewrite preserving the core meaning",
-  "spokenCritique": "A clear, practical 2-3 sentence coaching note on real-world usage and delivery"
+  "moreExamples": [
+    "Natural everyday spoken example #1",
+    "Casual/conversational example #2",
+    "Clear & direct alternative #3",
+    "Refined/polished example #4",
+    "Situational real-world example #5"
+  ],
+  "elevatedRewrite": "A natural, high-impact rewrite keeping the original intent",
+  "spokenCritique": "Actionable 2-3 sentence coaching note on real-world usage and delivery"
 }
 
-Learner (${mode}) sample:
+Learner (${normalizedMode}) sample:
 """
 ${cleaned}
 """
 `;
 
-    const analysis = await callGeminiJson(prompt);
+    const analysis = await generateStructuredJson(prompt);
     return res.json({ analysis });
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'Failed to dissect text.' });
+    return res.status(500).json({ error: err.message || 'Dissection failed.' });
   }
 });
 
@@ -309,26 +352,26 @@ app.post('/api/chat', async (req, res) => {
 
     const userMsg = String(message).trim();
     if (!userMsg) {
-      return res.status(400).json({ error: 'Please type a message or command.' });
+      return res.status(400).json({ error: 'Enter a message or command.' });
     }
 
     const systemInstruction = `
-You are a sharp, human-like language & communication mentor inside a Reading, Speaking, and Writing studio.
-Rules:
-1. Follow the user's explicit commands directly (for example: if they say "translate to ...", translate accurately; if they say "give more examples", give multiple realistic examples; if they ask about real speech, tell them clearly whether it works in real spoken conversation and why).
-2. Automatically match whatever language the user writes their message in unless they command you to reply or translate in another language.
-3. Keep your scope focused on Reading, Speaking, Writing, phrasing, translation, tone, and real-world usage. Be clear, direct, and helpful—never robotic or evasive.
-4. Current studio mode: ${mode}. Language setting: ${language}.
-${sampleText ? `Current sample text in the desk:\n"""\n${String(sampleText).slice(0, 3000)}\n"""` : ''}
+You are a sharp, human, responsive language mentor inside a Reading, Speaking, and Writing studio.
+Behavior rules:
+- Obey explicit user commands directly (such as translating to a requested language, generating more examples, comparing formal vs. spoken phrasing, or evaluating whether something works in real speech).
+- Automatically switch to and respond in whatever language the user writes their message in, unless they ask for output in a specific target language.
+- Stay focused on Reading, Speaking, Writing, phrasing, translation, tone, and real-world usage. Answer directly, naturally, and thoroughly.
+- Active studio mode: ${mode}. Language preference: ${language}.
+${sampleText ? `Current text on the studio desk:\n"""\n${String(sampleText).slice(0, 3500)}\n"""` : ''}
 `;
 
     const safeHistory = Array.isArray(history)
       ? history
-          .slice(-10)
-          .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
-          .map((m) => ({
-            role: m.role,
-            parts: [{ text: m.text.slice(0, 3000) }],
+          .slice(-12)
+          .filter((item) => item && (item.role === 'user' || item.role === 'model') && typeof item.text === 'string')
+          .map((item) => ({
+            role: item.role,
+            parts: [{ text: item.text.slice(0, 3500) }],
           }))
       : [];
 
@@ -337,10 +380,10 @@ ${sampleText ? `Current sample text in the desk:\n"""\n${String(sampleText).slic
       { role: 'user', parts: [{ text: userMsg }] },
     ];
 
-    const reply = await callGeminiText(contents, systemInstruction);
+    const reply = await generateFreeformReply(contents, systemInstruction);
     return res.json({ reply });
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'Chat request failed.' });
+    return res.status(500).json({ error: err.message || 'Mentor chat failed.' });
   }
 });
 
@@ -348,13 +391,13 @@ app.post('/api/speak', async (req, res) => {
   try {
     const apiKey = process.env.ELEVENLABS_API_KEY;
     if (!apiKey) {
-      return res.status(400).json({ error: 'Missing ELEVENLABS_API_KEY in environment variables.' });
+      return res.status(400).json({ error: 'Voice synthesis is not configured.' });
     }
 
     const { text = '', voiceId } = req.body || {};
-    const narration = String(text).trim().slice(0, 1200);
+    const narration = String(text).trim().slice(0, 1500);
     if (!narration) {
-      return res.status(400).json({ error: 'No text provided for voice synthesis.' });
+      return res.status(400).json({ error: 'No text provided for synthesis.' });
     }
 
     const selectedVoice = voiceId || process.env.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb';
@@ -382,7 +425,7 @@ app.post('/api/speak', async (req, res) => {
     if (!response.ok) {
       const errText = await response.text();
       return res.status(response.status).json({
-        error: `ElevenLabs error (${response.status}): ${errText || 'Synthesis failed'}`,
+        error: `Speech synthesis error (${response.status}): ${errText || 'Failed'}`,
       });
     }
 
@@ -397,5 +440,5 @@ app.post('/api/speak', async (req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Language Dissection Course running on port ${PORT}`);
+  console.log(`Language Dissection Studio v2 running on port ${PORT}`);
 });
