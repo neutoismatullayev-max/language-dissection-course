@@ -1,14 +1,103 @@
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const DATA_DIR = path.join(__dirname, 'data');
+const ARTICLES_FILE = path.join(DATA_DIR, 'articles.json');
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+function ensureArticlesFile() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(ARTICLES_FILE)) {
+    fs.writeFileSync(ARTICLES_FILE, JSON.stringify([], null, 2), 'utf8');
+  }
+}
+
+function readArticles() {
+  ensureArticlesFile();
+  try {
+    const raw = fs.readFileSync(ARTICLES_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeArticles(articles) {
+  ensureArticlesFile();
+  fs.writeFileSync(ARTICLES_FILE, JSON.stringify(articles, null, 2), 'utf8');
+}
+
+function isAuthorized(req) {
+  if (!ADMIN_TOKEN) return false;
+  const headerToken = req.get('x-admin-token') || '';
+  const authHeader = req.get('authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  return headerToken === ADMIN_TOKEN || bearerToken === ADMIN_TOKEN;
+}
+
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'language-dissection-course' });
+});
+
+app.get('/api/articles', (_req, res) => {
+  const articles = readArticles();
+  res.json({ articles });
+});
+
+app.post('/api/articles', (req, res) => {
+  if (!ADMIN_TOKEN) {
+    return res.status(403).json({
+      error: 'ADMIN_TOKEN is not configured on the server. Set ADMIN_TOKEN in Render environment variables.',
+    });
+  }
+  if (!isAuthorized(req)) {
+    return res.status(401).json({ error: 'Unauthorized: invalid author token.' });
+  }
+
+  const { title = '', tag = 'Editorial', body = '' } = req.body || {};
+  const cleanTitle = String(title).trim();
+  const cleanBody = String(body).trim();
+  if (!cleanTitle || !cleanBody) {
+    return res.status(400).json({ error: 'Both article title and body are required.' });
+  }
+
+  const articles = readArticles();
+  const article = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    title: cleanTitle,
+    tag: String(tag).trim() || 'Editorial',
+    body: cleanBody,
+    createdAt: new Date().toISOString(),
+  };
+  articles.unshift(article);
+  writeArticles(articles);
+  return res.status(201).json({ article });
+});
+
+app.delete('/api/articles/:id', (req, res) => {
+  if (!ADMIN_TOKEN) {
+    return res.status(403).json({ error: 'ADMIN_TOKEN is not configured on the server.' });
+  }
+  if (!isAuthorized(req)) {
+    return res.status(401).json({ error: 'Unauthorized: invalid author token.' });
+  }
+
+  const articles = readArticles();
+  const filtered = articles.filter((item) => item.id !== req.params.id);
+  if (filtered.length === articles.length) {
+    return res.status(404).json({ error: 'Article not found.' });
+  }
+  writeArticles(filtered);
+  return res.json({ deleted: req.params.id });
 });
 
 async function callGemini(prompt) {
@@ -59,9 +148,14 @@ app.post('/api/dissect', async (req, res) => {
       return res.status(400).json({ error: 'Please provide text or a transcript to dissect.' });
     }
 
+    const speakingGuidance =
+      String(mode).toLowerCase() === 'speaking'
+        ? 'Pay special attention to spoken delivery: filler words, false starts, sentence run-ons, conversational rhythm, and natural spoken phrasing.'
+        : 'Focus on prose precision, rhetorical force, syntax variety, and lexical elevation.';
+
     const prompt = `
 You are a sharp, dramatic senior editor and linguistic anatomist in the style of an authoritative encyclopedia & rhetoric studio.
-Analyze the learner's ${mode} sample below.
+Analyze the learner's ${mode} sample below. ${speakingGuidance}
 
 Return strictly valid JSON matching this schema:
 {
