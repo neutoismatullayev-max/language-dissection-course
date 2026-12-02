@@ -8,7 +8,7 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const DATA_DIR = path.join(__dirname, 'data');
 const ARTICLES_FILE = path.join(DATA_DIR, 'articles.json');
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 function ensureArticlesFile() {
@@ -139,6 +139,67 @@ async function callGemini(prompt) {
 
   throw lastError;
 }
+
+app.post('/api/transcribe', async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(400).json({ error: 'Missing GEMINI_API_KEY in environment variables.' });
+    }
+
+    const { audioBase64 = '', mimeType = 'audio/webm' } = req.body || {};
+    if (!audioBase64) {
+      return res.status(400).json({ error: 'No audio recording received.' });
+    }
+
+    const cleanMime = String(mimeType || 'audio/webm').split(';')[0].trim();
+    const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+    let lastError = null;
+
+    for (const model of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: cleanMime,
+                    data: audioBase64,
+                  },
+                },
+                {
+                  text: 'Transcribe this spoken English recording accurately into plain text. Preserve natural phrasing and filler words lightly so speaking analysis can evaluate delivery. Return only the transcript with no preamble or markdown.',
+                },
+              ],
+            },
+          ],
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const transcript = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        return res.json({ transcript });
+      }
+
+      lastError = new Error(
+        data?.error?.message || `Gemini HTTP ${response.status} on ${model}`
+      );
+    }
+
+    throw lastError;
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Audio transcription failed.' });
+  }
+});
 
 app.post('/api/dissect', async (req, res) => {
   try {

@@ -173,7 +173,7 @@
   </header>
 
   <main>
-    <!-- 1. Editorial Input Desk + Live Transcription + Speaking Analysis -->
+    <!-- 1. Editorial Input Desk + Live Transcription + Audio Recording + Speaking Analysis -->
     <section class="panel" id="studio-panel">
       <div class="panel-title">
         <span>Editorial Input Desk</span>
@@ -189,14 +189,15 @@
         </select>
 
         <button type="button" class="accent" id="toggle-mic-btn">Start Live Transcription</button>
+        <button type="button" class="secondary" id="record-audio-btn">Record &amp; Transcribe</button>
         <button type="button" class="secondary" id="clear-text-btn">Clear</button>
       </div>
 
       <div class="live-box" id="interim-box">
-        <em>Live interim speech appears here while transcribing...</em>
+        <em>Live interim speech appears here while transcribing (or use "Record &amp; Transcribe" if your browser blocks live speech network streams)...</em>
       </div>
 
-      <textarea id="input-text" placeholder="Speak with live transcription or paste text/transcript to dissect..."></textarea>
+      <textarea id="input-text" placeholder="Speak with live transcription/recording or paste text/transcript to dissect..."></textarea>
 
       <div class="row" style="margin-top: 12px;">
         <button type="button" id="analyze-btn">Analyze Sample</button>
@@ -284,16 +285,24 @@
     const inputText = document.getElementById('input-text');
     const modeSelect = document.getElementById('mode-select');
     const micBtn = document.getElementById('toggle-mic-btn');
+    const recordBtn = document.getElementById('record-audio-btn');
     const micStatus = document.getElementById('mic-status');
     const interimBox = document.getElementById('interim-box');
     const studioStatus = document.getElementById('studio-status');
     const audioPlayer = document.getElementById('audio-player');
 
-    // Live speech recognition
+    // 1a. Live speech recognition (browser streaming)
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let isListening = false;
-    let finalTranscript = '';
+
+    function appendTranscriptText(spokenChunk) {
+      const clean = String(spokenChunk || '').trim();
+      if (!clean) return;
+      inputText.value = inputText.value.trim()
+        ? `${inputText.value.trim()} ${clean}`
+        : clean;
+    }
 
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
@@ -320,8 +329,7 @@
           }
         }
         if (newlyFinal) {
-          finalTranscript = (inputText.value ? inputText.value.trim() + ' ' : '') + newlyFinal.trim();
-          inputText.value = finalTranscript;
+          appendTranscriptText(newlyFinal);
         }
         interimBox.innerHTML = interim
           ? `<strong>Live:</strong> ${escapeHtml(interim)}`
@@ -329,7 +337,13 @@
       };
 
       recognition.onerror = (e) => {
-        micStatus.textContent = `Mic error: ${e.error}`;
+        if (e.error === 'network') {
+          micStatus.textContent = 'Mic error: network (use "Record & Transcribe" fallback)';
+          interimBox.innerHTML =
+            '<strong>Browser speech stream blocked/unreachable:</strong> Click <em>Record &amp; Transcribe</em> to capture audio and transcribe via Gemini.';
+        } else {
+          micStatus.textContent = `Mic error: ${e.error}`;
+        }
       };
 
       recognition.onend = () => {
@@ -350,7 +364,77 @@
       });
     } else {
       micBtn.disabled = true;
-      micStatus.textContent = 'SpeechRecognition unavailable in this browser';
+      micStatus.textContent = 'Live SpeechRecognition unsupported (use Record & Transcribe)';
+    }
+
+    // 1b. MediaRecorder fallback -> /api/transcribe
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingAudio = false;
+
+    if (navigator.mediaDevices && window.MediaRecorder) {
+      recordBtn.addEventListener('click', async () => {
+        if (!isRecordingAudio) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioChunks = [];
+            mediaRecorder = new MediaRecorder(stream);
+
+            mediaRecorder.ondataavailable = (event) => {
+              if (event.data && event.data.size > 0) {
+                audioChunks.push(event.data);
+              }
+            };
+
+            mediaRecorder.onstop = async () => {
+              stream.getTracks().forEach((track) => track.stop());
+              isRecordingAudio = false;
+              recordBtn.textContent = 'Record & Transcribe';
+              recordBtn.classList.remove('active-rec');
+
+              const mimeType = mediaRecorder.mimeType || 'audio/webm';
+              const blob = new Blob(audioChunks, { type: mimeType });
+              if (!blob.size) {
+                micStatus.textContent = 'No audio captured.';
+                return;
+              }
+
+              micStatus.textContent = 'Transcribing recording via Gemini...';
+              const reader = new FileReader();
+              reader.onloadend = async () => {
+                const base64Data = String(reader.result || '').split(',')[1] || '';
+                try {
+                  const res = await fetch('/api/transcribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ audioBase64: base64Data, mimeType }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) throw new Error(data.error || 'Transcription failed');
+                  appendTranscriptText(data.transcript || '');
+                  micStatus.textContent = 'Recording transcribed.';
+                  interimBox.innerHTML = '<em>Transcription appended to editor box.</em>';
+                } catch (err) {
+                  micStatus.textContent = `Transcribe error: ${err.message}`;
+                }
+              };
+              reader.readAsDataURL(blob);
+            };
+
+            mediaRecorder.start();
+            isRecordingAudio = true;
+            recordBtn.textContent = 'Stop & Transcribe';
+            recordBtn.classList.add('active-rec');
+            micStatus.textContent = 'Recording voice... speak now';
+          } catch (err) {
+            micStatus.textContent = `Mic access error: ${err.message}`;
+          }
+        } else if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      });
+    } else {
+      recordBtn.disabled = true;
     }
 
     document.getElementById('clear-text-btn').addEventListener('click', () => {
@@ -358,7 +442,7 @@
       interimBox.innerHTML = '<em>Live interim speech appears here while transcribing...</em>';
     });
 
-    // Dissect endpoint
+    // 2. Dissect endpoint
     document.getElementById('analyze-btn').addEventListener('click', async () => {
       const text = inputText.value.trim();
       const mode = modeSelect.value;
@@ -398,7 +482,7 @@
       }
     });
 
-    // ElevenLabs voice button
+    // 3. ElevenLabs voice button
     document.getElementById('speakBtn').addEventListener('click', async () => {
       const text =
         document.getElementById('out-rewrite').textContent.trim() ||
@@ -429,8 +513,8 @@
       }
     });
 
-    // Multi-tab AI launcher
-    function openTabs(urls, label) {
+    // 4. Multi-tab AI launcher
+    function openTabs(urls) {
       let opened = 0;
       urls.forEach((url) => {
         const win = window.open(url, '_blank', 'noopener,noreferrer');
@@ -457,7 +541,7 @@
       ]);
     });
 
-    // Private Author Panel & Articles
+    // 5. Private Author Panel & Articles
     let authorToken = sessionStorage.getItem('author_token') || '';
     const tokenInput = document.getElementById('author-token-input');
     const composer = document.getElementById('author-composer');
