@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEXGRID // Mentor Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0a0e16;
+      --bg-surface: #101724;
+      --bg-card: #141d2d;
+      --bg-muted-btn: #1d2738;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --lime: #9fef00;
+      --lime-hover: #aef914;
+      --lime-ink: #090d14;
+      --text-main: #f1f5f9;
+      --text-dim: #9aa6b8;
+      --text-faint: #6b778a;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(125deg, rgba(23, 33, 50, 0.72) 0%, rgba(16, 23, 36, 0.45) 42%, rgba(10, 14, 22, 0.95) 75%),
+        radial-gradient(circle at 78% 18%, rgba(159, 239, 0, 0.08), transparent 42%);
+      line-height: 1.55;
+    }
+
+    h1, h2 { font-family: "Space Grotesk", "Inter", sans-serif; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(10, 14, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.02rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand-hex {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1.5px solid var(--lime);
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .nav-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+    }
+    .nav-link:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .nav-link.active { color: var(--lime); border-color: var(--lime); background: var(--bg-muted-btn); }
+
+    .page-wrap { max-width: 1120px; margin: 26px auto 72px; padding: 0 24px; }
+    .surface {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+
+    .chat-box {
+      height: 460px;
+      overflow-y: auto;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .chat-bubble {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+    .chat-bubble.user { background: var(--bg-muted-btn); border: 1px solid var(--border-strong); align-self: flex-end; max-width: 88%; }
+    .chat-bubble.model { background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 3px solid var(--lime); align-self: flex-start; max-width: 92%; }
+    .chat-sender { font-size: 0.72rem; font-weight: 600; color: var(--text-faint); margin-bottom: 3px; }
+
+    input[type="text"], select {
+      font-family: "Inter", sans-serif;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+    }
+
+    .btn {
+      font-family: "Inter", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn-lime { background: var(--lime); color: var(--lime-ink); }
+    .btn-lime:hover { background: var(--lime-hover); }
+    .btn-slate { background: var(--bg-muted-btn); color: var(--text-main); border-color: var(--border-subtle); }
+    .status-msg { font-size: 0.84rem; color: var(--text-dim); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-hex">L</span>
+        <span>LEXGRID</span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="nav-link">Studio</a>
+        <a href="/articles" class="nav-link">Articles</a>
+        <a href="/words" class="nav-link">Words</a>
+        <a href="/mentor" class="nav-link active">Mentor</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-wrap">
+    <section class="surface">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border-subtle);">
+        <div>
+          <h1 style="margin:0; font-size:1.25rem;">Dedicated AI Mentor Page</h1>
+          <p class="status-msg" style="margin:4px 0 0;">Ask questions, translate, compare phrasing, or practice speaking and writing.</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="mentor-mode">
+            <option value="Speaking" selected>Speaking Context</option>
+            <option value="Reading">Reading Context</option>
+            <option value="Writing">Writing Context</option>
+          </select>
+          <button type="button" class="btn btn-slate" id="clear-btn">Clear</button>
+        </div>
+      </div>
+
+      <div class="chat-box" id="chat-box">
+        <div class="chat-bubble model">
+          <div class="chat-sender">Mentor</div>
+          Ready on the dedicated Mentor page. Give any command, translation request, or phrase check.
+        </div>
+      </div>
+
+      <form id="chat-form" style="display:flex; gap:8px;">
+        <input type="text" id="chat-input" placeholder="Type a message or command..." autocomplete="off" style="flex:1;" />
+        <button type="submit" class="btn btn-lime">Send</button>
+      </form>
+      <div class="status-msg" id="chat-status" style="margin-top:8px;"></div>
+    </section>
+  </main>
+
+  <script>
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatBox = document.getElementById('chat-box');
+    const chatStatus = document.getElementById('chat-status');
+    const mentorMode = document.getElementById('mentor-mode');
+    const history = [];
+
+    function appendMsg(role, text) {
+      const div = document.createElement('div');
+      div.className = `chat-bubble ${role}`;
+      const who = document.createElement('div');
+      who.className = 'chat-sender';
+      who.textContent = role === 'user' ? 'You' : 'Mentor';
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(who);
+      div.appendChild(body);
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    chatForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const msg = chatInput.value.trim();
+      if (!msg) return;
+      chatInput.value = '';
+      appendMsg('user', msg);
+      chatStatus.textContent = 'Thinking...';
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg, history, mode: mentorMode.value, language: 'auto' }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Chat failed');
+        appendMsg('model', data.reply || '');
+        history.push({ role: 'user', text: msg }, { role: 'model', text: data.reply || '' });
+        chatStatus.textContent = '';
+      } catch (err) {
+        chatStatus.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('clear-btn').addEventListener('click', () => {
+      history.length = 0;
+      chatBox.innerHTML = `<div class="chat-bubble model"><div class="chat-sender">Mentor</div>Chat cleared.</div>`;
+      chatStatus.textContent = '';
+    });
+  </script>
+</body>
+</html>

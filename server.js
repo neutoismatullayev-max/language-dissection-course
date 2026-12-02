@@ -14,6 +14,19 @@ const STUDY_DATA_FILE = path.join(DATA_DIR, 'study-store.json');
 app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Dedicated openable pages
+app.get('/articles', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'articles.html'));
+});
+
+app.get('/words', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'words.html'));
+});
+
+app.get('/mentor', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'mentor.html'));
+});
+
 // ---------------------------------------------------------------------------
 // Private Vault Storage (Protected by ADMIN_TOKEN)
 // ---------------------------------------------------------------------------
@@ -116,7 +129,7 @@ function createPostgresArticleStore(pool) {
 }
 
 // ---------------------------------------------------------------------------
-// Study Articles & Words Storage (Articles + Word Pages with Pronunciation)
+// Study Articles & Words Storage
 // ---------------------------------------------------------------------------
 function createJsonStudyStore(filePath) {
   function ensureFile() {
@@ -301,17 +314,42 @@ function createPostgresStudyStore(pool) {
   };
 }
 
-const pgPool = DATABASE_URL
-  ? new Pool({ connectionString: DATABASE_URL, ssl: { rejectUnauthorized: false } })
-  : null;
+const jsonArticleStore = createJsonArticleStore(ARTICLES_FILE);
+const jsonStudyStore = createJsonStudyStore(STUDY_DATA_FILE);
 
-const articleStore = pgPool
-  ? createPostgresArticleStore(pgPool)
-  : createJsonArticleStore(ARTICLES_FILE);
+let articleStore = jsonArticleStore;
+let studyStore = jsonStudyStore;
+let activeStorageMode = 'json';
 
-const studyStore = pgPool
-  ? createPostgresStudyStore(pgPool)
-  : createJsonStudyStore(STUDY_DATA_FILE);
+async function initStorage() {
+  await jsonArticleStore.init();
+  await jsonStudyStore.init();
+
+  if (!DATABASE_URL) {
+    activeStorageMode = 'json';
+    return;
+  }
+
+  try {
+    const pool = new Pool({
+      connectionString: DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 6000,
+    });
+    const pgArticles = createPostgresArticleStore(pool);
+    const pgStudy = createPostgresStudyStore(pool);
+    await pgArticles.init();
+    await pgStudy.init();
+    articleStore = pgArticles;
+    studyStore = pgStudy;
+    activeStorageMode = 'postgres';
+  } catch (err) {
+    console.warn('Postgres unavailable at startup, using local JSON fallback:', err.message);
+    articleStore = jsonArticleStore;
+    studyStore = jsonStudyStore;
+    activeStorageMode = 'json';
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Author Authentication Middleware
@@ -420,11 +458,11 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'language-dissection-studio',
-    storage: pgPool ? 'postgres' : 'json',
+    storage: activeStorageMode,
   });
 });
 
-// Private vault routes (strictly protected by ADMIN_TOKEN)
+// Private vault routes
 app.get('/api/articles', requireAuthor, async (_req, res) => {
   try {
     const articles = await articleStore.list();
@@ -450,16 +488,14 @@ app.post('/api/articles', requireAuthor, async (req, res) => {
 app.delete('/api/articles/:id', requireAuthor, async (req, res) => {
   try {
     const deleted = await articleStore.remove(req.params.id);
-    if (!deleted) {
-      return res.status(404).json({ error: 'Article not found.' });
-    }
+    if (!deleted) return res.status(404).json({ error: 'Article not found.' });
     return res.json({ deleted: req.params.id });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Could not delete article.' });
   }
 });
 
-// Study Articles & Word Pages routes
+// Study Articles & Words routes
 app.get('/api/study-articles', async (_req, res) => {
   try {
     const articles = await studyStore.listArticles();
@@ -792,13 +828,13 @@ app.post('/api/speak', async (req, res) => {
   }
 });
 
-Promise.all([articleStore.init(), studyStore.init()])
+initStorage()
   .then(() => {
     app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Language Dissection Studio running on port ${PORT}`);
+      console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
     });
   })
   .catch((err) => {
-    console.error('Failed to initialize storage:', err);
+    console.error('Failed to start server:', err);
     process.exit(1);
   });
