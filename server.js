@@ -100,7 +100,7 @@ app.delete('/api/articles/:id', (req, res) => {
   return res.json({ deleted: req.params.id });
 });
 
-async function callGemini(prompt) {
+async function callGeminiJson(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('Missing GEMINI_API_KEY in environment variables.');
@@ -120,7 +120,7 @@ async function callGemini(prompt) {
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
-          temperature: 0.5,
+          temperature: 0.55,
           responseMimeType: 'application/json',
         },
       }),
@@ -130,6 +130,45 @@ async function callGemini(prompt) {
     if (response.ok) {
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       return JSON.parse(rawText);
+    }
+
+    lastError = new Error(
+      data?.error?.message || `Gemini HTTP ${response.status} on ${model}`
+    );
+  }
+
+  throw lastError;
+}
+
+async function callGeminiText(contents, systemInstruction) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('Missing GEMINI_API_KEY in environment variables.');
+  }
+
+  const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+  let lastError = null;
+
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        generationConfig: {
+          temperature: 0.65,
+        },
+      }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      return (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
     }
 
     lastError = new Error(
@@ -155,7 +194,7 @@ app.post('/api/transcribe', async (req, res) => {
     const cleanMime = String(mimeType || 'audio/webm').split(';')[0].trim();
     const langHint =
       language && language !== 'auto'
-        ? `The speaker is likely speaking in language code/label "${language}".`
+        ? `The speaker is likely speaking in "${language}", though switch automatically if another language is spoken.`
         : 'Detect the spoken language automatically.';
 
     const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
@@ -181,7 +220,7 @@ app.post('/api/transcribe', async (req, res) => {
                   },
                 },
                 {
-                  text: `${langHint} Transcribe this audio recording accurately in its original spoken language into plain text. Keep natural phrasing and light speech markers without translating or adding commentary. Return only the transcript.`,
+                  text: `${langHint} Transcribe this audio recording accurately in its original spoken language into plain text without translating or adding commentary. Return only the transcript.`,
                 },
               ],
             },
@@ -208,34 +247,45 @@ app.post('/api/transcribe', async (req, res) => {
 
 app.post('/api/dissect', async (req, res) => {
   try {
-    const { text = '', mode = 'Writing', language = 'auto' } = req.body || {};
+    const { text = '', mode = 'Speaking', language = 'auto' } = req.body || {};
     const cleaned = String(text).trim();
     if (!cleaned) {
       return res.status(400).json({ error: 'Please provide text or a transcript to dissect.' });
     }
 
-    const speakingGuidance =
+    const modeFocus =
       String(mode).toLowerCase() === 'speaking'
-        ? 'Pay special attention to spoken delivery: filler words, false starts, sentence run-ons, conversational rhythm, and natural spoken phrasing.'
-        : 'Focus on prose precision, rhetorical force, syntax variety, and lexical elevation.';
+        ? 'Focus heavily on real spoken English/language habits: natural rhythm, contractions, stress/cadence, filler words, run-on phrasing, and whether someone would actually say this aloud in real conversation.'
+        : String(mode).toLowerCase() === 'reading'
+          ? 'Focus on comprehension nuances, implicit meaning, dense phrasing, idiomatic/collocational traps, and how ideas connect across clauses.'
+          : 'Focus on prose precision, sentence rhythm, register control, lexical elevation, and natural phrasing without sounding stiff or unnatural.';
 
     const languageRule =
       language && language !== 'auto'
-        ? `Target language context: "${language}". Write your analysis, lexical/delivery notes, elevated rewrite, and spoken critique in that language (matching the sample's language).`
-        : 'Detect the language of the sample automatically and write your analysis, lexical/delivery notes, elevated rewrite, and spoken critique in that same language.';
+        ? `User selected language hint: "${language}". If the sample is in a different language, follow the sample's actual language (and report detectedLanguage accurately). Write explanations, examples, rewrite, and critique in the sample's language unless helpful to clarify.`
+        : 'Detect the language of the sample automatically (e.g., English, Uzbek, Russian, Spanish, etc.). Set detectedLanguage and detectedCode (BCP-47 like en-US, uz-UZ, ru-RU, es-ES, fr-FR, de-DE, ar-SA, ja-JP, zh-CN), and write the analysis, examples, rewrite, and spoken critique in that same language.';
 
     const prompt = `
-You are a sharp, dramatic senior editor and linguistic anatomist in the style of an authoritative encyclopedia & rhetoric studio.
-Analyze the learner's ${mode} sample below. ${speakingGuidance} ${languageRule}
+You are an insightful, practical language mentor and editor focused specifically on Reading, Speaking, and Writing.
+Analyze the learner's ${mode} sample below. ${modeFocus} ${languageRule}
 
 Return strictly valid JSON matching this schema:
 {
-  "headlineVerdict": "A punchy 6-10 word dramatic editorial verdict",
-  "registerAndTone": "Assessment of formality, cadence, and rhetorical force",
-  "syntaxAndStructure": "Analysis of clause variety, sentence rhythm, and cohesion",
-  "lexicalNotes": ["2 to 4 concise notes on word choice, collocations, or phrasing to sharpen"],
-  "elevatedRewrite": "A polished, vivid, natural rewrite preserving the learner's exact meaning in the same language",
-  "spokenCritique": "A dramatic 2-3 sentence spoken coaching takeaway suitable for voice narration in the same language"
+  "detectedLanguage": "Name of the detected language",
+  "detectedCode": "BCP-47 code such as en-US, uz-UZ, ru-RU, es-ES",
+  "realSpeechVerdict": "Direct answer on whether this works in REAL SPEECH (e.g. 'Yes — natural in everyday speech', 'Borderline — sounds a bit stiff/bookish aloud', or 'No — reads like written text rather than real speech') plus why.",
+  "headlineVerdict": "A crisp, punchy editorial verdict",
+  "registerAndTone": "Assessment of tone, naturalness, and social/situational fit",
+  "syntaxAndStructure": "Breakdown of phrasing, structure, and flow for ${mode}",
+  "lexicalNotes": ["3 to 4 practical notes on word choice, collocations, or phrasing"],
+  "moreExamples": [
+    "Natural everyday spoken version #1",
+    "Relaxed/conversational variation #2",
+    "Clear/confident alternative #3",
+    "Polished/elevated version #4"
+  ],
+  "elevatedRewrite": "A strong, natural rewrite preserving the core meaning",
+  "spokenCritique": "A clear, practical 2-3 sentence coaching note on real-world usage and delivery"
 }
 
 Learner (${mode}) sample:
@@ -244,10 +294,57 @@ ${cleaned}
 """
 `;
 
-    const analysis = await callGemini(prompt);
+    const analysis = await callGeminiJson(prompt);
     return res.json({ analysis });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Failed to dissect text.' });
+  }
+});
+
+app.post('/api/chat', async (req, res) => {
+  try {
+    const {
+      message = '',
+      history = [],
+      sampleText = '',
+      mode = 'Speaking',
+      language = 'auto',
+    } = req.body || {};
+
+    const userMsg = String(message).trim();
+    if (!userMsg) {
+      return res.status(400).json({ error: 'Please type a message or command.' });
+    }
+
+    const systemInstruction = `
+You are a sharp, human-like language & communication mentor inside a Reading, Speaking, and Writing studio.
+Rules:
+1. Follow the user's explicit commands directly (for example: if they say "translate to ...", translate accurately; if they say "give more examples", give multiple realistic examples; if they ask about real speech, tell them clearly whether it works in real spoken conversation and why).
+2. Automatically match whatever language the user writes their message in unless they command you to reply or translate in another language.
+3. Keep your scope focused on Reading, Speaking, Writing, phrasing, translation, tone, and real-world usage. Be clear, direct, and helpful—never robotic or evasive.
+4. Current studio mode: ${mode}. Language setting: ${language}.
+${sampleText ? `Current sample text in the desk:\n"""\n${String(sampleText).slice(0, 3000)}\n"""` : ''}
+`;
+
+    const safeHistory = Array.isArray(history)
+      ? history
+          .slice(-10)
+          .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
+          .map((m) => ({
+            role: m.role,
+            parts: [{ text: m.text.slice(0, 3000) }],
+          }))
+      : [];
+
+    const contents = [
+      ...safeHistory,
+      { role: 'user', parts: [{ text: userMsg }] },
+    ];
+
+    const reply = await callGeminiText(contents, systemInstruction);
+    return res.json({ reply });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Chat request failed.' });
   }
 });
 
