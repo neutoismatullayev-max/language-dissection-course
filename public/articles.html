@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEXGRID // Articles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0a0e16;
+      --bg-surface: #101724;
+      --bg-card: #141d2d;
+      --bg-muted-btn: #1d2738;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --lime: #9fef00;
+      --lime-hover: #aef914;
+      --lime-ink: #090d14;
+      --text-main: #f1f5f9;
+      --text-dim: #9aa6b8;
+      --text-faint: #6b778a;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(125deg, rgba(23, 33, 50, 0.72) 0%, rgba(16, 23, 36, 0.45) 42%, rgba(10, 14, 22, 0.95) 75%),
+        radial-gradient(circle at 78% 18%, rgba(159, 239, 0, 0.08), transparent 42%);
+      line-height: 1.55;
+    }
+
+    h1, h2, h3 { font-family: "Space Grotesk", "Inter", sans-serif; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(10, 14, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.02rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand-hex {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1.5px solid var(--lime);
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+      background: transparent;
+    }
+
+    .nav-link:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .nav-link.active { color: var(--lime); border-color: var(--lime); background: var(--bg-muted-btn); }
+
+    .page-wrap {
+      max-width: 1240px;
+      margin: 26px auto 72px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.32fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) { .page-wrap { grid-template-columns: 1fr; } }
+
+    .surface {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+
+    .surface-header {
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .surface-title { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .surface-hint { margin: 4px 0 0; font-size: 0.86rem; color: var(--text-dim); }
+
+    input[type="text"], textarea {
+      width: 100%;
+      font-family: "Inter", sans-serif;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+    }
+
+    textarea { min-height: 170px; resize: vertical; line-height: 1.6; }
+
+    .btn {
+      font-family: "Inter", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
+    .btn-lime { background: var(--lime); color: var(--lime-ink); }
+    .btn-lime:hover { background: var(--lime-hover); }
+    .btn-slate { background: var(--bg-muted-btn); color: var(--text-main); border-color: var(--border-subtle); }
+    .btn-slate:hover { background: #243147; border-color: var(--border-strong); }
+
+    .word-inspector {
+      margin-bottom: 14px;
+      padding: 13px 15px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .article-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .article-meta {
+      font-size: 0.76rem;
+      color: var(--text-faint);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .clickable-word {
+      cursor: pointer;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    .clickable-word:hover {
+      background: rgba(159, 239, 0, 0.18);
+      color: var(--lime);
+    }
+
+    .status-msg { font-size: 0.84rem; color: var(--text-dim); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-hex">L</span>
+        <span>LEXGRID</span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="nav-link">Studio</a>
+        <a href="/articles" class="nav-link active">Articles</a>
+        <a href="/words" class="nav-link">Words</a>
+        <a href="/words" target="_blank" rel="noopener" class="nav-link">Words (New Tab)</a>
+      </div>
+    </div>
+  </nav>
+
+  <audio id="audio-player" controls class="hidden" style="max-width:1240px; width:calc(100% - 48px); margin:16px auto 0; display:block;"></audio>
+
+  <main class="page-wrap">
+    <section class="surface">
+      <div class="surface-header">
+        <h1 class="surface-title">Add New Article</h1>
+        <p class="surface-hint">Publish articles on this dedicated page and click any word in the reader to pronounce or save it.</p>
+      </div>
+
+      <div style="display:grid; gap:10px;">
+        <input type="text" id="art-title" placeholder="Article title..." />
+        <input type="text" id="art-category" placeholder="Category (e.g., Speaking, Reading, Essays)" value="General" />
+        <textarea id="art-body" placeholder="Write or paste your article..."></textarea>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:4px;">
+          <button type="button" class="btn btn-lime" id="publish-art-btn">Publish Article</button>
+          <span class="status-msg" id="art-status"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="surface">
+      <div class="surface-header">
+        <h2 class="surface-title">Articles Library</h2>
+        <p class="surface-hint">Click any word in an article to pronounce it or save it to your Words page.</p>
+      </div>
+
+      <div class="word-inspector">
+        <div>
+          <span class="status-msg">Selected word:</span>
+          <strong id="selected-word-display" style="color:var(--lime); font-size:1.05rem; margin-left:6px;">None</strong>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-lime btn-sm" id="pronounce-word-btn">Pronounce</button>
+          <button type="button" class="btn btn-slate btn-sm" id="save-word-btn">Save to Words Page</button>
+        </div>
+      </div>
+
+      <div id="articles-feed"></div>
+    </section>
+  </main>
+
+  <script>
+    const audioPlayer = document.getElementById('audio-player');
+    const articlesFeed = document.getElementById('articles-feed');
+    const artStatus = document.getElementById('art-status');
+    const selectedWordDisplay = document.getElementById('selected-word-display');
+    let selectedWord = '';
+    let loadedArticles = [];
+
+    async function pronouncePhrase(text, langCode = 'en-US') {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      artStatus.textContent = `Pronouncing "${clean.slice(0, 40)}"...`;
+      try {
+        const res = await fetch('/api/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: clean }),
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          audioPlayer.src = URL.createObjectURL(blob);
+          audioPlayer.classList.remove('hidden');
+          await audioPlayer.play();
+          artStatus.textContent = 'Playing audio.';
+          return;
+        }
+      } catch {}
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = langCode;
+        utter.onend = () => { artStatus.textContent = 'Pronunciation finished.'; };
+        window.speechSynthesis.speak(utter);
+        artStatus.textContent = `Speaking aloud (${langCode}).`;
+      } else {
+        artStatus.textContent = 'Voice playback unavailable in this browser.';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function clickableTokens(text) {
+      return String(text || '')
+        .split(/(\s+)/)
+        .map((token) => {
+          if (/^\s+$/.test(token)) return token;
+          const clean = token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+          if (!clean) return escapeHtml(token);
+          return `<span class="clickable-word" data-word="${escapeHtml(clean)}">${escapeHtml(token)}</span>`;
+        })
+        .join('');
+    }
+
+    async function loadArticles() {
+      try {
+        const res = await fetch('/api/study-articles');
+        const data = await res.json();
+        loadedArticles = data.articles || [];
+        if (!loadedArticles.length) {
+          articlesFeed.innerHTML = '<p class="status-msg">No articles published yet.</p>';
+          return;
+        }
+        articlesFeed.innerHTML = loadedArticles.map((art) => `
+          <article class="article-card">
+            <div class="article-meta">
+              <span><strong>${escapeHtml(art.category || 'General')}</strong> · ${new Date(art.createdAt).toLocaleString()}</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-slate btn-sm" onclick="readFullArticle('${art.id}')">Read Aloud</button>
+                <button type="button" class="btn btn-slate btn-sm" onclick="removeArticle('${art.id}')">Delete</button>
+              </div>
+            </div>
+            <h3 style="margin:0 0 10px; font-size:1.15rem;">${escapeHtml(art.title)}</h3>
+            <div style="white-space:pre-wrap; font-size:0.96rem;">${clickableTokens(art.body)}</div>
+          </article>
+        `).join('');
+      } catch (err) {
+        articlesFeed.innerHTML = `<p class="status-msg">Error loading articles: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    articlesFeed.addEventListener('click', (ev) => {
+      const span = ev.target.closest('.clickable-word');
+      if (!span) return;
+      const word = span.getAttribute('data-word') || '';
+      if (!word) return;
+      selectedWord = word;
+      selectedWordDisplay.textContent = word;
+      pronouncePhrase(word, 'en-US');
+    });
+
+    window.readFullArticle = (id) => {
+      const found = loadedArticles.find((a) => a.id === id);
+      if (found) pronouncePhrase(found.body, 'en-US');
+    };
+
+    window.removeArticle = async (id) => {
+      try {
+        const res = await fetch(`/api/study-articles/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Delete failed');
+        await loadArticles();
+      } catch (err) {
+        artStatus.textContent = `Delete error: ${err.message}`;
+      }
+    };
+
+    document.getElementById('pronounce-word-btn').addEventListener('click', () => {
+      if (selectedWord) pronouncePhrase(selectedWord, 'en-US');
+    });
+
+    document.getElementById('save-word-btn').addEventListener('click', async () => {
+      if (!selectedWord) {
+        artStatus.textContent = 'Click a word in an article first.';
+        return;
+      }
+      try {
+        const res = await fetch('/api/study-words', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            word: selectedWord,
+            languageCode: 'en-US',
+            meaning: 'Saved from Articles page',
+          }),
+        });
+        if (!res.ok) throw new Error('Save failed');
+        artStatus.textContent = `Saved "${selectedWord}" to Words page.`;
+      } catch (err) {
+        artStatus.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('publish-art-btn').addEventListener('click', async () => {
+      const title = document.getElementById('art-title').value.trim();
+      const category = document.getElementById('art-category').value.trim();
+      const body = document.getElementById('art-body').value.trim();
+      if (!title || !body) {
+        artStatus.textContent = 'Title and article body are required.';
+        return;
+      }
+      artStatus.textContent = 'Publishing...';
+      try {
+        const res = await fetch('/api/study-articles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, category, body }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Publish failed');
+        document.getElementById('art-title').value = '';
+        document.getElementById('art-body').value = '';
+        artStatus.textContent = 'Published.';
+        await loadArticles();
+      } catch (err) {
+        artStatus.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    loadArticles();
+  </script>
+</body>
+</html>

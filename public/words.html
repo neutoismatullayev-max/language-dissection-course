@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEXGRID // Words &amp; Pronunciation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0a0e16;
+      --bg-surface: #101724;
+      --bg-card: #141d2d;
+      --bg-muted-btn: #1d2738;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --lime: #9fef00;
+      --lime-hover: #aef914;
+      --lime-ink: #090d14;
+      --text-main: #f1f5f9;
+      --text-dim: #9aa6b8;
+      --text-faint: #6b778a;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(125deg, rgba(23, 33, 50, 0.72) 0%, rgba(16, 23, 36, 0.45) 42%, rgba(10, 14, 22, 0.95) 75%),
+        radial-gradient(circle at 78% 18%, rgba(159, 239, 0, 0.08), transparent 42%);
+      line-height: 1.55;
+    }
+
+    h1, h2, h3 { font-family: "Space Grotesk", "Inter", sans-serif; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(10, 14, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.02rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand-hex {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1.5px solid var(--lime);
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+      background: transparent;
+    }
+
+    .nav-link:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .nav-link.active { color: var(--lime); border-color: var(--lime); background: var(--bg-muted-btn); }
+
+    .page-wrap {
+      max-width: 1240px;
+      margin: 26px auto 72px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.32fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) { .page-wrap { grid-template-columns: 1fr; } }
+
+    .surface {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+
+    .surface-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .surface-title { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .surface-hint { margin: 4px 0 0; font-size: 0.86rem; color: var(--text-dim); }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      font-family: "Inter", sans-serif;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+    }
+
+    textarea { min-height: 95px; resize: vertical; line-height: 1.6; }
+
+    .btn {
+      font-family: "Inter", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
+    .btn-lime { background: var(--lime); color: var(--lime-ink); }
+    .btn-lime:hover { background: var(--lime-hover); }
+    .btn-slate { background: var(--bg-muted-btn); color: var(--text-main); border-color: var(--border-subtle); }
+    .btn-slate:hover { background: #243147; border-color: var(--border-strong); }
+
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .word-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .word-term { font-family: "Space Grotesk", sans-serif; font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .phonetic { font-size: 0.82rem; color: var(--lime); }
+    .status-msg { font-size: 0.84rem; color: var(--text-dim); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-hex">L</span>
+        <span>LEXGRID</span>
+      </a>
+      <div class="nav-links">
+        <a href="/" class="nav-link">Studio</a>
+        <a href="/articles" class="nav-link">Articles</a>
+        <a href="/articles" target="_blank" rel="noopener" class="nav-link">Articles (New Tab)</a>
+        <a href="/words" class="nav-link active">Words</a>
+      </div>
+    </div>
+  </nav>
+
+  <audio id="audio-player" controls class="hidden" style="max-width:1240px; width:calc(100% - 48px); margin:16px auto 0; display:block;"></audio>
+
+  <main class="page-wrap">
+    <section class="surface">
+      <div class="surface-header">
+        <h1 class="surface-title">Add Word Page Entry</h1>
+        <p class="surface-hint">Save words or phrases with pronunciation, phonetics, meaning, and examples.</p>
+      </div>
+
+      <div style="display:grid; gap:10px;">
+        <input type="text" id="word-term" placeholder="Word or phrase..." />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <select id="word-lang" aria-label="Language">
+            <option value="en-US" selected>English (en-US)</option>
+            <option value="uz-UZ">Uzbek (uz-UZ)</option>
+            <option value="ru-RU">Russian (ru-RU)</option>
+            <option value="es-ES">Spanish (es-ES)</option>
+            <option value="fr-FR">French (fr-FR)</option>
+            <option value="de-DE">German (de-DE)</option>
+            <option value="ar-SA">Arabic (ar-SA)</option>
+            <option value="ja-JP">Japanese (ja-JP)</option>
+            <option value="zh-CN">Chinese (zh-CN)</option>
+            <option value="tr-TR">Turkish (tr-TR)</option>
+          </select>
+          <input type="text" id="word-phonetic" placeholder="Phonetic / IPA (optional)" />
+        </div>
+        <input type="text" id="word-meaning" placeholder="Meaning / translation..." />
+        <textarea id="word-example" placeholder="Example sentence..."></textarea>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:4px;">
+          <button type="button" class="btn btn-lime" id="save-word-btn">Save Word</button>
+          <button type="button" class="btn btn-slate" id="test-pronounce-btn">Pronounce</button>
+          <span class="status-msg" id="word-status"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="surface">
+      <div class="surface-header">
+        <div>
+          <h2 class="surface-title">Saved Words</h2>
+          <p class="surface-hint">Click Pronounce on any word or example sentence.</p>
+        </div>
+        <input type="text" id="word-filter" placeholder="Search words..." style="width:190px;" />
+      </div>
+
+      <div class="word-grid" id="words-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const audioPlayer = document.getElementById('audio-player');
+    const wordsList = document.getElementById('words-list');
+    const wordStatus = document.getElementById('word-status');
+    const wordFilter = document.getElementById('word-filter');
+    let wordsCache = [];
+
+    async function pronouncePhrase(text, langCode = 'en-US') {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      wordStatus.textContent = `Pronouncing "${clean.slice(0, 40)}"...`;
+      try {
+        const res = await fetch('/api/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: clean }),
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          audioPlayer.src = URL.createObjectURL(blob);
+          audioPlayer.classList.remove('hidden');
+          await audioPlayer.play();
+          wordStatus.textContent = 'Playing audio.';
+          return;
+        }
+      } catch {}
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = langCode;
+        utter.onend = () => { wordStatus.textContent = 'Pronunciation finished.'; };
+        window.speechSynthesis.speak(utter);
+        wordStatus.textContent = `Speaking aloud (${langCode}).`;
+      } else {
+        wordStatus.textContent = 'Voice playback unavailable in this browser.';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderWords(filterStr = '') {
+      const q = String(filterStr || '').trim().toLowerCase();
+      const rows = q
+        ? wordsCache.filter(
+            (w) =>
+              w.word.toLowerCase().includes(q) ||
+              (w.meaning || '').toLowerCase().includes(q) ||
+              (w.exampleSentence || '').toLowerCase().includes(q)
+          )
+        : wordsCache;
+
+      if (!rows.length) {
+        wordsList.innerHTML = '<p class="status-msg">No saved words yet.</p>';
+        return;
+      }
+
+      wordsList.innerHTML = rows.map((w) => `
+        <div class="word-tile">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+            <span class="word-term">${escapeHtml(w.word)}</span>
+            <span class="status-msg">${escapeHtml(w.languageCode || 'en-US')}</span>
+          </div>
+          ${w.phonetic ? `<div class="phonetic">${escapeHtml(w.phonetic)}</div>` : ''}
+          ${w.meaning ? `<div style="font-size:0.9rem;">${escapeHtml(w.meaning)}</div>` : ''}
+          ${w.exampleSentence ? `<div class="status-msg" style="font-style:italic;">"${escapeHtml(w.exampleSentence)}"</div>` : ''}
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:6px;">
+            <button type="button" class="btn btn-lime btn-sm" onclick="sayEntry('${w.id}', 'word')">Pronounce</button>
+            ${w.exampleSentence ? `<button type="button" class="btn btn-slate btn-sm" onclick="sayEntry('${w.id}', 'example')">Say Example</button>` : ''}
+            <button type="button" class="btn btn-slate btn-sm" onclick="deleteEntry('${w.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadWords() {
+      try {
+        const res = await fetch('/api/study-words');
+        const data = await res.json();
+        wordsCache = data.words || [];
+        renderWords(wordFilter.value);
+      } catch (err) {
+        wordsList.innerHTML = `<p class="status-msg">Error loading words: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    window.sayEntry = (id, kind) => {
+      const found = wordsCache.find((w) => w.id === id);
+      if (!found) return;
+      pronouncePhrase(kind === 'example' ? found.exampleSentence : found.word, found.languageCode || 'en-US');
+    };
+
+    window.deleteEntry = async (id) => {
+      try {
+        const res = await fetch(`/api/study-words/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Delete failed');
+        await loadWords();
+      } catch (err) {
+        wordStatus.textContent = `Delete error: ${err.message}`;
+      }
+    };
+
+    wordFilter.addEventListener('input', () => renderWords(wordFilter.value));
+
+    document.getElementById('test-pronounce-btn').addEventListener('click', () => {
+      const term = document.getElementById('word-term').value.trim();
+      const lang = document.getElementById('word-lang').value;
+      if (!term) {
+        wordStatus.textContent = 'Enter a word first.';
+        return;
+      }
+      pronouncePhrase(term, lang);
+    });
+
+    document.getElementById('save-word-btn').addEventListener('click', async () => {
+      const word = document.getElementById('word-term').value.trim();
+      const languageCode = document.getElementById('word-lang').value;
+      const phonetic = document.getElementById('word-phonetic').value.trim();
+      const meaning = document.getElementById('word-meaning').value.trim();
+      const exampleSentence = document.getElementById('word-example').value.trim();
+      if (!word) {
+        wordStatus.textContent = 'Word is required.';
+        return;
+      }
+      wordStatus.textContent = 'Saving...';
+      try {
+        const res = await fetch('/api/study-words', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ word, languageCode, phonetic, meaning, exampleSentence }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Save failed');
+        document.getElementById('word-term').value = '';
+        document.getElementById('word-phonetic').value = '';
+        document.getElementById('word-meaning').value = '';
+        document.getElementById('word-example').value = '';
+        wordStatus.textContent = 'Saved.';
+        await loadWords();
+      } catch (err) {
+        wordStatus.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    loadWords();
+  </script>
+</body>
+</html>
