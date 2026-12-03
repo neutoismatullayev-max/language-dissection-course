@@ -2,6 +2,8 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
+const { createAuthStudyModule } = require('./auth-study');
+let activeAuthStudy = null;
 
 let isfPgPool = null;
 async function initVisitorTable(pool) {
@@ -24,6 +26,11 @@ async function initVisitorTable(pool) {
 
 
 const app = express();
+app.use(express.json({ limit: '2mb' }));
+app.use((req, res, next) => {
+  if (!activeAuthStudy) return next();
+  return activeAuthStudy.attachSessionUser(req, res, next);
+});
 
 // --- Admin-only Visitor Logger & Endpoint ---
 const fsSync = require("fs");
@@ -509,6 +516,13 @@ async function initStorage() {
     const pgStudy = createPostgresStudyStore(pool);
     await pgArticles.init();
     await initVisitorTable(pool);
+    activeAuthStudy = createAuthStudyModule({
+      pool,
+      googleClientId: process.env.GOOGLE_CLIENT_ID,
+      sessionSecret: process.env.SESSION_SECRET,
+      adminToken: process.env.ADMIN_TOKEN,
+    });
+    await activeAuthStudy.initTables();
     await pgStudy.init();
     articleStore = pgArticles;
     studyStore = pgStudy;
@@ -1232,6 +1246,9 @@ app.delete('/api/feedback/:id', (req, res) => {
   return res.json({ deleted: req.params.id });
 });
 
+if (activeAuthStudy) {
+  activeAuthStudy.registerRoutes(app);
+}
 app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
       });

@@ -611,5 +611,217 @@
       setStatus("Cleared.");
     });
   </script>
+
+<!-- Pre-Enter Google Sign-In Gate -->
+<div id="auth-gate" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:#090d14;color:#f8fafc;padding:20px;">
+  <div style="max-width:420px;width:100%;background:#111824;border:1px solid #263248;border-radius:16px;padding:28px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+    <h2 style="margin:0 0 8px;font-size:22px;">LEXGRID — Student Sign In</h2>
+    <p style="margin:0 0 20px;color:#94a3b8;font-size:14px;line-height:1.5;">
+      Sign in or sign up with Google to enter. Everything you see and save is isolated to your own Google email.
+    </p>
+    <div id="google-signin-btn" style="display:flex;justify-content:center;min-height:44px;"></div>
+    <p id="auth-gate-status" style="margin:14px 0 0;color:#fca5a5;font-size:13px;min-height:18px;"></p>
+  </div>
+</div>
+
+<!-- Top-Right Workspace Menu Button -->
+<div id="student-menu-wrap" style="position:fixed;top:14px;right:18px;z-index:2000;display:none;">
+  <button id="student-menu-btn" type="button" style="padding:8px 14px;border-radius:10px;border:1px solid #334155;background:#161f2e;color:#f8fafc;cursor:pointer;font-weight:600;font-size:13px;">
+    Menu ▾
+  </button>
+  <div id="student-menu-dropdown" style="display:none;position:absolute;right:0;top:42px;min-width:250px;background:#111824;border:1px solid #263248;border-radius:12px;padding:12px;z-index:2001;box-shadow:0 12px 30px rgba(0,0,0,0.5);">
+    <div id="student-menu-identity" style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #263248;font-size:13px;color:#cbd5e1;word-break:break-all;"></div>
+    <button id="student-switch-btn" type="button" style="width:100%;text-align:left;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:none;background:#1e293b;color:#f8fafc;cursor:pointer;font-size:13px;">
+      Sign in / Switch Google Account
+    </button>
+    <button id="student-logout-btn" type="button" style="width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:none;background:#3f1d24;color:#fecaca;cursor:pointer;font-weight:600;font-size:13px;">
+      Log out
+    </button>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function () {
+  const gateEl = document.getElementById("auth-gate");
+  const btnContainer = document.getElementById("google-signin-btn");
+  const statusEl = document.getElementById("auth-gate-status");
+  const menuWrap = document.getElementById("student-menu-wrap");
+  const menuBtn = document.getElementById("student-menu-btn");
+  const menuDropdown = document.getElementById("student-menu-dropdown");
+  const menuIdentity = document.getElementById("student-menu-identity");
+  const switchBtn = document.getElementById("student-switch-btn");
+  const logoutBtn = document.getElementById("student-logout-btn");
+
+  let currentUser = null;
+  let googleClientId = "";
+  let gsiInitialized = false;
+
+  async function reportAuthEvent(eventType, detail, email = "") {
+    try {
+      await fetch("/api/auth/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ eventType, detail, email }),
+      });
+    } catch (_) {}
+  }
+
+  async function handleGoogleCredentialResponse(response) {
+    if (!response || !response.credential) {
+      statusEl.textContent = "Google sign-in was cancelled or aborted.";
+      await reportAuthEvent("aborted", "Missing credential in GSI callback");
+      return;
+    }
+    statusEl.textContent = "Verifying your Google account...";
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ credential: response.credential }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.authenticated) {
+        statusEl.textContent = data.error || "Sign-in failed. Please try again.";
+        return;
+      }
+      await enterWorkspace(data.user);
+    } catch (err) {
+      statusEl.textContent = "Network error during Google sign-in.";
+      await reportAuthEvent("aborted", "Client fetch error: " + (err && err.message ? err.message : "unknown"));
+    }
+  }
+
+  function renderGoogleButton() {
+    if (!googleClientId || !window.google || !window.google.accounts || !window.google.accounts.id) {
+      return;
+    }
+    if (!gsiInitialized) {
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleGoogleCredentialResponse,
+        auto_select: false,
+      });
+      gsiInitialized = true;
+    }
+    btnContainer.innerHTML = "";
+    window.google.accounts.id.renderButton(btnContainer, {
+      theme: "filled_blue",
+      size: "large",
+      text: "continue_with",
+      shape: "pill",
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function enterWorkspace(user) {
+    currentUser = user;
+    gateEl.style.display = "none";
+    menuWrap.style.display = "inline-block";
+    menuIdentity.innerHTML = "<strong>" + escapeHtml(user.name || "Student") + "</strong><br><span>" + escapeHtml(user.email) + "</span>";
+    statusEl.textContent = "";
+
+    const stateRes = await fetch("/api/study/state", { credentials: "same-origin" });
+    const stateData = stateRes.ok ? await stateRes.json() : { state: {} };
+    if (typeof window.onStudentStateLoaded === "function") {
+      window.onStudentStateLoaded(stateData.state || {}, user);
+    }
+  }
+
+  function showPreEnterGate(message = "") {
+    currentUser = null;
+    menuDropdown.style.display = "none";
+    menuWrap.style.display = "none";
+    gateEl.style.display = "flex";
+    statusEl.textContent = message;
+    if (typeof window.clearStudentWorkspaceUI === "function") {
+      window.clearStudentWorkspaceUI();
+    }
+    renderGoogleButton();
+  }
+
+  window.saveCurrentStudentState = async function (customStateObj) {
+    if (!currentUser) return null;
+    const stateToSave =
+      customStateObj !== undefined
+        ? customStateObj
+        : typeof window.getStudentStateToSave === "function"
+          ? window.getStudentStateToSave()
+          : {};
+    const res = await fetch("/api/study/state", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ state: stateToSave }),
+    });
+    if (!res.ok) return null;
+    return res.json();
+  };
+
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuDropdown.style.display = menuDropdown.style.display === "block" ? "none" : "block";
+  });
+
+  document.addEventListener("click", () => {
+    menuDropdown.style.display = "none";
+  });
+
+  switchBtn.addEventListener("click", async () => {
+    const prevEmail = currentUser ? currentUser.email : "";
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      window.google.accounts.id.disableAutoSelect();
+    }
+    showPreEnterGate(prevEmail ? "Signed out of " + prevEmail + ". Choose a Google account." : "");
+  });
+
+  logoutBtn.addEventListener("click", async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      window.google.accounts.id.disableAutoSelect();
+    }
+    showPreEnterGate("You have logged out.");
+  });
+
+  async function boot() {
+    const cfgRes = await fetch("/api/config/google", { credentials: "same-origin" }).catch(() => null);
+    if (cfgRes && cfgRes.ok) {
+      const cfg = await cfgRes.json();
+      googleClientId = cfg.clientId || "";
+    }
+
+    const meRes = await fetch("/api/me", { credentials: "same-origin" }).catch(() => null);
+    if (meRes && meRes.ok) {
+      const me = await meRes.json();
+      if (me.authenticated && me.user) {
+        await enterWorkspace(me.user);
+        return;
+      }
+    }
+
+    showPreEnterGate("");
+    const poll = setInterval(() => {
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        clearInterval(poll);
+        renderGoogleButton();
+      }
+    }, 150);
+    setTimeout(() => clearInterval(poll), 8000);
+  }
+
+  boot();
+})();
+</script>
+
 </body>
 </html>
