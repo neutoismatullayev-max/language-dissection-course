@@ -35,10 +35,11 @@ app.use((req, res, next) => {
     req.path.startsWith("/_vercel") ||
     /\.(js|css|jpg|jpeg|png|webp|svg|ico|woff2?|map)$/i.test(req.path);
 
-  if (!skip) {
+  const ua = req.headers["user-agent"] || "unknown";
+  const isHealthCheck = /render\/1\.0|go-http-client|uptimerobot/i.test(ua);
+  if (!skip && !isHealthCheck) {
     const ip = (req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
-    const ua = req.headers["user-agent"] || "unknown";
-    const country = req.headers["x-vercel-ip-country"] || "local";
+    const country = req.headers["cf-ipcountry"] || req.headers["x-vercel-ip-country"] || "unknown";
     const city = decodeURIComponent(req.headers["x-vercel-ip-city"] || "");
     const client = classifyClient(ua);
     const sig = `${ip}|${client.os}|${client.browser}`;
