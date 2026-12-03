@@ -279,6 +279,117 @@
     }
   }
 
+
+  const ADMIN_TOKEN_STORAGE_KEY = "isf_admin_token";
+
+  function getAdminToken() {
+    try {
+      return localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function setAdminToken(tok) {
+    try {
+      if (tok) localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, tok.trim());
+      else localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    } catch (_) {}
+  }
+
+  async function fetchCmsBlocks(pageSlug = "home") {
+    try {
+      const res = await fetch("/api/cms/" + encodeURIComponent(pageSlug));
+      if (!res.ok) return {};
+      const data = await res.json();
+      const map = {};
+      for (const b of (data.blocks || [])) {
+        map[b.page_slug + ":" + b.section_key] = b;
+      }
+      return map;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  async function saveCmsBlock(pageSlug, sectionKey, patch) {
+    const token = getAdminToken();
+    const res = await fetch("/api/cms/" + encodeURIComponent(pageSlug) + "/" + encodeURIComponent(sectionKey), {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-token": token
+      },
+      body: JSON.stringify(patch)
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || "Failed to save CMS block");
+    return out.block;
+  }
+
+  function openCmsEditorModal(pageSlug, sectionKey, currentBlock, onSaved) {
+    const existing = document.getElementById("isf-cms-modal");
+    if (existing) existing.remove();
+
+    const modal = document.createElement("div");
+    modal.id = "isf-cms-modal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+    const payloadStr = JSON.stringify((currentBlock && currentBlock.payload_json) || {}, null, 2);
+    const safeTitle = String((currentBlock && currentBlock.title) || "").replace(/"/g, "&quot;");
+    const safeSub = String((currentBlock && currentBlock.subtitle) || "").replace(/"/g, "&quot;");
+
+    modal.innerHTML = `
+      <div style="background:#ffffff;color:#0f172a;border-radius:12px;max-width:640px;width:100%;padding:20px;box-shadow:0 20px 45px rgba(0,0,0,0.25);display:grid;gap:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Edit CMS Block — ${pageSlug} / ${sectionKey}</strong>
+          <button type="button" id="isf-cms-close" class="isf-btn">✕</button>
+        </div>
+        <label style="font-size:0.8rem;font-weight:600;">Admin Token
+          <input id="isf-cms-token" type="password" value="${getAdminToken()}" placeholder="Enter ADMIN_TOKEN" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
+        </label>
+        <label style="font-size:0.8rem;font-weight:600;">Title
+          <input id="isf-cms-title" type="text" value="${safeTitle}" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
+        </label>
+        <label style="font-size:0.8rem;font-weight:600;">Subtitle
+          <input id="isf-cms-subtitle" type="text" value="${safeSub}" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
+        </label>
+        <label style="font-size:0.8rem;font-weight:600;">Payload JSON
+          <textarea id="isf-cms-payload" rows="9" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;">${payloadStr}</textarea>
+        </label>
+        <div id="isf-cms-err" style="color:#dc2626;font-size:0.82rem;min-height:18px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" id="isf-cms-cancel" class="isf-btn">Cancel</button>
+          <button type="button" id="isf-cms-save" class="isf-btn isf-btn-accent">Save to Postgres</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    const closeModal = () => modal.remove();
+    modal.querySelector("#isf-cms-close").addEventListener("click", closeModal);
+    modal.querySelector("#isf-cms-cancel").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+    modal.querySelector("#isf-cms-save").addEventListener("click", async () => {
+      const errEl = modal.querySelector("#isf-cms-err");
+      errEl.textContent = "";
+      try {
+        const tok = modal.querySelector("#isf-cms-token").value.trim();
+        setAdminToken(tok);
+        const parsedPayload = JSON.parse(modal.querySelector("#isf-cms-payload").value || "{}");
+        const saved = await saveCmsBlock(pageSlug, sectionKey, {
+          title: modal.querySelector("#isf-cms-title").value,
+          subtitle: modal.querySelector("#isf-cms-subtitle").value,
+          payload_json: parsedPayload
+        });
+        closeModal();
+        if (typeof onSaved === "function") onSaved(saved);
+      } catch (err) {
+        errEl.textContent = err.message || "Save failed";
+      }
+    });
+  }
+
   function renderHub(targetSelector = "#app", opts = {}) {
     injectStyles();
     const host = document.querySelector(targetSelector) || document.body;
@@ -297,6 +408,9 @@
         <main class="isf-main">
           <div class="isf-editor-strip">
             <a href="/editor" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;">Editor</a>
+            <button type="button" id="isf-cms-edit-home" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;margin-left:6px;">Edit Hero</button>
+            <button type="button" id="isf-cms-edit-news" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;margin-left:6px;">Edit What's New</button>
+            <button type="button" id="isf-cms-edit-header" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;margin-left:6px;">Edit Header</button>
           </div>
 
           ${showHero ? `
@@ -462,6 +576,71 @@
     paintTracks();
     paintCards();
 
+    fetchCmsBlocks("home").then((blocks) => {
+      const heroBlock = blocks["home:hero"];
+      if (heroBlock) {
+        const h1 = host.querySelector(".isf-hero-h1");
+        const hp = host.querySelector(".isf-hero-p");
+        const pill = host.querySelector(".isf-cred-pill");
+        if (heroBlock.title && h1) h1.textContent = heroBlock.title;
+        if (heroBlock.subtitle && hp) hp.textContent = heroBlock.subtitle;
+        if (heroBlock.payload_json && heroBlock.payload_json.pill && pill) pill.textContent = heroBlock.payload_json.pill;
+      }
+      const newsBlock = blocks["home:whats_new"];
+      if (newsBlock && Array.isArray(newsBlock.payload_json && newsBlock.payload_json.items)) {
+        const newsBox = host.querySelector(".isf-news");
+        if (newsBox) {
+          const headText = newsBlock.title || "✦ What's New";
+          newsBox.innerHTML = '<div class="isf-news-head">' + headText + '</div>' + newsBlock.payload_json.items.map((n) => (
+            '<div class="isf-news-item">' +
+              '<div class="isf-news-top">' +
+                '<span class="isf-news-badge" style="background:' + (n.badgeBg || "#fef3c7") + ';color:' + (n.badgeColor || "#b45309") + ';">' + (n.badge || "NEW") + '</span>' +
+                '<strong>' + (n.title || "") + '</strong>' +
+              '</div>' +
+              '<div class="isf-news-desc">' + (n.desc || "") + '<a href="' + (n.href || "/article-lessons") + '">' + (n.cta || "Explore →") + '</a></div>' +
+            '</div>'
+          )).join("");
+        }
+      }
+      const brandBlock = blocks["global:header"];
+      if (brandBlock && brandBlock.title) {
+        const brandEl = document.querySelector(".isf-topbar-brand");
+        if (brandEl) brandEl.textContent = brandBlock.title;
+      }
+
+      const editHeroBtn = document.getElementById("isf-cms-edit-home");
+      if (editHeroBtn) {
+        editHeroBtn.addEventListener("click", () => {
+          openCmsEditorModal("home", "hero", heroBlock || {
+            title: "Language Dissection, Lessons & Coaching",
+            subtitle: "Deep-dive articles, reading passages, writing breakdowns, spoken drills, and mentor feedback in one place.",
+            payload_json: { pill: "Text Dissection & Structured Study" }
+          }, () => renderHub(targetSelector, opts));
+        });
+      }
+      const editNewsBtn = document.getElementById("isf-cms-edit-news");
+      if (editNewsBtn) {
+        editNewsBtn.addEventListener("click", () => {
+          openCmsEditorModal("home", "whats_new", newsBlock || {
+            title: "✦ What's New",
+            subtitle: "",
+            payload_json: { items: WHATS_NEW }
+          }, () => renderHub(targetSelector, opts));
+        });
+      }
+      const editHeaderBtn = document.getElementById("isf-cms-edit-header");
+      if (editHeaderBtn) {
+        editHeaderBtn.addEventListener("click", () => {
+          openCmsEditorModal("global", "header", brandBlock || {
+            title: "Ismatullayev Firdavs",
+            subtitle: "",
+            payload_json: {}
+          }, () => renderHub(targetSelector, opts));
+        });
+      }
+    });
+  
+
     loadLessons().then((apiItems) => {
       if (apiItems && apiItems.length) {
         items = apiItems;
@@ -470,5 +649,5 @@
     });
   }
 
-  window.ISFHubLayout = { renderHub, renderHeaderAndDrawer, renderFooter, attachDrawerEvents, injectStyles };
+  window.ISFHubLayout = { renderHub, renderHeaderAndDrawer, renderFooter, attachDrawerEvents, injectStyles, fetchCmsBlocks, saveCmsBlock, openCmsEditorModal };
 })();

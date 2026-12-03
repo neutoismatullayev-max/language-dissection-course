@@ -19,9 +19,12 @@
   </style>
 </head>
 <body>
+  <div id="writing-bank-root"></div>
   <div id="app-root"></div>
+  <script src="/writing-bank.js"></script>
   <script src="/lesson-engine.js"></script>
   <script>
+    ISFWritingBank.mountWritingBank("writing-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "writing" });
   </script>
 </body>

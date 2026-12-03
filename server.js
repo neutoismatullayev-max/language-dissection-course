@@ -6,6 +6,225 @@ const { createAuthStudyModule } = require('./auth-study');
 let activeAuthStudy = null;
 
 let isfPgPool = null;
+async function initStudyArticlesTable(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS study_articles (
+      id SERIAL PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Study Techniques',
+      hero_image_url TEXT NOT NULL DEFAULT '',
+      author TEXT NOT NULL DEFAULT 'Ismatullayev Firdavs',
+      read_time TEXT NOT NULL DEFAULT '6 min read',
+      views INTEGER NOT NULL DEFAULT 1,
+      instructions TEXT NOT NULL DEFAULT '',
+      body_text TEXT NOT NULL DEFAULT '',
+      published_label TEXT NOT NULL DEFAULT 'December 2026',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const { rows } = await pool.query("SELECT COUNT(*)::int AS cnt FROM study_articles");
+  if ((rows[0] && rows[0].cnt) === 0) {
+    await pool.query(
+      `INSERT INTO study_articles (slug, title, category, hero_image_url, author, read_time, views, instructions, body_text, published_label, sort_order)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [
+        "how-to-best-study-articles",
+        "How to Best Study Articles",
+        "Study Techniques",
+        "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80",
+        "Ismatullayev Firdavs",
+        "6 min read",
+        104,
+        "Follow the three-step dissection method below: (1) Source selection at or slightly above your current band, (2) Clause-level comprehension without over-relying on dictionaries, and (3) Active extension into Speaking and Writing.",
+        "We all have heard this: you should read extensively if you want to reach a high band score. Yet rarely does anyone walk through the exact mechanics of why articles outperform random fiction for exam and academic readiness.\n\nFirst, articles are compact—usually two to three pages long—letting you complete a full argument arc in a single sitting. Second, journalism and essays mirror the register, hedging verbs, and dense noun phrases found in academic reading and writing tasks.\n\nTo study any article effectively, work in three passes: read once for thesis and stance, dissect 5–8 high-leverage collocations in context, and summarize the author's counterargument aloud in 60 seconds.",
+        "December 2026",
+        1
+      ]
+    );
+  }
+}
+
+async function initWritingTable(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS writing_prompts (
+      id SERIAL PRIMARY KEY,
+      task_type TEXT NOT NULL DEFAULT 'Task 2',
+      title TEXT NOT NULL,
+      level TEXT NOT NULL DEFAULT 'Bands 7–8',
+      instructions TEXT NOT NULL DEFAULT '',
+      prompt_text TEXT NOT NULL DEFAULT '',
+      sample_response TEXT NOT NULL DEFAULT '',
+      rubric_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const { rows } = await pool.query("SELECT COUNT(*)::int AS cnt FROM writing_prompts");
+  if ((rows[0] && rows[0].cnt) === 0) {
+    await pool.query(
+      `INSERT INTO writing_prompts (task_type, title, level, instructions, prompt_text, sample_response, rubric_json, sort_order)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
+      [
+        "Task 2",
+        "Automated Feedback vs. Human Teacher Revision",
+        "Bands 7–8",
+        "Spend about 40 minutes on this task. Write at least 250 words. State a clear position in your introduction and support each body paragraph with concrete reasoning rather than general slogans.",
+        "Some people believe automated language tools can replace human writing teachers for everyday feedback, while others argue that human guidance remains essential for nuance and structure. Discuss both views and give your own opinion.",
+        "Automated tools excel at catching surface mechanics quickly, yet sustained growth in argument logic and tone still benefits from human critique that reads intent behind an unconventional sentence.",
+        JSON.stringify([
+          "Task Response: Clear stance maintained across introduction, body paragraphs, and conclusion.",
+          "Coherence & Cohesion: Topic sentences carry clear progression without mechanical linkers.",
+          "Lexical Resource & Grammar: Accurate collocations, hedging verbs, and varied sentence clauses."
+        ]),
+        1
+      ]
+    );
+  }
+}
+
+async function initReadingTable(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reading_passages (
+      id SERIAL PRIMARY KEY,
+      title TEXT NOT NULL,
+      subtitle TEXT NOT NULL DEFAULT '',
+      level TEXT NOT NULL DEFAULT 'Bands 6.5–7.5',
+      instructions TEXT NOT NULL DEFAULT '',
+      passage_body TEXT NOT NULL DEFAULT '',
+      questions_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const { rows } = await pool.query("SELECT COUNT(*)::int AS cnt FROM reading_passages");
+  if ((rows[0] && rows[0].cnt) === 0) {
+    await pool.query(
+      `INSERT INTO reading_passages (title, subtitle, level, instructions, passage_body, questions_json, sort_order)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
+      [
+        "How Qualifying Modifiers Shift Meaning in Academic Passages",
+        "Reading Dissection & Evidence Mapping",
+        "Bands 6.5–7.5",
+        "Read the instructions first: underline hedging verbs and limiting clauses before answering True / False / Not Given questions.",
+        "Early studies suggested that brief breaks improved recall only when learners avoided screens altogether. However, later classroom trials found that short walks without notifications helped even when paired with a single-task audio review, provided the break lasted under ten minutes.",
+        JSON.stringify([
+          {
+            question: "Later trials showed short walks helped only if learners took no audio review.",
+            answer: "False",
+            explanation: "The passage states they helped even when paired with a single-task audio review under ten minutes."
+          },
+          {
+            question: "Breaks lasting longer than ten minutes were tested in every classroom trial.",
+            answer: "Not Given",
+            explanation: "The ten-minute limit is mentioned, but whether longer breaks were tested across every trial is not stated."
+          }
+        ]),
+        1
+      ]
+    );
+  }
+}
+
+async function initSpeakingTables(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS speaking_topics (
+      id SERIAL PRIMARY KEY,
+      part INTEGER NOT NULL DEFAULT 1,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Not Started',
+      practiced_count INTEGER NOT NULL DEFAULT 0,
+      target_count INTEGER NOT NULL DEFAULT 4,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS speaking_samples (
+      id SERIAL PRIMARY KEY,
+      topic_id INTEGER NOT NULL REFERENCES speaking_topics(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      prompt_text TEXT NOT NULL DEFAULT '',
+      sample_response TEXT NOT NULL DEFAULT '',
+      audio_url TEXT NOT NULL DEFAULT '',
+      teacher_note TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const { rows } = await pool.query("SELECT COUNT(*)::int AS cnt FROM speaking_topics");
+  if ((rows[0] && rows[0].cnt) === 0) {
+    const seedTopics = [
+      [1, "Art", "Part 1 speaking questions and teacher model answers on visual art and galleries.", "Not Started", 0, 4, 1],
+      [1, "Chocolate", "Part 1 prompts on sweets, cacao flavors, and gifting chocolate.", "Not Started", 0, 4, 2],
+      [1, "Doing Sport at School", "Part 1 questions on physical education, school teams, and fitness habits.", "Not Started", 0, 4, 3],
+      [1, "Happiness", "Part 1 prompts about everyday joy, routines, and what lifts mood.", "Not Started", 0, 4, 4],
+      [1, "Jewellery", "Part 1 questions on accessories, keepsakes, and special occasions.", "Not Started", 0, 4, 5],
+      [2, "Describe a Memorable Trip", "Part 2 cue card with structured 2-minute teacher sample responses.", "Not Started", 0, 3, 6],
+      [3, "Art & Cultural Value", "Part 3 follow-up discussion on public funding, creativity, and education.", "Not Started", 0, 4, 7]
+    ];
+
+    for (const t of seedTopics) {
+      const ins = await pool.query(
+        `INSERT INTO speaking_topics (part, title, description, status, practiced_count, target_count, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        t
+      );
+      const topicId = ins.rows[0].id;
+      const sampleCount = t[5] || 4;
+      for (let i = 1; i <= sampleCount; i++) {
+        await pool.query(
+          `INSERT INTO speaking_samples (topic_id, title, prompt_text, sample_response, audio_url, teacher_note, sort_order)
+           VALUES ($1, $2, $3, $4, '', $5, $6)`,
+          [
+            topicId,
+            t[1] + " — Teacher Sample " + i,
+            "Sample speaking prompt #" + i + " for " + t[1] + " (Part " + t[0] + ").",
+            "Honestly, I don't claim to be an expert on " + t[1].toLowerCase() + ", though whenever I have spare time I really appreciate how much nuance goes into it. For instance, noticing small details makes a big difference in how you talk about it naturally.",
+            "Focus on natural stress, clear contrast markers ('though', 'for instance'), and avoiding over-rehearsed memorized phrasing.",
+            i
+          ]
+        );
+      }
+    }
+  }
+}
+
+function isSpeakingAdmin(req) {
+  const expected = process.env.ADMIN_TOKEN;
+  const supplied =
+    req.headers["x-admin-token"] ||
+    (req.headers.authorization && req.headers.authorization.replace(/^Bearer\s+/i, "")) ||
+    req.query.token ||
+    (req.body && req.body.token) ||
+    "";
+  return Boolean(expected && supplied === expected);
+}
+
+async function initCmsTable(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS cms_blocks (
+      id SERIAL PRIMARY KEY,
+      page_slug TEXT NOT NULL,
+      section_key TEXT NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      subtitle TEXT NOT NULL DEFAULT '',
+      payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (page_slug, section_key)
+    );
+  `);
+}
+
 async function initVisitorTable(pool) {
   isfPgPool = pool;
   await pool.query(`
@@ -517,6 +736,11 @@ async function initStorage() {
     const pgStudy = createPostgresStudyStore(pool);
     await pgArticles.init();
     await initVisitorTable(pool);
+    await initCmsTable(pool);
+    await initSpeakingTables(pool);
+    await initReadingTable(pool);
+    await initWritingTable(pool);
+    await initStudyArticlesTable(pool);
     activeAuthStudy = createAuthStudyModule({
       pool,
       googleClientId: process.env.GOOGLE_CLIENT_ID,
@@ -1103,6 +1327,632 @@ function isAuthorizedEditor(req) {
     '';
   return Boolean(supplied) && supplied === ADMIN_TOKEN;
 }
+
+
+app.get("/api/cms/:pageSlug", async (req, res) => {
+  const pageSlug = String(req.params.pageSlug || "").trim().toLowerCase();
+  if (!pageSlug) return res.status(400).json({ error: "pageSlug is required" });
+  const pool = getPgPool();
+  if (!pool) return res.json({ blocks: [] });
+  try {
+    await initCmsTable(pool);
+    const includeGlobal = String(req.query.includeGlobal || "1") !== "0";
+    const slugs = includeGlobal && pageSlug !== "global" ? ["global", pageSlug] : [pageSlug];
+    const { rows } = await pool.query(
+      `SELECT id, page_slug, section_key, title, subtitle, payload_json, sort_order, is_visible, updated_at
+         FROM cms_blocks
+        WHERE page_slug = ANY($1::text[])
+        ORDER BY sort_order ASC, id ASC`,
+      [slugs]
+    );
+    return res.json({ blocks: rows });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to load CMS blocks" });
+  }
+});
+
+app.put("/api/cms/:pageSlug/:sectionKey", async (req, res) => {
+  const expected = process.env.ADMIN_TOKEN;
+  const supplied =
+    req.headers["x-admin-token"] ||
+    (req.headers.authorization && req.headers.authorization.replace(/^Bearer\s+/i, "")) ||
+    req.query.token ||
+    (req.body && req.body.token) ||
+    "";
+  if (!expected || supplied !== expected) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const pageSlug = String(req.params.pageSlug || "").trim().toLowerCase();
+  const sectionKey = String(req.params.sectionKey || "").trim().toLowerCase();
+  if (!pageSlug || !sectionKey) {
+    return res.status(400).json({ error: "pageSlug and sectionKey are required" });
+  }
+
+  const pool = getPgPool();
+  if (!pool) {
+    return res.status(503).json({ error: "Database pool not initialized (check DATABASE_URL)" });
+  }
+
+  try {
+    await initCmsTable(pool);
+    const body = req.body || {};
+    const title = String(body.title ?? "");
+    const subtitle = String(body.subtitle ?? "");
+    const payloadJson = body.payload_json && typeof body.payload_json === "object" ? body.payload_json : {};
+    const sortOrder = Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0;
+    const isVisible = body.is_visible === undefined ? true : Boolean(body.is_visible);
+
+    const { rows } = await pool.query(
+      `INSERT INTO cms_blocks (page_slug, section_key, title, subtitle, payload_json, sort_order, is_visible, updated_at)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, NOW())
+       ON CONFLICT (page_slug, section_key)
+       DO UPDATE SET
+         title = EXCLUDED.title,
+         subtitle = EXCLUDED.subtitle,
+         payload_json = EXCLUDED.payload_json,
+         sort_order = EXCLUDED.sort_order,
+         is_visible = EXCLUDED.is_visible,
+         updated_at = NOW()
+       RETURNING id, page_slug, section_key, title, subtitle, payload_json, sort_order, is_visible, updated_at`,
+      [pageSlug, sectionKey, title, subtitle, JSON.stringify(payloadJson), sortOrder, isVisible]
+    );
+
+    return res.json({ block: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to save CMS block" });
+  }
+});
+
+
+app.get("/api/speaking", async (req, res) => {
+  const pool = getPgPool();
+  if (!pool) {
+    return res.json({ topics: [], fallback: true });
+  }
+  try {
+    await initSpeakingTables(pool);
+    const partFilter = req.query.part ? Number(req.query.part) : null;
+    const q = String(req.query.q || "").trim().toLowerCase();
+
+    const { rows: topics } = await pool.query(
+      `SELECT id, part, title, description, status, practiced_count, target_count, sort_order, updated_at
+         FROM speaking_topics
+        ORDER BY sort_order ASC, id ASC`
+    );
+    const { rows: samples } = await pool.query(
+      `SELECT id, topic_id, title, prompt_text, sample_response, audio_url, teacher_note, sort_order, updated_at
+         FROM speaking_samples
+        ORDER BY sort_order ASC, id ASC`
+    );
+
+    const byTopic = new Map();
+    for (const s of samples) {
+      if (!byTopic.has(s.topic_id)) byTopic.set(s.topic_id, []);
+      byTopic.get(s.topic_id).push(s);
+    }
+
+    let merged = topics.map((t) => ({
+      ...t,
+      samples: byTopic.get(t.id) || []
+    }));
+
+    if (partFilter && [1, 2, 3].includes(partFilter)) {
+      merged = merged.filter((t) => Number(t.part) === partFilter);
+    }
+    if (q) {
+      merged = merged.filter((t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.samples.some((s) =>
+          s.title.toLowerCase().includes(q) ||
+          s.prompt_text.toLowerCase().includes(q) ||
+          s.sample_response.toLowerCase().includes(q)
+        )
+      );
+    }
+
+    return res.json({ topics: merged });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to load speaking topics" });
+  }
+});
+
+app.post("/api/speaking/topics", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    await initSpeakingTables(pool);
+    const b = req.body || {};
+    const part = [1, 2, 3].includes(Number(b.part)) ? Number(b.part) : 1;
+    const title = String(b.title || "").trim();
+    if (!title) return res.status(400).json({ error: "Topic title is required" });
+    const { rows } = await pool.query(
+      `INSERT INTO speaking_topics (part, title, description, status, practiced_count, target_count, sort_order, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+       RETURNING id, part, title, description, status, practiced_count, target_count, sort_order, updated_at`,
+      [
+        part,
+        title,
+        String(b.description || "").trim(),
+        String(b.status || "Not Started").trim(),
+        Number.isFinite(Number(b.practiced_count)) ? Number(b.practiced_count) : 0,
+        Number.isFinite(Number(b.target_count)) ? Number(b.target_count) : 4,
+        Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : 0
+      ]
+    );
+    return res.status(201).json({ topic: { ...rows[0], samples: [] } });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to create speaking topic" });
+  }
+});
+
+app.put("/api/speaking/topics/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    await initSpeakingTables(pool);
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid topic id" });
+    const b = req.body || {};
+    const { rows } = await pool.query(
+      `UPDATE speaking_topics
+          SET part = COALESCE($2, part),
+              title = COALESCE($3, title),
+              description = COALESCE($4, description),
+              status = COALESCE($5, status),
+              practiced_count = COALESCE($6, practiced_count),
+              target_count = COALESCE($7, target_count),
+              sort_order = COALESCE($8, sort_order),
+              updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, part, title, description, status, practiced_count, target_count, sort_order, updated_at`,
+      [
+        id,
+        [1, 2, 3].includes(Number(b.part)) ? Number(b.part) : null,
+        b.title !== undefined ? String(b.title).trim() : null,
+        b.description !== undefined ? String(b.description).trim() : null,
+        b.status !== undefined ? String(b.status).trim() : null,
+        b.practiced_count !== undefined && Number.isFinite(Number(b.practiced_count)) ? Number(b.practiced_count) : null,
+        b.target_count !== undefined && Number.isFinite(Number(b.target_count)) ? Number(b.target_count) : null,
+        b.sort_order !== undefined && Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null
+      ]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Topic not found" });
+    return res.json({ topic: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to update speaking topic" });
+  }
+});
+
+app.delete("/api/speaking/topics/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid topic id" });
+    const { rowCount } = await pool.query("DELETE FROM speaking_topics WHERE id = $1", [id]);
+    if (!rowCount) return res.status(404).json({ error: "Topic not found" });
+    return res.json({ deleted: true, id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to delete speaking topic" });
+  }
+});
+
+app.post("/api/speaking/topics/:id/samples", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    await initSpeakingTables(pool);
+    const topicId = Number(req.params.id);
+    if (!Number.isFinite(topicId)) return res.status(400).json({ error: "Invalid topic id" });
+    const b = req.body || {};
+    const title = String(b.title || "Teacher Sample").trim();
+    const { rows } = await pool.query(
+      `INSERT INTO speaking_samples (topic_id, title, prompt_text, sample_response, audio_url, teacher_note, sort_order, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+       RETURNING id, topic_id, title, prompt_text, sample_response, audio_url, teacher_note, sort_order, updated_at`,
+      [
+        topicId,
+        title,
+        String(b.prompt_text || "").trim(),
+        String(b.sample_response || "").trim(),
+        String(b.audio_url || "").trim(),
+        String(b.teacher_note || "").trim(),
+        Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : 0
+      ]
+    );
+    return res.status(201).json({ sample: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to create speaking sample" });
+  }
+});
+
+app.put("/api/speaking/samples/:sampleId", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const sampleId = Number(req.params.sampleId);
+    if (!Number.isFinite(sampleId)) return res.status(400).json({ error: "Invalid sample id" });
+    const b = req.body || {};
+    const { rows } = await pool.query(
+      `UPDATE speaking_samples
+          SET title = COALESCE($2, title),
+              prompt_text = COALESCE($3, prompt_text),
+              sample_response = COALESCE($4, sample_response),
+              audio_url = COALESCE($5, audio_url),
+              teacher_note = COALESCE($6, teacher_note),
+              sort_order = COALESCE($7, sort_order),
+              updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, topic_id, title, prompt_text, sample_response, audio_url, teacher_note, sort_order, updated_at`,
+      [
+        sampleId,
+        b.title !== undefined ? String(b.title).trim() : null,
+        b.prompt_text !== undefined ? String(b.prompt_text).trim() : null,
+        b.sample_response !== undefined ? String(b.sample_response).trim() : null,
+        b.audio_url !== undefined ? String(b.audio_url).trim() : null,
+        b.teacher_note !== undefined ? String(b.teacher_note).trim() : null,
+        b.sort_order !== undefined && Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null
+      ]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Sample not found" });
+    return res.json({ sample: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to update speaking sample" });
+  }
+});
+
+app.delete("/api/speaking/samples/:sampleId", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const sampleId = Number(req.params.sampleId);
+    if (!Number.isFinite(sampleId)) return res.status(400).json({ error: "Invalid sample id" });
+    const { rowCount } = await pool.query("DELETE FROM speaking_samples WHERE id = $1", [sampleId]);
+    if (!rowCount) return res.status(404).json({ error: "Sample not found" });
+    return res.json({ deleted: true, id: sampleId });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to delete speaking sample" });
+  }
+});
+
+
+app.get("/api/reading", async (req, res) => {
+  const pool = getPgPool();
+  if (!pool) return res.json({ passages: [], fallback: true });
+  try {
+    await initReadingTable(pool);
+    const { rows } = await pool.query(
+      `SELECT id, title, subtitle, level, instructions, passage_body, questions_json, sort_order, updated_at
+         FROM reading_passages
+        ORDER BY sort_order ASC, id ASC`
+    );
+    return res.json({ passages: rows });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to load reading passages" });
+  }
+});
+
+app.post("/api/reading", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    await initReadingTable(pool);
+    const b = req.body || {};
+    const title = String(b.title || "").trim();
+    if (!title) return res.status(400).json({ error: "Title is required" });
+    const qJson = Array.isArray(b.questions_json) ? b.questions_json : [];
+    const { rows } = await pool.query(
+      `INSERT INTO reading_passages (title, subtitle, level, instructions, passage_body, questions_json, sort_order, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, NOW())
+       RETURNING id, title, subtitle, level, instructions, passage_body, questions_json, sort_order, updated_at`,
+      [
+        title,
+        String(b.subtitle || "").trim(),
+        String(b.level || "Bands 6.5–7.5").trim(),
+        String(b.instructions || "").trim(),
+        String(b.passage_body || "").trim(),
+        JSON.stringify(qJson),
+        Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : 0
+      ]
+    );
+    return res.status(201).json({ passage: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to create reading passage" });
+  }
+});
+
+app.put("/api/reading/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid passage id" });
+    const b = req.body || {};
+    const { rows } = await pool.query(
+      `UPDATE reading_passages
+          SET title = COALESCE($2, title),
+              subtitle = COALESCE($3, subtitle),
+              level = COALESCE($4, level),
+              instructions = COALESCE($5, instructions),
+              passage_body = COALESCE($6, passage_body),
+              questions_json = COALESCE($7::jsonb, questions_json),
+              sort_order = COALESCE($8, sort_order),
+              updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, title, subtitle, level, instructions, passage_body, questions_json, sort_order, updated_at`,
+      [
+        id,
+        b.title !== undefined ? String(b.title).trim() : null,
+        b.subtitle !== undefined ? String(b.subtitle).trim() : null,
+        b.level !== undefined ? String(b.level).trim() : null,
+        b.instructions !== undefined ? String(b.instructions).trim() : null,
+        b.passage_body !== undefined ? String(b.passage_body).trim() : null,
+        Array.isArray(b.questions_json) ? JSON.stringify(b.questions_json) : null,
+        b.sort_order !== undefined && Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null
+      ]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Passage not found" });
+    return res.json({ passage: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to update reading passage" });
+  }
+});
+
+app.delete("/api/reading/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid passage id" });
+    const { rowCount } = await pool.query("DELETE FROM reading_passages WHERE id = $1", [id]);
+    if (!rowCount) return res.status(404).json({ error: "Passage not found" });
+    return res.json({ deleted: true, id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to delete reading passage" });
+  }
+});
+
+
+app.get("/api/writing", async (req, res) => {
+  const pool = getPgPool();
+  if (!pool) return res.json({ prompts: [], fallback: true });
+  try {
+    await initWritingTable(pool);
+    const { rows } = await pool.query(
+      `SELECT id, task_type, title, level, instructions, prompt_text, sample_response, rubric_json, sort_order, updated_at
+         FROM writing_prompts
+        ORDER BY sort_order ASC, id ASC`
+    );
+    return res.json({ prompts: rows });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to load writing prompts" });
+  }
+});
+
+app.post("/api/writing", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    await initWritingTable(pool);
+    const b = req.body || {};
+    const title = String(b.title || "").trim();
+    if (!title) return res.status(400).json({ error: "Title is required" });
+    const rubricArr = Array.isArray(b.rubric_json) ? b.rubric_json : [];
+    const { rows } = await pool.query(
+      `INSERT INTO writing_prompts (task_type, title, level, instructions, prompt_text, sample_response, rubric_json, sort_order, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, NOW())
+       RETURNING id, task_type, title, level, instructions, prompt_text, sample_response, rubric_json, sort_order, updated_at`,
+      [
+        String(b.task_type || "Task 2").trim(),
+        title,
+        String(b.level || "Bands 7–8").trim(),
+        String(b.instructions || "").trim(),
+        String(b.prompt_text || "").trim(),
+        String(b.sample_response || "").trim(),
+        JSON.stringify(rubricArr),
+        Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : 0
+      ]
+    );
+    return res.status(201).json({ prompt: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to create writing prompt" });
+  }
+});
+
+app.put("/api/writing/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid prompt id" });
+    const b = req.body || {};
+    const { rows } = await pool.query(
+      `UPDATE writing_prompts
+          SET task_type = COALESCE($2, task_type),
+              title = COALESCE($3, title),
+              level = COALESCE($4, level),
+              instructions = COALESCE($5, instructions),
+              prompt_text = COALESCE($6, prompt_text),
+              sample_response = COALESCE($7, sample_response),
+              rubric_json = COALESCE($8::jsonb, rubric_json),
+              sort_order = COALESCE($9, sort_order),
+              updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, task_type, title, level, instructions, prompt_text, sample_response, rubric_json, sort_order, updated_at`,
+      [
+        id,
+        b.task_type !== undefined ? String(b.task_type).trim() : null,
+        b.title !== undefined ? String(b.title).trim() : null,
+        b.level !== undefined ? String(b.level).trim() : null,
+        b.instructions !== undefined ? String(b.instructions).trim() : null,
+        b.prompt_text !== undefined ? String(b.prompt_text).trim() : null,
+        b.sample_response !== undefined ? String(b.sample_response).trim() : null,
+        Array.isArray(b.rubric_json) ? JSON.stringify(b.rubric_json) : null,
+        b.sort_order !== undefined && Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null
+      ]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Prompt not found" });
+    return res.json({ prompt: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to update writing prompt" });
+  }
+});
+
+app.delete("/api/writing/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid prompt id" });
+    const { rowCount } = await pool.query("DELETE FROM writing_prompts WHERE id = $1", [id]);
+    if (!rowCount) return res.status(404).json({ error: "Prompt not found" });
+    return res.json({ deleted: true, id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to delete writing prompt" });
+  }
+});
+
+
+app.get("/api/study-articles", async (req, res) => {
+  const pool = getPgPool();
+  if (!pool) return res.json({ articles: [], fallback: true });
+  try {
+    await initStudyArticlesTable(pool);
+    const { rows } = await pool.query(
+      `SELECT id, slug, title, category, hero_image_url, author, read_time, views, instructions, body_text, published_label, sort_order, updated_at
+         FROM study_articles
+        ORDER BY sort_order ASC, id ASC`
+    );
+    return res.json({ articles: rows });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to load study articles" });
+  }
+});
+
+app.post("/api/study-articles", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    await initStudyArticlesTable(pool);
+    const b = req.body || {};
+    const title = String(b.title || "").trim();
+    if (!title) return res.status(400).json({ error: "Title is required" });
+    const baseSlug = String(b.slug || title)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || ("article-" + Date.now());
+    const slug = baseSlug + "-" + String(Date.now()).slice(-4);
+    const { rows } = await pool.query(
+      `INSERT INTO study_articles (slug, title, category, hero_image_url, author, read_time, views, instructions, body_text, published_label, sort_order, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
+       RETURNING id, slug, title, category, hero_image_url, author, read_time, views, instructions, body_text, published_label, sort_order, updated_at`,
+      [
+        slug,
+        title,
+        String(b.category || "Study Techniques").trim(),
+        String(b.hero_image_url || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80").trim(),
+        String(b.author || "Ismatullayev Firdavs").trim(),
+        String(b.read_time || "6 min read").trim(),
+        Number.isFinite(Number(b.views)) ? Number(b.views) : 1,
+        String(b.instructions || "").trim(),
+        String(b.body_text || "").trim(),
+        String(b.published_label || "December 2026").trim(),
+        Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : 0
+      ]
+    );
+    return res.status(201).json({ article: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to create study article" });
+  }
+});
+
+app.put("/api/study-articles/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid article id" });
+    const b = req.body || {};
+    const { rows } = await pool.query(
+      `UPDATE study_articles
+          SET title = COALESCE($2, title),
+              category = COALESCE($3, category),
+              hero_image_url = COALESCE($4, hero_image_url),
+              author = COALESCE($5, author),
+              read_time = COALESCE($6, read_time),
+              instructions = COALESCE($7, instructions),
+              body_text = COALESCE($8, body_text),
+              published_label = COALESCE($9, published_label),
+              sort_order = COALESCE($10, sort_order),
+              updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, slug, title, category, hero_image_url, author, read_time, views, instructions, body_text, published_label, sort_order, updated_at`,
+      [
+        id,
+        b.title !== undefined ? String(b.title).trim() : null,
+        b.category !== undefined ? String(b.category).trim() : null,
+        b.hero_image_url !== undefined ? String(b.hero_image_url).trim() : null,
+        b.author !== undefined ? String(b.author).trim() : null,
+        b.read_time !== undefined ? String(b.read_time).trim() : null,
+        b.instructions !== undefined ? String(b.instructions).trim() : null,
+        b.body_text !== undefined ? String(b.body_text).trim() : null,
+        b.published_label !== undefined ? String(b.published_label).trim() : null,
+        b.sort_order !== undefined && Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null
+      ]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Article not found" });
+    return res.json({ article: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to update study article" });
+  }
+});
+
+app.post("/api/study-articles/:id/view", async (req, res) => {
+  const pool = getPgPool();
+  if (!pool) return res.json({ ok: true });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid article id" });
+    const { rows } = await pool.query(
+      "UPDATE study_articles SET views = views + 1 WHERE id = $1 RETURNING id, views",
+      [id]
+    );
+    return res.json({ article: rows[0] || null });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to increment view" });
+  }
+});
+
+app.delete("/api/study-articles/:id", async (req, res) => {
+  if (!isSpeakingAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const pool = getPgPool();
+  if (!pool) return res.status(503).json({ error: "Database pool not initialized" });
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: "Invalid article id" });
+    const { rowCount } = await pool.query("DELETE FROM study_articles WHERE id = $1", [id]);
+    if (!rowCount) return res.status(404).json({ error: "Article not found" });
+    return res.json({ deleted: true, id });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to delete study article" });
+  }
+});
 
 app.post('/api/auth/verify', (req, res) => {
   return res.json({ isAdmin: isAuthorizedEditor(req) });

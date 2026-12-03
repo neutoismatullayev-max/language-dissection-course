@@ -19,9 +19,12 @@
   </style>
 </head>
 <body>
+  <div id="speaking-bank-root"></div>
   <div id="app-root"></div>
+  <script src="/speaking-bank.js"></script>
   <script src="/lesson-engine.js"></script>
   <script>
+    ISFSpeakingBank.mountSpeakingBank("speaking-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "speaking" });
   </script>
 </body>

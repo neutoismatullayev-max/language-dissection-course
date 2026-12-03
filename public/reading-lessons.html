@@ -19,9 +19,12 @@
   </style>
 </head>
 <body>
+  <div id="reading-bank-root"></div>
   <div id="app-root"></div>
+  <script src="/reading-bank.js"></script>
   <script src="/lesson-engine.js"></script>
   <script>
+    ISFReadingBank.mountReadingBank("reading-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "reading" });
   </script>
 </body>
