@@ -1246,6 +1246,14 @@ app.delete('/api/feedback/:id', (req, res) => {
   return res.json({ deleted: req.params.id });
 });
 
+if (!activeAuthStudy) {
+  activeAuthStudy = createAuthStudyModule({
+    pool: isfPgPool || null,
+    googleClientId: process.env.GOOGLE_CLIENT_ID,
+    sessionSecret: process.env.SESSION_SECRET,
+    adminToken: process.env.ADMIN_TOKEN,
+  });
+}
 if (activeAuthStudy) {
   activeAuthStudy.registerRoutes(app);
 }

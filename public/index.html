@@ -3,933 +3,825 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEXGRID — Reading · Speaking · Writing</title>
+  <title>Language Dissection Course — Editorial Linguistics Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&display=swap"
+    rel="stylesheet"
+  />
   <style>
     :root {
-      --bg-canvas: #0a0e16;
-      --bg-surface: #101724;
-      --bg-card: #141d2d;
-      --bg-muted-btn: #1d2738;
-      --border-subtle: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --lime: #9fef00;
-      --lime-hover: #aef914;
-      --lime-ink: #090d14;
-      --text-main: #f1f5f9;
-      --text-dim: #9aa6b8;
-      --text-faint: #6b778a;
-      --radius-sm: 6px;
-      --radius-md: 8px;
+      --navy: #081e3f;
+      --navy-deep: #041226;
+      --crimson: #b91c1c;
+      --gold: #c59b27;
+      --paper: #faf8f3;
+      --card: #ffffff;
+      --ink: #161b22;
+      --muted: #57606a;
+      --border: #dcd6c8;
+      --accent-soft: #eef3fa;
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
 
     body {
       margin: 0;
-      min-height: 100dvh;
+      background: var(--paper);
+      color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--text-main);
-      background-color: var(--bg-canvas);
-      background-image:
-        linear-gradient(125deg, rgba(23, 33, 50, 0.72) 0%, rgba(16, 23, 36, 0.45) 42%, rgba(10, 14, 22, 0.95) 75%),
-        radial-gradient(circle at 78% 18%, rgba(159, 239, 0, 0.08), transparent 42%);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    h1, h2, h3 { font-family: "Space Grotesk", "Inter", sans-serif; }
-
-    .navbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(10, 14, 22, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .nav-inner {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 14px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text-main);
-      font-family: "Space Grotesk", sans-serif;
-      font-weight: 700;
-      font-size: 1.02rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .brand-hex {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      border: 1.5px solid var(--lime);
-      color: var(--lime);
-      display: grid;
-      place-items: center;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .nav-link {
-      text-decoration: none;
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: 7px 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-dim);
-      background: transparent;
-    }
-
-    .nav-link:hover { color: var(--text-main); border-color: var(--border-strong); }
-    .nav-link.active { color: var(--lime); border-color: var(--lime); background: var(--bg-muted-btn); }
-
-    .page-wrap {
-      max-width: 1240px;
-      margin: 26px auto 72px;
-      padding: 0 24px;
-    }
-
-    .hero-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
-      gap: 24px;
-      align-items: center;
-      margin-bottom: 22px;
-    }
-
-    @media (max-width: 900px) { .hero-row { grid-template-columns: 1fr; } }
-
-    .hero-title {
-      margin: 0;
-      font-size: clamp(2rem, 4.2vw, 3.1rem);
-      line-height: 1.08;
-      letter-spacing: -0.02em;
-    }
-
-    .hero-sub {
-      margin: 12px 0 18px;
-      color: var(--text-dim);
-      max-width: 60ch;
-      font-size: 0.98rem;
-    }
-
-    .status-panel {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 16px 18px;
-    }
-
-    .status-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border-subtle);
-      font-size: 0.88rem;
-    }
-    .status-row:last-child { border-bottom: none; }
-    .status-key { color: var(--text-dim); }
-    .status-val { font-weight: 600; color: #ffffff; }
-    .status-val.lime { color: var(--lime); }
-
-    .mode-bar {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 720px) { .mode-bar { grid-template-columns: 1fr; } }
-
-    .mode-card-btn {
-      text-align: left;
-      padding: 16px 18px;
-      border-radius: var(--radius-md);
-      background: rgba(16, 23, 36, 0.8);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-dim);
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .mode-card-btn:hover { color: var(--text-main); border-color: var(--border-strong); }
-    .mode-card-btn.active {
-      background: var(--bg-surface);
-      border-color: var(--lime);
-      color: #ffffff;
-      box-shadow: inset 0 0 0 1px rgba(159, 239, 0, 0.25);
-    }
-
-    .mode-card-title {
-      display: block;
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .main-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.32fr) minmax(340px, 0.92fr);
-      gap: 24px;
-      align-items: start;
-    }
-
-    @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
-
-    .surface {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 22px;
-    }
-
-    .surface-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 14px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .surface-title { margin: 0; font-size: 1.22rem; font-weight: 700; }
-    .surface-hint { margin: 4px 0 0; font-size: 0.85rem; color: var(--text-dim); }
-
-    .btn {
-      font-family: "Inter", sans-serif;
-      font-size: 0.85rem;
-      font-weight: 600;
-      padding: 9px 15px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
-    .btn-lime { background: var(--lime); color: var(--lime-ink); }
-    .btn-lime:hover { background: var(--lime-hover); }
-    .btn-slate { background: var(--bg-muted-btn); color: var(--text-main); border-color: var(--border-subtle); }
-    .btn-slate:hover { background: #243147; border-color: var(--border-strong); }
-    .btn-rec { background: #ef4444; color: #ffffff; }
-
-    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
-
-    select, input[type="text"], textarea {
-      font-family: "Inter", sans-serif;
-      font-size: 0.92rem;
-      color: var(--text-main);
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      padding: 9px 12px;
-    }
-
-    textarea.editor-area {
-      width: 100%;
-      min-height: 155px;
-      resize: vertical;
-      padding: 14px;
-      font-size: 0.96rem;
       line-height: 1.6;
     }
 
-    .transcript-bar {
-      background: rgba(159, 239, 0, 0.06);
-      border: 1px solid rgba(159, 239, 0, 0.24);
-      border-radius: var(--radius-sm);
-      padding: 10px 14px;
-      margin-bottom: 12px;
+    .topbar {
+      background: var(--navy-deep);
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      padding: 0.45rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .topbar strong { color: #f8fafc; font-weight: 600; }
+
+    .masthead {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 65%, #12356b 100%);
+      color: #ffffff;
+      padding: 2.2rem 1.5rem 2rem;
+      border-bottom: 4px solid var(--crimson);
+    }
+
+    .masthead-inner { max-width: 1180px; margin: 0 auto; }
+
+    .kicker {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #f6d365;
+      margin-bottom: 0.5rem;
+    }
+
+    h1.brand-title {
+      margin: 0 0 0.5rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-weight: 900;
+      font-size: clamp(1.9rem, 3.8vw, 2.85rem);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 720px;
+      color: #e2e8f0;
+      font-size: 1.02rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 2rem auto 3.5rem;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.75rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      padding: 1.5rem;
+      box-shadow: 0 6px 24px rgba(8, 30, 63, 0.05);
+    }
+
+    .panel-title {
+      margin: 0 0 1rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--navy);
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .mode-btn {
+      border: 1px solid var(--navy);
+      background: #ffffff;
+      color: var(--navy);
+      padding: 0.45rem 0.95rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active,
+    .mode-btn:hover { background: var(--navy); color: #ffffff; }
+
+    .voice-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding: 0.7rem 0.85rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
       font-size: 0.86rem;
     }
 
-    .meta-line {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-      font-size: 0.78rem;
-      color: var(--text-faint);
+    .voice-controls select {
+      padding: 0.35rem 0.55rem;
+      border: 1px solid #b8b1a2;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 0.85rem;
     }
 
-    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
-    .status-msg { font-size: 0.84rem; color: var(--text-dim); }
-
-    .results-stack { margin-top: 20px; display: grid; gap: 12px; }
-
-    .verdict-card {
-      background: linear-gradient(90deg, rgba(159, 239, 0, 0.12), rgba(20, 29, 45, 0.9));
-      border: 1px solid rgba(159, 239, 0, 0.45);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-    }
-
-    .verdict-card .eyebrow {
-      font-size: 0.74rem;
+    .timer-badge {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--lime);
+      color: var(--crimson);
     }
 
-    .verdict-card .headline { margin: 6px 0 0; font-size: 1.18rem; font-weight: 600; color: #ffffff; }
-
-    .detail-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 14px 16px;
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      padding: 0.95rem 1rem;
+      border: 1px solid #b8b1a2;
+      background: #fffefa;
+      color: var(--ink);
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 0.98rem;
+      line-height: 1.7;
+      resize: vertical;
     }
 
-    .detail-card h3 {
-      margin: 0 0 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-dim);
-    }
+    textarea:focus { outline: 2px solid var(--navy); border-color: var(--navy); }
 
-    .detail-card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-
-    .chat-box {
-      height: 400px;
-      overflow-y: auto;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 14px;
+    .actions {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1rem;
     }
 
-    .chat-bubble {
-      padding: 10px 13px;
-      border-radius: var(--radius-sm);
+    button.primary {
+      background: var(--crimson);
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1.2rem;
+      font-weight: 700;
       font-size: 0.9rem;
-      white-space: pre-wrap;
-      line-height: 1.55;
+      cursor: pointer;
     }
 
-    .chat-bubble.user { background: var(--bg-muted-btn); border: 1px solid var(--border-strong); align-self: flex-end; max-width: 90%; }
-    .chat-bubble.model { background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 3px solid var(--lime); align-self: flex-start; max-width: 95%; }
-    .chat-sender { font-size: 0.72rem; font-weight: 600; color: var(--text-faint); margin-bottom: 3px; }
-    .chat-input-row { display: flex; gap: 8px; }
-    .chat-input-row input { flex: 1; min-width: 0; }
+    button.primary:hover { background: #991b1b; }
 
-    .hidden { display: none !important; }
+    button.secondary {
+      background: var(--navy);
+      color: #ffffff;
+      border: none;
+      padding: 0.65rem 1rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.95rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric-box {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .metric-value {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--navy);
+      margin-top: 0.15rem;
+    }
+
+    .feedback-box {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--navy);
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.92rem;
+    }
+
+    .dossier-card {
+      border: 1px solid var(--border);
+      background: var(--paper);
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+
+    .dossier-card h3 {
+      margin: 0 0 0.45rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1rem;
+      color: var(--navy);
+    }
+
+    .verdict {
+      font-family: "Merriweather", Georgia, serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--crimson);
+      margin: 0.25rem 0 0.75rem;
+    }
+
+    .rewrite-box {
+      background: #ffffff;
+      border: 1px dashed var(--navy);
+      padding: 0.8rem 0.95rem;
+      font-family: "Merriweather", Georgia, serif;
+      font-style: italic;
+      margin-top: 0.4rem;
+    }
+
+    ul.notes-list { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+    ul.notes-list li { margin-bottom: 0.35rem; }
+
+    audio { width: 100%; margin-top: 0.75rem; }
+
+    .status-msg {
+      margin-top: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
   </style>
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="apple-touch-icon" href="/images/firdavs-portrait.jpg" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
 </head>
 <body>
-  <nav class="navbar">
-    <div class="nav-inner">
-      <a href="/" class="brand"><span class="brand-hex">L</span><span>LEXGRID</span></a>
-      <div class="nav-links">
-        <a href="/" class="nav-link active">Studio Desk</a>
-        <a href="/articles" target="_blank" rel="noopener" class="nav-link">Articles ↗</a>
-        <a href="/words" target="_blank" rel="noopener" class="nav-link">Words ↗</a>
-        <a href="/speaking-guide" target="_blank" rel="noopener" class="nav-link">Spoken ↗</a>
-        <a href="/reading-writing" target="_blank" rel="noopener" class="nav-link">Reading/Writing ↗</a>
-        <a href="/mentor" target="_blank" rel="noopener" class="nav-link">Mentor ↗</a>
-      </div>
-    </div>
-  </nav>
-
-  <audio id="audio-player" controls class="hidden" style="max-width:1240px; width:calc(100% - 48px); margin:14px auto 0; display:block;"></audio>
-
-  <div class="page-wrap">
-    <div class="hero-row">
-      <div>
-        <h1 class="hero-title">Master reading, speaking, and writing in any language</h1>
-        <p class="hero-sub">
-          Switch modes cleanly, test whether phrases work in real speech, generate natural variations, and jump to dedicated Articles or Words pages in new tabs.
-        </p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-lime" id="hero-analyze-btn">Analyze Sample</button>
-          <a href="#mentor-desk" class="btn btn-slate">Ask Mentor</a>
-        </div>
-      </div>
-
-      <aside class="status-panel">
-        <div class="status-row">
-          <span class="status-key">Active Mode</span>
-          <span class="status-val lime" id="badge-active-mode">Speaking</span>
-        </div>
-        <div class="status-row">
-          <span class="status-key">Language Detection</span>
-          <span class="status-val" id="badge-lang-mode">Auto (All Languages)</span>
-        </div>
-        <div class="status-row">
-          <span class="status-key">Sample Length</span>
-          <span class="status-val" id="badge-word-count">0 words</span>
-        </div>
-      </aside>
-    </div>
-
-    <div class="mode-bar" role="tablist" aria-label="Skill Modes">
-      <button type="button" class="mode-card-btn active" role="tab" aria-selected="true" data-mode="Speaking">
-        <span class="mode-card-title">Speaking &amp; Real Speech</span>
-      </button>
-      <button type="button" class="mode-card-btn" role="tab" aria-selected="false" data-mode="Reading">
-        <span class="mode-card-title">Reading &amp; Nuance</span>
-      </button>
-      <button type="button" class="mode-card-btn" role="tab" aria-selected="false" data-mode="Writing">
-        <span class="mode-card-title">Writing &amp; Phrasing</span>
-      </button>
-    </div>
-
-    
-  <div id="category-strip"></div>
-  <div id="admin-studio-host"></div>
-  
-<div id="isf-home-track-bar" style="max-width:1120px;margin:16px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap;">
-  <a href="/article-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;">Articles</a>
-  <a href="/reading-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#ecfdf5;color:#064e3b;border:1px solid #a7f3d0;">Reading</a>
-  <a href="/writing-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#fffbeb;color:#78350f;border:1px solid #fde68a;">Writing</a>
-  <a href="/speaking-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#f5f3ff;color:#4c1d95;border:1px solid #ddd6fe;">Speaking / Spoken</a>
-  <a href="/mentor-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#fff1f2;color:#881337;border:1px solid #fecdd3;">Mentor</a>
-</div>
-
-<main class="main-grid">
-      <section class="surface">
-        <div class="surface-header">
-          <div>
-            <h2 class="surface-title" id="desk-heading">Language Dissection Desk — Speaking</h2>
-            <p class="surface-hint" id="desk-hint">Test if a phrase sounds natural in real conversation or transcribe your voice.</p>
-          </div>
-          <select id="lang-select" aria-label="Language">
-            <option value="auto" selected>Auto Switch (All Languages)</option>
-            <option value="en-US">English</option>
-            <option value="uz-UZ">Uzbek</option>
-            <option value="ru-RU">Russian</option>
-            <option value="es-ES">Spanish</option>
-            <option value="fr-FR">French</option>
-            <option value="de-DE">German</option>
-            <option value="ar-SA">Arabic</option>
-            <option value="ja-JP">Japanese</option>
-            <option value="zh-CN">Chinese</option>
-            <option value="tr-TR">Turkish</option>
-          </select>
-        </div>
-
-        <div class="controls-row" id="mic-row">
-          <button type="button" class="btn btn-lime" id="live-mic-btn">Start Live Transcription</button>
-          <button type="button" class="btn btn-slate" id="record-mic-btn">Record &amp; Transcribe</button>
-          <button type="button" class="btn btn-slate" id="clear-btn">Clear</button>
-        </div>
-
-        <div class="transcript-bar" id="mic-status-bar">
-          <strong id="mic-status-label">Mic ready</strong> —
-          <span>Speak in any language or use <strong>Record &amp; Transcribe</strong>.</span>
-        </div>
-
-        <textarea
-          id="sample-input"
-          class="editor-area"
-          placeholder="Type, paste, or speak in any language..."
-        ></textarea>
-
-        <div class="meta-line">
-          <span id="char-word-meta">0 words · 0 characters</span>
-          <span>Ctrl+Enter to analyze</span>
-        </div>
-
-        <div class="action-bar">
-          <button type="button" class="btn btn-lime" id="analyze-btn">Dissect &amp; Give Examples</button>
-          <button type="button" class="btn btn-slate" id="speak-btn">Pronounce</button>
-          <button type="button" class="btn btn-slate" id="send-mentor-btn">Send to Mentor</button>
-          <span class="status-msg" id="desk-status"></span>
-        </div>
-
-        <div class="results-stack hidden" id="results-panel">
-          <div class="verdict-card">
-            <div class="eyebrow" id="res-eyebrow">Verdict</div>
-            <p class="headline" id="res-headline"></p>
-          </div>
-          <div class="detail-card">
-            <h3>Primary Breakdown</h3>
-            <div id="res-primary"></div>
-          </div>
-          <div class="detail-card">
-            <h3>Structure &amp; Cadence</h3>
-            <div id="res-secondary"></div>
-          </div>
-          <div class="detail-card">
-            <h3>Natural Variations</h3>
-            <ul id="res-examples"></ul>
-          </div>
-          <div class="detail-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-              <h3 style="margin:0;">Refined Version</h3>
-              <button type="button" class="btn btn-slate btn-sm" id="copy-refined-btn">Copy</button>
-            </div>
-            <div id="res-refined" style="font-weight:600; color:#fff;"></div>
-          </div>
-          <div class="detail-card">
-            <h3>Notes</h3>
-            <ul id="res-notes"></ul>
-          </div>
-          <div class="detail-card">
-            <h3>Takeaway</h3>
-            <div id="res-takeaway"></div>
-          </div>
-        </div>
-      </section>
-
-      <aside class="surface" id="mentor-desk">
-        <div class="surface-header">
-          <h2 class="surface-title">AI Mentor</h2>
-          <button type="button" class="btn btn-slate btn-sm" id="clear-chat-btn">Clear</button>
-        </div>
-
-        <div class="chat-box" id="chat-box">
-          <div class="chat-bubble model">
-            <div class="chat-sender">Mentor</div>
-            Ask me to translate, compare spoken vs. written phrasing, or give more examples in your active mode.
-          </div>
-        </div>
-
-        <form class="chat-input-row" id="chat-form">
-          <input type="text" id="chat-input" placeholder="Message mentor..." autocomplete="off" />
-          <button type="submit" class="btn btn-lime">Send</button>
-        </form>
-        <div class="status-msg" id="chat-status" style="margin-top:8px;"></div>
-      </aside>
-    </main>
-  <div id="feedback-section-host"></div>
-
+  <div class="topbar">
+    <span><strong>ENCYCLOPEDIC RHETORIC &amp; PROSODY DESK</strong></span>
+    <span>Writing · Reading · Speaking</span>
   </div>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <span class="kicker">Language Dissection Course</span>
+      <h1 class="brand-title">Language Dissection Course</h1>
+      <p class="subtitle">
+        Dissect syntax, lexical precision, and dramatic delivery across Writing, Reading, and Speaking.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <h2 class="panel-title">
+        <span>Editorial Input Desk</span>
+        <span id="activeModeLabel" style="font-size: 0.85rem; color: var(--crimson);">Mode: Writing</span>
+      </h2>
+
+      <div class="mode-bar" role="group" aria-label="Study mode">
+        <button type="button" class="mode-btn active" data-mode="Writing">Writing</button>
+        <button type="button" class="mode-btn" data-mode="Reading">Reading</button>
+        <button type="button" class="mode-btn" data-mode="Speaking">Speaking</button>
+      </div>
+
+      <div class="voice-controls">
+        <button type="button" class="secondary" id="recordBtn">Start Recording</button>
+        <span class="timer-badge" id="timerDisplay">00:00</span>
+        <label for="voiceSelect">Narrator:</label>
+        <select id="voiceSelect">
+          <option value="JBFqnCBsd6RMkjVDRZzb">George (Authoritative British)</option>
+          <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Clear Editorial)</option>
+          <option value="onwK4e9ZLuTAKqWW03F9">Daniel (Steady Broadcast)</option>
+          <option value="EXAVITQu4vr4xnSDxMaL">Sarah (Expressive Coaching)</option>
+        </select>
+      </div>
+
+      <textarea
+        id="sampleInput"
+        placeholder="Speak into your microphone or paste a passage or transcript here to dissect its grammar, cadence, and impact..."
+      ></textarea>
+
+      <div class="actions">
+        <button type="button" class="primary" id="analyzeBtn">Analyze &amp; Dissect</button>
+        <button type="button" class="secondary" id="speakBtn">Speak Rewrite (ElevenLabs)</button>
+        <button type="button" class="ghost" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="status-msg" id="statusMsg"></div>
+    </section>
+
+    <aside class="panel">
+      <h2 class="panel-title">Linguistic Dossier</h2>
+
+      <div class="metrics">
+        <div class="metric-box">
+          <div class="metric-label">Total Words</div>
+          <div class="metric-value" id="wordCount">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Sentences</div>
+          <div class="metric-value" id="sentenceCount">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Lexical Diversity</div>
+          <div class="metric-value" id="lexicalDiversity">0.0%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Avg Sentence Len</div>
+          <div class="metric-value" id="avgSentenceLen">0.0</div>
+        </div>
+      </div>
+
+      <div class="feedback-box" id="structureFeedback">
+        <strong>Structure Feedback:</strong> Enter text or speak a sample to inspect sentence rhythm and academic flow.
+      </div>
+
+      <div id="geminiDossier" style="display: none;">
+        <div class="dossier-card">
+          <h3>Editorial Verdict</h3>
+          <p class="verdict" id="verdictText"></p>
+          <p id="registerText"></p>
+          <p id="syntaxText"></p>
+          <h3>Lexical &amp; Stylistic Notes</h3>
+          <ul class="notes-list" id="notesList"></ul>
+          <h3>Elevated Rewrite</h3>
+          <div class="rewrite-box" id="rewriteText"></div>
+        </div>
+      </div>
+
+      <div class="dossier-card" id="audioCard" style="display: none;">
+        <h3>Dramatic Voice Readback</h3>
+        <p id="spokenCritiqueText" style="margin: 0.25rem 0 0; font-size: 0.92rem;"></p>
+        <audio id="elevenAudio" controls></audio>
+      </div>
+    </aside>
+  </main>
 
   <script>
-    const MODE_META = {
-      Speaking: {
-        heading: 'Language Dissection Desk — Speaking',
-        hint: 'Test if a phrase sounds natural in real conversation or transcribe your voice.',
-        placeholder: 'Speak or type what you want to say in real speech...',
-      },
-      Reading: {
-        heading: 'Language Dissection Desk — Reading',
-        hint: 'Unpack passage meaning, implied nuance, idioms in context, and clear paraphrases.',
-        placeholder: 'Paste a reading passage, article excerpt, or sentence to analyze...',
-      },
-      Writing: {
-        heading: 'Language Dissection Desk — Writing',
-        hint: 'Refine written clarity, sentence rhythm, tone, and polished alternatives.',
-        placeholder: 'Write or paste a draft sentence or paragraph to refine...',
-      },
-    };
+    let currentMode = "Writing";
+    let recognition = null;
+    let isRecording = false;
+    let secondsElapsed = 0;
+    let timerInterval = null;
+    let latestRewrite = "";
 
-    const modeState = {
-      Speaking: { text: '', analysis: null },
-      Reading: { text: '', analysis: null },
-      Writing: { text: '', analysis: null },
-    };
+    const sampleInput = document.getElementById("sampleInput");
+    const statusMsg = document.getElementById("statusMsg");
+    const audioEl = document.getElementById("elevenAudio");
 
-    let activeMode = 'Speaking';
-
-    const modeButtons = Array.from(document.querySelectorAll('.mode-card-btn'));
-    const badgeActiveMode = document.getElementById('badge-active-mode');
-    const badgeLangMode = document.getElementById('badge-lang-mode');
-    const badgeWordCount = document.getElementById('badge-word-count');
-    const deskHeading = document.getElementById('desk-heading');
-    const deskHint = document.getElementById('desk-hint');
-    const sampleInput = document.getElementById('sample-input');
-    const charWordMeta = document.getElementById('char-word-meta');
-    const langSelect = document.getElementById('lang-select');
-    const deskStatus = document.getElementById('desk-status');
-    const resultsPanel = document.getElementById('results-panel');
-    const audioPlayer = document.getElementById('audio-player');
-
-    function updateCounts() {
-      const raw = sampleInput.value;
-      const trimmed = raw.trim();
-      const words = trimmed ? trimmed.split(/\s+/).length : 0;
-      charWordMeta.textContent = `${words} words · ${raw.length} characters`;
-      badgeWordCount.textContent = `${words} words`;
+    function setStatus(msg, isError = false) {
+      statusMsg.textContent = msg;
+      statusMsg.style.color = isError ? "#b91c1c" : "#57606a";
     }
 
-    function renderAnalysis(analysis) {
-      if (!analysis) {
-        resultsPanel.classList.add('hidden');
+    function computeLocalMetrics(text) {
+      const words = text.trim().match(/\b[\w'-]+\b/g) || [];
+      const sentences = text
+        .trim()
+        .split(/[.!?]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const totalWords = words.length;
+      const totalSentences = sentences.length;
+      const uniqueWords = new Set(words.map((w) => w.toLowerCase()));
+      const diversity = totalWords > 0 ? ((uniqueWords.size / totalWords) * 100).toFixed(1) : "0.0";
+      const avgLen = totalSentences > 0 ? (totalWords / totalSentences).toFixed(1) : "0.0";
+
+      document.getElementById("wordCount").textContent = String(totalWords);
+      document.getElementById("sentenceCount").textContent = String(totalSentences);
+      document.getElementById("lexicalDiversity").textContent = `${diversity}%`;
+      document.getElementById("avgSentenceLen").textContent = avgLen;
+
+      const fbEl = document.getElementById("structureFeedback");
+      if (totalWords === 0) {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Enter text or speak a sample to inspect sentence rhythm and academic flow.";
+      } else if (parseFloat(avgLen) < 10) {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Short, punchy sentences. Try combining a few with subordinate clauses or transitions for richer academic flow.";
+      } else if (parseFloat(avgLen) > 26) {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Long, dense sentences. Consider breaking multi-clause stretches into sharper editorial beats.";
+      } else {
+        fbEl.innerHTML =
+          "<strong>Structure Feedback:</strong> Balanced sentence cadence with strong pacing for analytical and spoken delivery.";
+      }
+    }
+
+    sampleInput.addEventListener("input", () => computeLocalMetrics(sampleInput.value));
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        document.getElementById("activeModeLabel").textContent = `Mode: ${currentMode}`;
+      });
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recordBtn = document.getElementById("recordBtn");
+    const timerDisplay = document.getElementById("timerDisplay");
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    recordBtn.addEventListener("click", () => {
+      if (!SpeechRecognition) {
+        setStatus("Speech recognition is not supported in this browser; paste a transcript instead.", true);
         return;
       }
-      document.getElementById('res-eyebrow').textContent = `${activeMode} Verdict`;
-      document.getElementById('res-headline').textContent = analysis.headlineVerdict || '';
-      document.getElementById('res-primary').textContent = analysis.primaryBreakdown || '';
-      document.getElementById('res-secondary').textContent = analysis.secondaryBreakdown || '';
-      document.getElementById('res-refined').textContent = analysis.refinedVersion || '';
-      document.getElementById('res-takeaway').textContent = analysis.takeaway || '';
 
-      const exUl = document.getElementById('res-examples');
-      exUl.innerHTML = '';
-      (analysis.examples || []).forEach((item) => {
-        const li = document.createElement('li');
-        li.textContent = item;
-        exUl.appendChild(li);
-      });
+      if (!isRecording) {
+        recognition = new SpeechRecognition();
+        recognition.lang = "en-US";
+        recognition.continuous = true;
+        recognition.interimResults = true;
 
-      const notesUl = document.getElementById('res-notes');
-      notesUl.innerHTML = '';
-      (analysis.notes || []).forEach((item) => {
-        const li = document.createElement('li');
-        li.textContent = item;
-        notesUl.appendChild(li);
-      });
+        recognition.onresult = (event) => {
+          let finalTranscript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+              finalTranscript += event.results[i][0].transcript + " ";
+            }
+          }
+          if (finalTranscript) {
+            sampleInput.value = (sampleInput.value + " " + finalTranscript).trim();
+            computeLocalMetrics(sampleInput.value);
+          }
+        };
 
-      resultsPanel.classList.remove('hidden');
-    }
-
-    function selectMode(nextMode) {
-      if (!MODE_META[nextMode]) return;
-      modeState[activeMode].text = sampleInput.value;
-      activeMode = nextMode;
-
-      modeButtons.forEach((btn) => {
-        const isSelected = btn.dataset.mode === activeMode;
-        btn.classList.toggle('active', isSelected);
-        btn.setAttribute('aria-selected', String(isSelected));
-      });
-
-      badgeActiveMode.textContent = activeMode;
-      deskHeading.textContent = MODE_META[activeMode].heading;
-      deskHint.textContent = MODE_META[activeMode].hint;
-      sampleInput.placeholder = MODE_META[activeMode].placeholder;
-      sampleInput.value = modeState[activeMode].text;
-      deskStatus.textContent = `Switched to ${activeMode}.`;
-      updateCounts();
-      renderAnalysis(modeState[activeMode].analysis);
-    }
-
-    modeButtons.forEach((btn) => {
-      btn.addEventListener('click', () => selectMode(btn.dataset.mode));
+        recognition.onerror = (e) => setStatus(`Microphone error: ${e.error}`, true);
+        recognition.start();
+        isRecording = true;
+        recordBtn.textContent = "Stop Recording";
+        secondsElapsed = 0;
+        timerDisplay.textContent = "00:00";
+        timerInterval = setInterval(() => {
+          secondsElapsed += 1;
+          timerDisplay.textContent = formatTimer(secondsElapsed);
+        }, 1000);
+        setStatus("Recording live speech...");
+      } else {
+        recognition?.stop();
+        isRecording = false;
+        recordBtn.textContent = "Start Recording";
+        clearInterval(timerInterval);
+        setStatus("Recording stopped.");
+      }
     });
 
-    langSelect.addEventListener('change', () => {
-      badgeLangMode.textContent = langSelect.options[langSelect.selectedIndex].text;
-    });
-
-    sampleInput.addEventListener('input', () => {
-      modeState[activeMode].text = sampleInput.value;
-      updateCounts();
-    });
-
-    async function analyzeCurrent() {
+    document.getElementById("analyzeBtn").addEventListener("click", async () => {
       const text = sampleInput.value.trim();
+      computeLocalMetrics(text);
       if (!text) {
-        deskStatus.textContent = 'Enter or speak some text first.';
+        setStatus("Please enter or record some text first.", true);
         return;
       }
-      deskStatus.textContent = `Analyzing (${activeMode})...`;
+
+      setStatus("Dissecting passage with Gemini...");
       try {
-        const res = await fetch('/api/dissect', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, mode: activeMode, language: langSelect.value }),
+        const res = await fetch("/api/dissect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, mode: currentMode }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Analysis failed');
-        modeState[activeMode].analysis = data.analysis || null;
-        renderAnalysis(modeState[activeMode].analysis);
-        deskStatus.textContent = 'Analysis ready.';
+        if (!res.ok) throw new Error(data.error || "Dissection failed");
+
+        const a = data.analysis || {};
+        latestRewrite = a.elevatedRewrite || text;
+
+        document.getElementById("verdictText").textContent = a.headlineVerdict || "";
+        document.getElementById("registerText").innerHTML = `<strong>Register &amp; Tone:</strong> ${a.registerAndTone || ""}`;
+        document.getElementById("syntaxText").innerHTML = `<strong>Syntax &amp; Rhythm:</strong> ${a.syntaxAndStructure || ""}`;
+        document.getElementById("rewriteText").textContent = latestRewrite;
+
+        const notesList = document.getElementById("notesList");
+        notesList.innerHTML = "";
+        (a.lexicalNotes || []).forEach((note) => {
+          const li = document.createElement("li");
+          li.textContent = note;
+          notesList.appendChild(li);
+        });
+
+        document.getElementById("geminiDossier").style.display = "block";
+        if (a.spokenCritique) {
+          document.getElementById("spokenCritiqueText").textContent = a.spokenCritique;
+          document.getElementById("audioCard").style.display = "block";
+        }
+        setStatus("Dissection complete.");
       } catch (err) {
-        deskStatus.textContent = `Error: ${err.message}`;
-      }
-    }
-
-    document.getElementById('analyze-btn').addEventListener('click', analyzeCurrent);
-    document.getElementById('hero-analyze-btn').addEventListener('click', analyzeCurrent);
-
-    sampleInput.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        analyzeCurrent();
+        setStatus(err.message, true);
       }
     });
 
-    document.getElementById('clear-btn').addEventListener('click', () => {
-      sampleInput.value = '';
-      modeState[activeMode].text = '';
-      modeState[activeMode].analysis = null;
-      renderAnalysis(null);
-      updateCounts();
-      deskStatus.textContent = '';
-    });
-
-    document.getElementById('copy-refined-btn').addEventListener('click', async () => {
-      const txt = document.getElementById('res-refined').textContent.trim();
-      if (!txt) return;
-      try {
-        await navigator.clipboard.writeText(txt);
-        deskStatus.textContent = 'Copied.';
-      } catch {
-        deskStatus.textContent = 'Clipboard unavailable.';
-      }
-    });
-
-    document.getElementById('speak-btn').addEventListener('click', async () => {
-      const phrase = document.getElementById('res-refined').textContent.trim() || sampleInput.value.trim();
-      if (!phrase) {
-        deskStatus.textContent = 'Nothing to pronounce.';
+    document.getElementById("speakBtn").addEventListener("click", async () => {
+      const toSpeak = (latestRewrite || sampleInput.value).trim();
+      if (!toSpeak) {
+        setStatus("Enter text or run dissection first so ElevenLabs has lines to speak.", true);
         return;
       }
-      deskStatus.textContent = 'Pronouncing...';
+
+      setStatus("Synthesizing dramatic voice readback via ElevenLabs...");
       try {
-        const res = await fetch('/api/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: phrase }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const blob = await res.blob();
-        audioPlayer.src = URL.createObjectURL(blob);
-        audioPlayer.classList.remove('hidden');
-        await audioPlayer.play();
-        deskStatus.textContent = 'Playing audio.';
-      } catch {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(phrase);
-          utter.lang = langSelect.value === 'auto' ? 'en-US' : langSelect.value;
-          window.speechSynthesis.speak(utter);
-          deskStatus.textContent = 'Speaking via browser voice.';
-        } else {
-          deskStatus.textContent = 'Voice playback unavailable.';
-        }
-      }
-    });
-
-    const SpeechCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const liveMicBtn = document.getElementById('live-mic-btn');
-    const recordMicBtn = document.getElementById('record-mic-btn');
-    const micStatusLabel = document.getElementById('mic-status-label');
-
-    let recognition = null;
-    let listening = false;
-
-    function appendTranscript(t) {
-      const clean = String(t || '').trim();
-      if (!clean) return;
-      sampleInput.value = sampleInput.value.trim() ? `${sampleInput.value.trim()} ${clean}` : clean;
-      modeState[activeMode].text = sampleInput.value;
-      updateCounts();
-    }
-
-    if (SpeechCtor) {
-      recognition = new SpeechCtor();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.onstart = () => {
-        listening = true;
-        liveMicBtn.textContent = 'Stop Live Transcription';
-        liveMicBtn.classList.add('btn-rec');
-        micStatusLabel.textContent = 'Listening live';
-      };
-      recognition.onresult = (ev) => {
-        let finalText = '';
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          if (ev.results[i].isFinal) finalText += `${ev.results[i][0].transcript} `;
-        }
-        if (finalText) appendTranscript(finalText);
-      };
-      recognition.onerror = (ev) => {
-        micStatusLabel.textContent = ev.error === 'network' ? 'Live stream blocked' : `Mic: ${ev.error}`;
-      };
-      recognition.onend = () => {
-        listening = false;
-        liveMicBtn.textContent = 'Start Live Transcription';
-        liveMicBtn.classList.remove('btn-rec');
-        if (!micStatusLabel.textContent.includes('blocked')) micStatusLabel.textContent = 'Mic ready';
-      };
-      liveMicBtn.addEventListener('click', () => {
-        if (!listening) {
-          recognition.lang = langSelect.value === 'auto' ? (navigator.language || 'en-US') : langSelect.value;
-          recognition.start();
-        } else {
-          recognition.stop();
-        }
-      });
-    } else {
-      liveMicBtn.disabled = true;
-    }
-
-    let mediaRec = null;
-    let audioChunks = [];
-    let recording = false;
-
-    if (navigator.mediaDevices && window.MediaRecorder) {
-      recordMicBtn.addEventListener('click', async () => {
-        if (!recording) {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            audioChunks = [];
-            mediaRec = new MediaRecorder(stream);
-            mediaRec.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
-            mediaRec.onstop = () => {
-              stream.getTracks().forEach((tr) => tr.stop());
-              recording = false;
-              recordMicBtn.textContent = 'Record & Transcribe';
-              recordMicBtn.classList.remove('btn-rec');
-              const mimeType = mediaRec.mimeType || 'audio/webm';
-              const blob = new Blob(audioChunks, { type: mimeType });
-              if (!blob.size) return;
-              micStatusLabel.textContent = 'Transcribing...';
-              const reader = new FileReader();
-              reader.onloadend = async () => {
-                const audioBase64 = String(reader.result || '').split(',')[1] || '';
-                try {
-                  const res = await fetch('/api/transcribe', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ audioBase64, mimeType, language: langSelect.value }),
-                  });
-                  const data = await res.json();
-                  if (!res.ok) throw new Error(data.error || 'Transcription failed');
-                  appendTranscript(data.transcript || '');
-                  micStatusLabel.textContent = 'Transcribed';
-                } catch (err) {
-                  micStatusLabel.textContent = `Error: ${err.message}`;
-                }
-              };
-              reader.readAsDataURL(blob);
-            };
-            mediaRec.start();
-            recording = true;
-            recordMicBtn.textContent = 'Stop & Transcribe';
-            recordMicBtn.classList.add('btn-rec');
-            micStatusLabel.textContent = 'Recording...';
-          } catch (err) {
-            micStatusLabel.textContent = `Mic error: ${err.message}`;
-          }
-        } else if (mediaRec && mediaRec.state !== 'inactive') {
-          mediaRec.stop();
-        }
-      });
-    } else {
-      recordMicBtn.disabled = true;
-    }
-
-    const chatForm = document.getElementById('chat-form');
-    const chatInput = document.getElementById('chat-input');
-    const chatBox = document.getElementById('chat-box');
-    const chatStatus = document.getElementById('chat-status');
-    const chatHistory = [];
-
-    function pushBubble(role, text) {
-      const el = document.createElement('div');
-      el.className = `chat-bubble ${role}`;
-      const s = document.createElement('div');
-      s.className = 'chat-sender';
-      s.textContent = role === 'user' ? 'You' : 'Mentor';
-      const b = document.createElement('div');
-      b.textContent = text;
-      el.appendChild(s);
-      el.appendChild(b);
-      chatBox.appendChild(el);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    chatForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = chatInput.value.trim();
-      if (!msg) return;
-      chatInput.value = '';
-      pushBubble('user', msg);
-      chatStatus.textContent = 'Thinking...';
-      try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await fetch("/api/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: msg,
-            history: chatHistory,
-            sampleText: sampleInput.value.trim(),
-            mode: activeMode,
-            language: langSelect.value,
+            text: toSpeak,
+            voiceId: document.getElementById("voiceSelect").value,
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Chat failed');
-        pushBubble('model', data.reply || '');
-        chatHistory.push({ role: 'user', text: msg }, { role: 'model', text: data.reply || '' });
-        chatStatus.textContent = '';
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || "ElevenLabs request failed");
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        audioEl.src = url;
+        document.getElementById("audioCard").style.display = "block";
+        await audioEl.play();
+        setStatus("Playing ElevenLabs narration.");
       } catch (err) {
-        chatStatus.textContent = `Error: ${err.message}`;
+        setStatus(err.message, true);
       }
     });
 
-    document.getElementById('send-mentor-btn').addEventListener('click', () => {
-      const sample = sampleInput.value.trim();
-      chatInput.value = sample ? `[${activeMode}] Help me with:\n"${sample}"` : `Give me ${activeMode} examples.`;
-      chatInput.focus();
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      sampleInput.value = "";
+      latestRewrite = "";
+      computeLocalMetrics("");
+      document.getElementById("geminiDossier").style.display = "none";
+      document.getElementById("audioCard").style.display = "none";
+      setStatus("Cleared.");
     });
-
-    document.getElementById('clear-chat-btn').addEventListener('click', () => {
-      chatHistory.length = 0;
-      chatBox.innerHTML = `<div class="chat-bubble model"><div class="chat-sender">Mentor</div>Chat cleared.</div>`;
-      chatStatus.textContent = '';
-    });
-
-    selectMode('Speaking');
   </script>
 
-<script src="/platform.js"></script>
-<script>
-  ISFPlatform.renderCategoryStrip('category-strip', 'articles');
-  ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'articles' });
-  ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'home' });
-</script>
-
-<footer style="background:#ffffff;border-top:1px solid #e2e8f0;padding:22px 20px;margin-top:48px;">
-  <div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-    <strong style="font-size:0.88rem;color:#0f172a;">Ismatullayev Firdavs · ismatullayevfirdavs</strong>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:0.84rem;font-weight:600;">
-      <a href="/article-lessons" style="color:#2563eb;text-decoration:none;">Articles</a>
-      <a href="/reading-lessons" style="color:#059669;text-decoration:none;">Reading</a>
-      <a href="/writing-lessons" style="color:#d97706;text-decoration:none;">Writing</a>
-      <a href="/speaking-lessons" style="color:#7c3aed;text-decoration:none;">Speaking / Spoken</a>
-      <a href="/mentor-lessons" style="color:#0d9488;text-decoration:none;">Mentor</a>
-    </div>
+<!-- Pre-Enter Google Sign-In Gate -->
+<div id="auth-gate" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:#090d14;color:#f8fafc;padding:20px;">
+  <div style="max-width:420px;width:100%;background:#111824;border:1px solid #263248;border-radius:16px;padding:28px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+    <h2 style="margin:0 0 8px;font-size:22px;">LEXGRID — Student Sign In</h2>
+    <p style="margin:0 0 20px;color:#94a3b8;font-size:14px;line-height:1.5;">
+      Sign in or sign up with Google to enter. Everything you see and save is isolated to your own Google email.
+    </p>
+    <div id="google-signin-btn" style="display:flex;justify-content:center;min-height:44px;"></div>
+    <p id="auth-gate-status" style="margin:14px 0 0;color:#fca5a5;font-size:13px;min-height:18px;"></p>
   </div>
-</footer>
+</div>
+
+<!-- Top-Right Workspace Menu Button -->
+<div id="student-menu-wrap" style="position:fixed;top:14px;right:18px;z-index:2000;display:none;">
+  <button id="student-menu-btn" type="button" style="padding:8px 14px;border-radius:10px;border:1px solid #334155;background:#161f2e;color:#f8fafc;cursor:pointer;font-weight:600;font-size:13px;">
+    Menu ▾
+  </button>
+  <div id="student-menu-dropdown" style="display:none;position:absolute;right:0;top:42px;min-width:250px;background:#111824;border:1px solid #263248;border-radius:12px;padding:12px;z-index:2001;box-shadow:0 12px 30px rgba(0,0,0,0.5);">
+    <div id="student-menu-identity" style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #263248;font-size:13px;color:#cbd5e1;word-break:break-all;"></div>
+    <button id="student-switch-btn" type="button" style="width:100%;text-align:left;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:none;background:#1e293b;color:#f8fafc;cursor:pointer;font-size:13px;">
+      Sign in / Switch Google Account
+    </button>
+    <button id="student-logout-btn" type="button" style="width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:none;background:#3f1d24;color:#fecaca;cursor:pointer;font-weight:600;font-size:13px;">
+      Log out
+    </button>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function () {
+  const gateEl = document.getElementById("auth-gate");
+  const btnContainer = document.getElementById("google-signin-btn");
+  const statusEl = document.getElementById("auth-gate-status");
+  const menuWrap = document.getElementById("student-menu-wrap");
+  const menuBtn = document.getElementById("student-menu-btn");
+  const menuDropdown = document.getElementById("student-menu-dropdown");
+  const menuIdentity = document.getElementById("student-menu-identity");
+  const switchBtn = document.getElementById("student-switch-btn");
+  const logoutBtn = document.getElementById("student-logout-btn");
+
+  let currentUser = null;
+  let googleClientId = "";
+  let gsiInitialized = false;
+
+  async function reportAuthEvent(eventType, detail, email = "") {
+    try {
+      await fetch("/api/auth/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ eventType, detail, email }),
+      });
+    } catch (_) {}
+  }
+
+  async function handleGoogleCredentialResponse(response) {
+    if (!response || !response.credential) {
+      statusEl.textContent = "Google sign-in was cancelled or aborted.";
+      await reportAuthEvent("aborted", "Missing credential in GSI callback");
+      return;
+    }
+    statusEl.textContent = "Verifying your Google account...";
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ credential: response.credential }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.authenticated) {
+        statusEl.textContent = data.error || "Sign-in failed. Please try again.";
+        return;
+      }
+      await enterWorkspace(data.user);
+    } catch (err) {
+      statusEl.textContent = "Network error during Google sign-in.";
+      await reportAuthEvent("aborted", "Client fetch error: " + (err && err.message ? err.message : "unknown"));
+    }
+  }
+
+  function renderGoogleButton() {
+    if (!googleClientId || !window.google || !window.google.accounts || !window.google.accounts.id) {
+      return;
+    }
+    if (!gsiInitialized) {
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleGoogleCredentialResponse,
+        auto_select: false,
+      });
+      gsiInitialized = true;
+    }
+    btnContainer.innerHTML = "";
+    window.google.accounts.id.renderButton(btnContainer, {
+      theme: "filled_blue",
+      size: "large",
+      text: "continue_with",
+      shape: "pill",
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function enterWorkspace(user) {
+    currentUser = user;
+    gateEl.style.display = "none";
+    menuWrap.style.display = "inline-block";
+    menuIdentity.innerHTML = "<strong>" + escapeHtml(user.name || "Student") + "</strong><br><span>" + escapeHtml(user.email) + "</span>";
+    statusEl.textContent = "";
+
+    const stateRes = await fetch("/api/study/state", { credentials: "same-origin" });
+    const stateData = stateRes.ok ? await stateRes.json() : { state: {} };
+    if (typeof window.onStudentStateLoaded === "function") {
+      window.onStudentStateLoaded(stateData.state || {}, user);
+    }
+  }
+
+  function showPreEnterGate(message = "") {
+    currentUser = null;
+    menuDropdown.style.display = "none";
+    menuWrap.style.display = "none";
+    gateEl.style.display = "flex";
+    statusEl.textContent = message;
+    if (typeof window.clearStudentWorkspaceUI === "function") {
+      window.clearStudentWorkspaceUI();
+    }
+    renderGoogleButton();
+  }
+
+  window.saveCurrentStudentState = async function (customStateObj) {
+    if (!currentUser) return null;
+    const stateToSave =
+      customStateObj !== undefined
+        ? customStateObj
+        : typeof window.getStudentStateToSave === "function"
+          ? window.getStudentStateToSave()
+          : {};
+    const res = await fetch("/api/study/state", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ state: stateToSave }),
+    });
+    if (!res.ok) return null;
+    return res.json();
+  };
+
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuDropdown.style.display = menuDropdown.style.display === "block" ? "none" : "block";
+  });
+
+  document.addEventListener("click", () => {
+    menuDropdown.style.display = "none";
+  });
+
+  switchBtn.addEventListener("click", async () => {
+    const prevEmail = currentUser ? currentUser.email : "";
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      window.google.accounts.id.disableAutoSelect();
+    }
+    showPreEnterGate(prevEmail ? "Signed out of " + prevEmail + ". Choose a Google account." : "");
+  });
+
+  logoutBtn.addEventListener("click", async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      window.google.accounts.id.disableAutoSelect();
+    }
+    showPreEnterGate("You have logged out.");
+  });
+
+  async function boot() {
+    const cfgRes = await fetch("/api/config/google", { credentials: "same-origin" }).catch(() => null);
+    if (cfgRes && cfgRes.ok) {
+      const cfg = await cfgRes.json();
+      googleClientId = cfg.clientId || "";
+    }
+
+    const meRes = await fetch("/api/me", { credentials: "same-origin" }).catch(() => null);
+    if (meRes && meRes.ok) {
+      const me = await meRes.json();
+      if (me.authenticated && me.user) {
+        await enterWorkspace(me.user);
+        return;
+      }
+    }
+
+    showPreEnterGate("");
+    const poll = setInterval(() => {
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        clearInterval(poll);
+        renderGoogleButton();
+      }
+    }, 150);
+    setTimeout(() => clearInterval(poll), 8000);
+  }
+
+  boot();
+})();
+</script>
 
 </body>
 </html>
