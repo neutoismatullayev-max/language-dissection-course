@@ -1246,17 +1246,33 @@ app.delete('/api/feedback/:id', (req, res) => {
   return res.json({ deleted: req.params.id });
 });
 
-if (!activeAuthStudy) {
-  activeAuthStudy = createAuthStudyModule({
-    pool: isfPgPool || null,
-    googleClientId: process.env.GOOGLE_CLIENT_ID,
-    sessionSecret: process.env.SESSION_SECRET,
-    adminToken: process.env.ADMIN_TOKEN,
-  });
+async function ensureAuthStudyReady() {
+  if (!isfPgPool && process.env.DATABASE_URL) {
+    isfPgPool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 6000,
+    });
+  }
+  if (!activeAuthStudy) {
+    activeAuthStudy = createAuthStudyModule({
+      pool: isfPgPool || null,
+      googleClientId: process.env.GOOGLE_CLIENT_ID,
+      sessionSecret: process.env.SESSION_SECRET,
+      adminToken: process.env.ADMIN_TOKEN,
+    });
+  }
+  if (isfPgPool && typeof activeAuthStudy.initTables === "function") {
+    await activeAuthStudy.initTables().catch((err) => {
+      console.warn("Auth table init warning:", err.message);
+    });
+  }
+  return activeAuthStudy;
 }
-if (activeAuthStudy) {
-  activeAuthStudy.registerRoutes(app);
-}
+
+ensureAuthStudyReady().then((mod) => {
+  if (mod) mod.registerRoutes(app);
+});
 app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
       });
