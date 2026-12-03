@@ -508,11 +508,11 @@ async function initStorage() {
   }
 
   try {
-    const pool = new Pool({
-      connectionString: dbUrl,
-      ssl: { rejectUnauthorized: false },
-      connectionTimeoutMillis: 6000,
-    });
+    const pool = getPgPool();
+    if (!pool) {
+      activeStorageMode = 'json';
+      return;
+    }
     const pgArticles = createPostgresArticleStore(pool);
     const pgStudy = createPostgresStudyStore(pool);
     await pgArticles.init();
@@ -1247,29 +1247,34 @@ app.delete('/api/feedback/:id', (req, res) => {
   return res.json({ deleted: req.params.id });
 });
 
-async function ensureAuthStudyReady() {
+function getPgPool() {
   const connStr = getDatabaseUrl();
-
-  let createdNewPool = false;
-  if (!isfPgPool && connStr) {
+  if (!connStr) return null;
+  if (!isfPgPool) {
     isfPgPool = new Pool({
       connectionString: connStr,
       ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 6000,
     });
-    createdNewPool = true;
   }
+  return isfPgPool;
+}
+
+async function ensureAuthStudyReady() {
+  const hadPool = Boolean(isfPgPool);
+  const pool = getPgPool();
+  const createdNewPool = !hadPool && Boolean(pool);
 
   if (!activeAuthStudy || createdNewPool) {
     activeAuthStudy = createAuthStudyModule({
-      pool: isfPgPool || null,
+      pool: pool || null,
       googleClientId: process.env.GOOGLE_CLIENT_ID,
       sessionSecret: process.env.SESSION_SECRET,
       adminToken: process.env.ADMIN_TOKEN,
     });
   }
 
-  if (isfPgPool && typeof activeAuthStudy.initTables === "function") {
+  if (pool && typeof activeAuthStudy.initTables === "function") {
     await activeAuthStudy.initTables().catch((err) => {
       console.warn("Auth table init warning:", err.message);
     });
