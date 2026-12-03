@@ -1268,6 +1268,7 @@ async function ensureAuthStudyReady() {
   if (!activeAuthStudy || createdNewPool) {
     activeAuthStudy = createAuthStudyModule({
       pool: pool || null,
+      getPool: getPgPool,
       googleClientId: process.env.GOOGLE_CLIENT_ID,
       sessionSecret: process.env.SESSION_SECRET,
       adminToken: process.env.ADMIN_TOKEN,

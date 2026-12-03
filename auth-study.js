@@ -3,7 +3,8 @@ const { OAuth2Client } = require('google-auth-library');
 
 const SESSION_COOKIE_NAME = 'lds_session';
 
-function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken }) {
+function createAuthStudyModule({ pool, getPool, googleClientId, sessionSecret, adminToken }) {
+  const activePool = () => (typeof getPool === 'function' ? getPool() : pool) || pool;
   const oauthClient = new OAuth2Client(googleClientId || undefined);
 
   if (!sessionSecret) {
@@ -115,7 +116,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
   }
 
   async function initTables() {
-    await pool.query(`
+    await activePool().query(`
       CREATE TABLE IF NOT EXISTS app_users (
         id SERIAL PRIMARY KEY,
         google_sub TEXT UNIQUE NOT NULL,
@@ -127,7 +128,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
       );
     `);
 
-    await pool.query(`
+    await activePool().query(`
       CREATE TABLE IF NOT EXISTS student_study_state (
         user_id INTEGER PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
         state JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -135,7 +136,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
       );
     `);
 
-    await pool.query(`
+    await activePool().query(`
       CREATE TABLE IF NOT EXISTS auth_activity_events (
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES app_users(id) ON DELETE SET NULL,
@@ -150,7 +151,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
   }
 
   async function logAuthEvent({ userId = null, email = '', eventType, detail = '', req }) {
-    await pool.query(
+    await activePool().query(
       `
       INSERT INTO auth_activity_events (user_id, email, event_type, detail, ip, country)
       VALUES ($1, $2, $3, $4, $5, $6)
@@ -173,7 +174,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
       const session = verifySession(cookies[SESSION_COOKIE_NAME]);
       if (!session) return next();
 
-      const { rows } = await pool.query(
+      const { rows } = await activePool().query(
         `SELECT id, google_sub, email, name, picture, created_at, last_login_at
          FROM app_users
          WHERE id = $1`,
@@ -231,7 +232,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
         const name = String(payload.name || email.split('@')[0] || '');
         const picture = String(payload.picture || '');
 
-        const { rows } = await pool.query(
+        const { rows } = await activePool().query(
           `
           INSERT INTO app_users (google_sub, email, name, picture, created_at, last_login_at)
           VALUES ($1, $2, $3, $4, NOW(), NOW())
@@ -247,7 +248,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
 
         const user = rows[0];
 
-        await pool.query(
+        await activePool().query(
           `
           INSERT INTO student_study_state (user_id, state, updated_at)
           VALUES ($1, '{}'::jsonb, NOW())
@@ -318,7 +319,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
 
     app.get('/api/study/state', requireStudentAuth, async (req, res) => {
       try {
-        const { rows } = await pool.query(
+        const { rows } = await activePool().query(
           `SELECT state, updated_at FROM student_study_state WHERE user_id = $1`,
           [req.currentUser.id]
         );
@@ -345,7 +346,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
           return res.status(400).json({ error: 'Invalid study state payload' });
         }
 
-        const { rows } = await pool.query(
+        const { rows } = await activePool().query(
           `
           INSERT INTO student_study_state (user_id, state, updated_at)
           VALUES ($1, $2::jsonb, NOW())
@@ -376,12 +377,12 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
       if (!adminToken || provided !== adminToken) {
         return res.status(401).json({ error: 'Unauthorized' });
       }
-      if (!pool) {
+      if (!activePool()) {
         return res.status(503).json({ error: 'Database pool not initialized (check DATABASE_URL)' });
       }
       try {
         await initTables();
-        const { rows } = await pool.query(
+        const { rows } = await activePool().query(
           `
           SELECT id, user_id, email, event_type, detail, ip, country, created_at
           FROM auth_activity_events
