@@ -173,7 +173,7 @@ app.get("/api/admin/visitors", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
-const DATABASE_URL = process.env.DATABASE_URL || '';
+const getDatabaseUrl = () => (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.DB_URL || '').trim();
 const DATA_DIR = process.env.VERCEL ? path.join('/tmp', 'data') : path.join(__dirname, 'data');
 const ARTICLES_FILE = path.join(DATA_DIR, 'articles.json');
 const STUDY_DATA_FILE = path.join(DATA_DIR, 'study-store.json');
@@ -501,14 +501,15 @@ async function initStorage() {
   await jsonArticleStore.init();
   await jsonStudyStore.init();
 
-  if (!DATABASE_URL) {
+  const dbUrl = getDatabaseUrl();
+  if (!dbUrl) {
     activeStorageMode = 'json';
     return;
   }
 
   try {
     const pool = new Pool({
-      connectionString: DATABASE_URL,
+      connectionString: dbUrl,
       ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 6000,
     });
@@ -1247,13 +1248,7 @@ app.delete('/api/feedback/:id', (req, res) => {
 });
 
 async function ensureAuthStudyReady() {
-  const connStr = (
-    process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.DB_URL ||
-    DATABASE_URL ||
-    ""
-  ).trim();
+  const connStr = getDatabaseUrl();
 
   let createdNewPool = false;
   if (!isfPgPool && connStr) {
