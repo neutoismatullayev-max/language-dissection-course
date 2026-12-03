@@ -29,7 +29,7 @@ async function initStudyArticlesTable(pool) {
   if ((rows[0] && rows[0].cnt) === 0) {
     await pool.query(
       `INSERT INTO study_articles (slug, title, category, hero_image_url, author, read_time, views, instructions, body_text, published_label, sort_order)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (slug) DO NOTHING`,
       [
         "how-to-best-study-articles",
         "How to Best Study Articles",
