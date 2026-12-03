@@ -371,6 +371,34 @@ function extractToken(req) {
   return '';
 }
 
+
+// Top-level fallback store helpers for route handlers outside createJsonStudyStore
+const TOP_LEVEL_STORE_FILE = path.join(
+  typeof DATA_DIR !== 'undefined' ? DATA_DIR : path.join(__dirname, 'data'),
+  'platform-store.json'
+);
+
+function readStore() {
+  try {
+    if (!fs.existsSync(TOP_LEVEL_STORE_FILE)) {
+      return { publishedPosts: [], feedback: [], posts: [] };
+    }
+    const raw = JSON.parse(fs.readFileSync(TOP_LEVEL_STORE_FILE, 'utf8'));
+    return {
+      publishedPosts: Array.isArray(raw?.publishedPosts) ? raw.publishedPosts : [],
+      feedback: Array.isArray(raw?.feedback) ? raw.feedback : [],
+      posts: Array.isArray(raw?.posts) ? raw.posts : [],
+    };
+  } catch {
+    return { publishedPosts: [], feedback: [], posts: [] };
+  }
+}
+
+function writeStore(nextData) {
+  fs.mkdirSync(path.dirname(TOP_LEVEL_STORE_FILE), { recursive: true });
+  fs.writeFileSync(TOP_LEVEL_STORE_FILE, JSON.stringify(nextData, null, 2), 'utf8');
+}
+
 function requireAuthor(req, res, next) {
   if (!ADMIN_TOKEN) {
     return res.status(403).json({ error: 'Author access is not configured on the server.' });
