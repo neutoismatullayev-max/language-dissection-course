@@ -257,8 +257,7 @@
         overflow: hidden;
         background:
           linear-gradient(90deg, #f4f6fa 0%, #f4f6fa 46%, rgba(244, 246, 250, 0.78) 68%, rgba(244, 246, 250, 0.25) 100%),
-          linear-gradient(180deg, rgba(244, 246, 250, 0.25) 0%, rgba(244, 246, 250, 0.05) 55%, rgba(244, 246, 250, 0.92) 100%),
-          url("/images/mentor-bg.jpg") right 18% / 52% auto no-repeat;
+          linear-gradient(180deg, rgba(244, 246, 250, 0.25) 0%, rgba(244, 246, 250, 0.05) 55%, rgba(244, 246, 250, 0.92) 100%);
         border-bottom: 1px solid var(--isf-line);
       }
       .isf-ref-hero-inner {
@@ -670,10 +669,7 @@
               `).join("")}
             </div>
           </div>
-          <div class="isf-ref-photo-frame">
-            <img src="/images/mentor-bg.jpg" alt="Study Mentor Background" onerror="this.style.display='none';" />
           </div>
-        </div>
       `;
       topbar.insertAdjacentElement("afterend", hero);
     }

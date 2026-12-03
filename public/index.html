@@ -303,24 +303,6 @@
     }
   </style>
 <script src="/hub-layout.js"></script>
-<style id="isf-bg-portrait-css">
-    body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background:
-        linear-gradient(90deg, #f4f6fa 0%, #f4f6fa 48%, rgba(244, 246, 250, 0.78) 70%, rgba(244, 246, 250, 0.22) 100%),
-        linear-gradient(180deg, rgba(244, 246, 250, 0.2) 0%, rgba(244, 246, 250, 0.05) 55%, #f4f6fa 100%),
-        url("/images/mentor-bg.jpg") right 18% / 48% auto no-repeat;
-      opacity: 0.9;
-    }
-    body > *:not(#isf-ref-drawer-backdrop):not(#isf-ref-drawer):not(#student-menu-wrap):not(#auth-gate) {
-      position: relative;
-      z-index: 1;
-    }
-  </style>
 </head>
 <body>
   <script>if (window.ISFRefTheme) window.ISFRefTheme.mountReferenceChrome({ includeHero: false, includeFooter: false });</script>
