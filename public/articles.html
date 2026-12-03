@@ -3,449 +3,394 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEXGRID // Articles</title>
+  <title>Articles — Ismatullayev Firdavs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-canvas: #0a0e16;
-      --bg-surface: #101724;
-      --bg-card: #141d2d;
-      --bg-muted-btn: #1d2738;
-      --border-subtle: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --lime: #9fef00;
-      --lime-hover: #aef914;
-      --lime-ink: #090d14;
-      --text-main: #f1f5f9;
-      --text-dim: #9aa6b8;
-      --text-faint: #6b778a;
-      --radius-sm: 6px;
-      --radius-md: 8px;
+      --bg-page: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef2f7;
+      --border: #dde3ec;
+      --text-main: #111827;
+      --text-muted: #5b6577;
+      --blue-btn: #2589bd;
+      --blue-hover: #1d74a1;
+      --badge-dark: #4b5563;
+      --radius-md: 14px;
+      --radius-sm: 8px;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
       min-height: 100dvh;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--text-main);
-      background-color: var(--bg-canvas);
-      background-image:
-        linear-gradient(125deg, rgba(23, 33, 50, 0.72) 0%, rgba(16, 23, 36, 0.45) 42%, rgba(10, 14, 22, 0.95) 75%),
-        radial-gradient(circle at 78% 18%, rgba(159, 239, 0, 0.08), transparent 42%);
-      line-height: 1.55;
+      background: var(--bg-page);
+      line-height: 1.5;
     }
 
-    h1, h2, h3 { font-family: "Space Grotesk", "Inter", sans-serif; }
+    h1, h2, h3, .brand-name { font-family: "Plus Jakarta Sans", "Inter", sans-serif; }
 
-    .navbar {
+    .topbar {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: rgba(10, 14, 22, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border-subtle);
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
     }
 
-    .nav-inner {
-      max-width: 1240px;
+    .topbar-inner {
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 14px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text-main);
-      font-family: "Space Grotesk", sans-serif;
-      font-weight: 700;
-      font-size: 1.02rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .brand-hex {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      border: 1.5px solid var(--lime);
-      color: var(--lime);
+      padding: 12px 20px;
       display: grid;
-      place-items: center;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-
-    .nav-links {
-      display: flex;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 12px;
     }
 
-    .nav-link {
+    .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+    .top-right { justify-content: flex-end; }
+
+    .nav-btn {
       text-decoration: none;
       font-size: 0.85rem;
       font-weight: 600;
-      padding: 8px 13px;
+      padding: 7px 12px;
       border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-dim);
-      background: transparent;
-    }
-
-    .nav-link:hover { color: var(--text-main); border-color: var(--border-strong); }
-    .nav-link.active { color: var(--lime); border-color: var(--lime); background: var(--bg-muted-btn); }
-
-    .page-wrap {
-      max-width: 1240px;
-      margin: 26px auto 72px;
-      padding: 0 24px;
-      display: grid;
-      grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.32fr);
-      gap: 24px;
-      align-items: start;
-    }
-
-    @media (max-width: 960px) { .page-wrap { grid-template-columns: 1fr; } }
-
-    .surface {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 22px;
-    }
-
-    .surface-header {
-      padding-bottom: 14px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .surface-title { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    .surface-hint { margin: 4px 0 0; font-size: 0.86rem; color: var(--text-dim); }
-
-    input[type="text"], textarea {
-      width: 100%;
-      font-family: "Inter", sans-serif;
-      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      background: #ffffff;
       color: var(--text-main);
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      padding: 9px 12px;
     }
 
-    textarea { min-height: 170px; resize: vertical; line-height: 1.6; }
+    .nav-btn:hover { background: var(--bg-subtle); }
 
-    .btn {
-      font-family: "Inter", sans-serif;
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: 9px 15px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .nav-btn-accent {
+      background: #f97316;
+      border-color: #f97316;
+      color: #ffffff;
     }
 
-    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
-    .btn-lime { background: var(--lime); color: var(--lime-ink); }
-    .btn-lime:hover { background: var(--lime-hover); }
-    .btn-slate { background: var(--bg-muted-btn); color: var(--text-main); border-color: var(--border-subtle); }
-    .btn-slate:hover { background: #243147; border-color: var(--border-strong); }
+    .brand-name {
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
 
-    .word-inspector {
-      margin-bottom: 14px;
-      padding: 13px 15px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
+    .container {
+      max-width: 1120px;
+      margin: 24px auto 72px;
+      padding: 0 20px;
+    }
+
+    .filter-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    select {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+    }
+
+    .count-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-main);
+      margin-bottom: 20px;
+    }
+
+    .articles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 760px) {
+      .articles-grid { grid-template-columns: 1fr; }
+      .topbar-inner { grid-template-columns: auto 1fr auto; }
     }
 
     .article-card {
       background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .thumb-wrap {
+      position: relative;
+      height: 195px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cat-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(31, 41, 55, 0.78);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .article-title {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .level-badge {
+      display: inline-block;
+      background: var(--badge-dark);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .start-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      background: var(--blue-btn);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+    }
+
+    .start-btn:hover { background: var(--blue-hover); }
+
+    .reader-drawer {
+      margin-top: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+
+    .reader-text {
+      background: var(--bg-page);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 16px;
-      margin-top: 12px;
+      font-size: 0.96rem;
+      line-height: 1.7;
+      margin: 14px 0;
     }
 
-    .article-meta {
-      font-size: 0.76rem;
-      color: var(--text-faint);
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .clickable-word {
-      cursor: pointer;
-      border-radius: 3px;
-      padding: 0 2px;
-    }
-
-    .clickable-word:hover {
-      background: rgba(159, 239, 0, 0.18);
-      color: var(--lime);
-    }
-
-    .status-msg { font-size: 0.84rem; color: var(--text-dim); }
-    .hidden { display: none !important; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <nav class="navbar">
-    <div class="nav-inner">
-      <a href="/" class="brand">
-        <span class="brand-hex">L</span>
-        <span>LEXGRID</span>
-      </a>
-      <div class="nav-links">
-        <a href="/" class="nav-link">Studio</a>
-        <a href="/articles" class="nav-link active">Articles</a>
-        <a href="/words" class="nav-link">Words</a>
-        <a href="/words" target="_blank" rel="noopener" class="nav-link">Words (New Tab)</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="top-left">
+        <a href="/" class="nav-btn">← Hub</a>
+      </div>
+      <div style="text-align:center;">
+        <a href="/" class="brand-name">Ismatullayev Firdavs</a>
+      </div>
+      <div class="top-right">
+        <a href="/words" class="nav-btn">Words</a>
+        <a href="/mentor" class="nav-btn nav-btn-accent">Mentor</a>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <audio id="audio-player" controls class="hidden" style="max-width:1240px; width:calc(100% - 48px); margin:16px auto 0; display:block;"></audio>
+  <main class="container">
+    <div class="filter-bar">
+      <select id="category-filter" aria-label="Category">
+        <option value="all">All Categories</option>
+        <option value="History">History</option>
+        <option value="Science">Science</option>
+        <option value="Environment">Environment</option>
+        <option value="Views">Views</option>
+      </select>
+      <select id="level-filter" aria-label="Level">
+        <option value="all">All Levels</option>
+        <option value="Bands 5-6">Bands 5-6</option>
+        <option value="Bands 6.5-7.5">Bands 6.5-7.5</option>
+      </select>
+      <select id="sort-filter" aria-label="Sort">
+        <option value="newest">Newest...</option>
+        <option value="title">Title A-Z</option>
+      </select>
+    </div>
 
-  <main class="page-wrap">
-    <section class="surface">
-      <div class="surface-header">
-        <h1 class="surface-title">Add New Article</h1>
-        <p class="surface-hint">Publish articles on this dedicated page and click any word in the reader to pronounce or save it.</p>
+    <div class="count-banner" id="count-banner">8 articles found</div>
+
+    <section class="articles-grid" id="articles-grid"></section>
+
+    <section class="reader-drawer hidden" id="reader-drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <h2 id="reader-title" style="margin:0; font-size:1.2rem;"></h2>
+        <button type="button" class="nav-btn" id="close-reader">Close</button>
       </div>
-
-      <div style="display:grid; gap:10px;">
-        <input type="text" id="art-title" placeholder="Article title..." />
-        <input type="text" id="art-category" placeholder="Category (e.g., Speaking, Reading, Essays)" value="General" />
-        <textarea id="art-body" placeholder="Write or paste your article..."></textarea>
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:4px;">
-          <button type="button" class="btn btn-lime" id="publish-art-btn">Publish Article</button>
-          <span class="status-msg" id="art-status"></span>
-        </div>
+      <div id="reader-meta" style="margin-top:6px; font-size:0.84rem; color:var(--text-muted);"></div>
+      <div class="reader-text" id="reader-body"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="start-btn" style="width:auto; padding:9px 16px;" id="dissect-article-btn">Dissect Passage</button>
+        <span id="reader-status" style="font-size:0.85rem; color:var(--text-muted);"></span>
       </div>
-    </section>
-
-    <section class="surface">
-      <div class="surface-header">
-        <h2 class="surface-title">Articles Library</h2>
-        <p class="surface-hint">Click any word in an article to pronounce it or save it to your Words page.</p>
-      </div>
-
-      <div class="word-inspector">
-        <div>
-          <span class="status-msg">Selected word:</span>
-          <strong id="selected-word-display" style="color:var(--lime); font-size:1.05rem; margin-left:6px;">None</strong>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-lime btn-sm" id="pronounce-word-btn">Pronounce</button>
-          <button type="button" class="btn btn-slate btn-sm" id="save-word-btn">Save to Words Page</button>
-        </div>
-      </div>
-
-      <div id="articles-feed"></div>
+      <div class="reader-text hidden" id="reader-analysis"></div>
     </section>
   </main>
 
   <script>
+    const ARTICLES = [
+      { id: 1, category: 'History', title: 'History of Chocolate', level: 'Bands 6.5-7.5', img: 'https://images.unsplash.com/photo-1511381939415-e44015466834?auto=format&fit=crop&w=900&q=80', excerpt: 'From spiced ceremonial drinks in Mesoamerica to molded bars across Europe, cacao shifted from ritual currency to everyday confection.' },
+      { id: 2, category: 'Science', title: 'Murder victim had two sets of DNA', level: 'Bands 5-6', img: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=900&q=80', excerpt: 'Forensic investigators examining a complex case encountered genetic chimerism, showing how two cell lines can exist within one individual.' },
+      { id: 3, category: 'Environment', title: 'The duo kite-skiing across Antarctica', level: 'Bands 6.5-7.5', img: 'https://images.unsplash.com/photo-1517783999520-f068d7431a60?auto=format&fit=crop&w=900&q=80', excerpt: 'Harnessing katabatic winds across frozen plateaus requires balancing sail control, cold endurance, and route discipline over thousands of kilometers.' },
+      { id: 4, category: 'Views', title: 'Good heavens!', level: 'Bands 6.5-7.5', img: 'https://images.unsplash.com/photo-1504333638230-895098cd93be?auto=format&fit=crop&w=900&q=80', excerpt: 'Light pollution has dimmed the night sky for most urban dwellers, making dark-sky preservation both an ecological and cultural question.' },
+      { id: 5, category: 'History', title: 'How Silk Road Trade Reshaped Cities', level: 'Bands 6.5-7.5', img: 'https://images.unsplash.com/photo-1528164344705-47542687000d?auto=format&fit=crop&w=900&q=80', excerpt: 'Caravan hubs linked craftsmen, translators, and merchants across Central Asia, turning oasis towns into centers of exchange.' },
+      { id: 6, category: 'Science', title: 'Why Sleep Reorganizes Memory', level: 'Bands 5-6', img: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=900&q=80', excerpt: 'During rest, the brain replays recent patterns and prunes weak connections so essential ideas stay accessible.' },
+      { id: 7, category: 'Environment', title: 'Restoring Urban Wetlands', level: 'Bands 6.5-7.5', img: 'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=80', excerpt: 'Reconnecting floodplains and marsh reeds absorbs storm runoff while bringing back bird habitats around growing cities.' },
+      { id: 8, category: 'Views', title: 'Speed vs. Depth in Modern Reading', level: 'Bands 5-6', img: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80', excerpt: 'Skimming feeds helps us scan quickly, yet slow analytical reading remains essential for complex arguments and nuance.' }
+    ];
 
-function speakWithBrowserFallback(text, lang) {
-  if (!("speechSynthesis" in window)) return false;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = lang || "en-US";
-  window.speechSynthesis.speak(utter);
-  return true;
-}
+    const grid = document.getElementById('articles-grid');
+    const countBanner = document.getElementById('count-banner');
+    const catFilter = document.getElementById('category-filter');
+    const levelFilter = document.getElementById('level-filter');
+    const sortFilter = document.getElementById('sort-filter');
+    const drawer = document.getElementById('reader-drawer');
+    const readerTitle = document.getElementById('reader-title');
+    const readerMeta = document.getElementById('reader-meta');
+    const readerBody = document.getElementById('reader-body');
+    const readerAnalysis = document.getElementById('reader-analysis');
+    const readerStatus = document.getElementById('reader-status');
 
-    const audioPlayer = document.getElementById('audio-player');
-    const articlesFeed = document.getElementById('articles-feed');
-    const artStatus = document.getElementById('art-status');
-    const selectedWordDisplay = document.getElementById('selected-word-display');
-    let selectedWord = '';
-    let loadedArticles = [];
+    let activeArticle = null;
 
-    async function pronouncePhrase(text, langCode = 'en-US') {
-      const clean = String(text || '').trim();
-      if (!clean) return;
-      artStatus.textContent = `Pronouncing "${clean.slice(0, 40)}"...`;
-      try {
-        const res = await fetch('/api/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: clean }),
-        });
-        if (res.ok) {
-          const blob = await res.blob();
-          audioPlayer.src = URL.createObjectURL(blob);
-          audioPlayer.classList.remove('hidden');
-          await audioPlayer.play();
-          artStatus.textContent = 'Playing audio.';
-          return;
-        }
-      } catch {}
-
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(clean);
-        utter.lang = langCode;
-        utter.onend = () => { artStatus.textContent = 'Pronunciation finished.'; };
-        window.speechSynthesis.speak(utter);
-        artStatus.textContent = `Speaking aloud (${langCode}).`;
-      } else {
-        artStatus.textContent = 'Voice playback unavailable in this browser.';
+    function renderCards() {
+      let list = ARTICLES.filter((a) => {
+        const catOk = catFilter.value === 'all' || a.category === catFilter.value;
+        const lvlOk = levelFilter.value === 'all' || a.level === levelFilter.value;
+        return catOk && lvlOk;
+      });
+      if (sortFilter.value === 'title') {
+        list = [...list].sort((a, b) => a.title.localeCompare(b.title));
       }
-    }
+      countBanner.textContent = `${list.length} ${list.length === 1 ? 'article' : 'articles'} found`;
+      grid.innerHTML = '';
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function clickableTokens(text) {
-      return String(text || '')
-        .split(/(\s+)/)
-        .map((token) => {
-          if (/^\s+$/.test(token)) return token;
-          const clean = token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
-          if (!clean) return escapeHtml(token);
-          return `<span class="clickable-word" data-word="${escapeHtml(clean)}">${escapeHtml(token)}</span>`;
-        })
-        .join('');
-    }
-
-    async function loadArticles() {
-      try {
-        const res = await fetch('/api/study-articles');
-        const data = await res.json();
-        loadedArticles = data.articles || [];
-        if (!loadedArticles.length) {
-          articlesFeed.innerHTML = '<p class="status-msg">No articles published yet.</p>';
-          return;
-        }
-        articlesFeed.innerHTML = loadedArticles.map((art) => `
-          <article class="article-card">
-            <div class="article-meta">
-              <span><strong>${escapeHtml(art.category || 'General')}</strong> · ${new Date(art.createdAt).toLocaleString()}</span>
-              <div style="display:flex; gap:6px;">
-                <button type="button" class="btn btn-slate btn-sm" onclick="readFullArticle('${art.id}')">Read Aloud</button>
-                <button type="button" class="btn btn-slate btn-sm" onclick="removeArticle('${art.id}')">Delete</button>
-              </div>
+      list.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'article-card';
+        card.innerHTML = `
+          <div class="thumb-wrap">
+            <img src="${item.img}" alt="${item.title}" loading="lazy" />
+            <span class="cat-pill">${item.category}</span>
+          </div>
+          <div class="card-body">
+            <div>
+              <h2 class="article-title">${item.title}</h2>
+              <span class="level-badge">${item.level}</span>
             </div>
-            <h3 style="margin:0 0 10px; font-size:1.15rem;">${escapeHtml(art.title)}</h3>
-            <div style="white-space:pre-wrap; font-size:0.96rem;">${clickableTokens(art.body)}</div>
-          </article>
-        `).join('');
-      } catch (err) {
-        articlesFeed.innerHTML = `<p class="status-msg">Error loading articles: ${escapeHtml(err.message)}</p>`;
-      }
+            <button type="button" class="start-btn">Start Reading →</button>
+          </div>
+        `;
+        card.querySelector('.start-btn').addEventListener('click', () => {
+          activeArticle = item;
+          readerTitle.textContent = item.title;
+          readerMeta.textContent = `${item.category} · ${item.level} · ismatullayevfirdavs`;
+          readerBody.textContent = item.excerpt;
+          readerAnalysis.classList.add('hidden');
+          readerAnalysis.textContent = '';
+          readerStatus.textContent = '';
+          drawer.classList.remove('hidden');
+          drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+        grid.appendChild(card);
+      });
     }
 
-    articlesFeed.addEventListener('click', (ev) => {
-      const span = ev.target.closest('.clickable-word');
-      if (!span) return;
-      const word = span.getAttribute('data-word') || '';
-      if (!word) return;
-      selectedWord = word;
-      selectedWordDisplay.textContent = word;
-      pronouncePhrase(word, 'en-US');
-    });
+    document.getElementById('close-reader').addEventListener('click', () => drawer.classList.add('hidden'));
 
-    window.readFullArticle = (id) => {
-      const found = loadedArticles.find((a) => a.id === id);
-      if (found) pronouncePhrase(found.body, 'en-US');
-    };
-
-    window.removeArticle = async (id) => {
+    document.getElementById('dissect-article-btn').addEventListener('click', async () => {
+      if (!activeArticle) return;
+      readerStatus.textContent = 'Dissecting...';
       try {
-        const res = await fetch(`/api/study-articles/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        if (!res.ok) throw new Error('Delete failed');
-        await loadArticles();
-      } catch (err) {
-        artStatus.textContent = `Delete error: ${err.message}`;
-      }
-    };
-
-    document.getElementById('pronounce-word-btn').addEventListener('click', () => {
-      if (selectedWord) pronouncePhrase(selectedWord, 'en-US');
-    });
-
-    document.getElementById('save-word-btn').addEventListener('click', async () => {
-      if (!selectedWord) {
-        artStatus.textContent = 'Click a word in an article first.';
-        return;
-      }
-      try {
-        const res = await fetch('/api/study-words', {
+        const res = await fetch('/api/dissect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            word: selectedWord,
-            languageCode: 'en-US',
-            meaning: 'Saved from Articles page',
-          }),
-        });
-        if (!res.ok) throw new Error('Save failed');
-        artStatus.textContent = `Saved "${selectedWord}" to Words page.`;
-      } catch (err) {
-        artStatus.textContent = `Error: ${err.message}`;
-      }
-    });
-
-    document.getElementById('publish-art-btn').addEventListener('click', async () => {
-      const title = document.getElementById('art-title').value.trim();
-      const category = document.getElementById('art-category').value.trim();
-      const body = document.getElementById('art-body').value.trim();
-      if (!title || !body) {
-        artStatus.textContent = 'Title and article body are required.';
-        return;
-      }
-      artStatus.textContent = 'Publishing...';
-      try {
-        const res = await fetch('/api/study-articles', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, category, body }),
+          body: JSON.stringify({ text: activeArticle.excerpt, mode: 'Reading', language: 'en-US' }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Publish failed');
-        document.getElementById('art-title').value = '';
-        document.getElementById('art-body').value = '';
-        artStatus.textContent = 'Published.';
-        await loadArticles();
+        if (!res.ok) throw new Error(data.error || 'Failed');
+        const a = data.analysis || {};
+        readerAnalysis.textContent = [
+          a.headlineVerdict ? `Verdict: ${a.headlineVerdict}` : '',
+          a.primaryBreakdown ? `Breakdown: ${a.primaryBreakdown}` : '',
+          a.secondaryBreakdown ? `Structure & Cadence: ${a.secondaryBreakdown}` : '',
+          a.takeaway ? `Takeaway: ${a.takeaway}` : ''
+        ].filter(Boolean).join('\n\n') || JSON.stringify(data, null, 2);
+        readerAnalysis.classList.remove('hidden');
+        readerStatus.textContent = 'Ready.';
       } catch (err) {
-        artStatus.textContent = `Error: ${err.message}`;
+        readerStatus.textContent = `Error: ${err.message}`;
       }
     });
 
-    loadArticles();
+    catFilter.addEventListener('change', renderCards);
+    levelFilter.addEventListener('change', renderCards);
+    sortFilter.addEventListener('change', renderCards);
+    renderCards();
   </script>
 </body>
 </html>

@@ -1,12 +1,226 @@
 <!DOCTYPE html>
-<html lang="">
-  <head>
-    <meta charset="utf-8">
-    <title></title>
-  </head>
-  <body>
-    <header></header>
-    <main></main>
-    <footer></footer>
-  </body>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dissection — Ismatullayev Firdavs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef2f7;
+      --border: #dde3ec;
+      --text-main: #111827;
+      --text-muted: #5b6577;
+      --accent: #f97316;
+      --radius-md: 14px;
+      --radius-sm: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background: var(--bg-page);
+      line-height: 1.55;
+    }
+    h1, h2, .brand-name { font-family: "Plus Jakarta Sans", "Inter", sans-serif; }
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-name { text-decoration: none; font-weight: 800; color: var(--text-main); }
+    .nav-btn {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+    }
+    .container { max-width: 960px; margin: 28px auto 72px; padding: 0 20px; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+    select, textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.94rem;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    textarea { min-height: 130px; line-height: 1.6; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 16px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .out {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="nav-btn">← Hub</a>
+    <a href="/" class="brand-name">Ismatullayev Firdavs</a>
+    <a href="/articles" class="nav-btn">Articles</a>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h1 style="margin:0 0 6px; font-size:1.35rem;">Dissection Workspace</h1>
+      <div style="font-size:0.86rem; color:var(--text-muted);">ismatullayevfirdavs · Select a preset or paste your own text</div>
+
+      <label style="display:block; margin-top:14px; font-size:0.85rem; font-weight:600;">
+        Preset Sample
+        <select id="preset-select"></select>
+      </label>
+
+      <label style="display:block; margin-top:12px; font-size:0.85rem; font-weight:600;">
+        Mode
+        <select id="mode-select" style="max-width:200px;">
+          <option value="Reading">Reading</option>
+          <option value="Speaking">Speaking</option>
+          <option value="Writing">Writing</option>
+        </select>
+      </label>
+
+      <textarea id="dissect-text" placeholder="Enter or select text to dissect..."></textarea>
+
+      <div class="row">
+        <button type="button" class="btn-primary" id="dissect-btn">Dissect</button>
+        <button type="button" class="btn-secondary" id="speak-btn">Pronounce</button>
+        <span id="status-msg" style="font-size:0.85rem; color:var(--text-muted);"></span>
+      </div>
+
+      <div class="out hidden" id="output-box"></div>
+    </section>
+  </main>
+
+  <script src="/data.js"></script>
+  <script>
+    const items = window.DISSECTION_ITEMS || [];
+    const presetSelect = document.getElementById('preset-select');
+    const modeSelect = document.getElementById('mode-select');
+    const dissectText = document.getElementById('dissect-text');
+    const statusMsg = document.getElementById('status-msg');
+    const outputBox = document.getElementById('output-box');
+
+    items.forEach((item) => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = `[${item.type}] ${item.title}`;
+      presetSelect.appendChild(opt);
+    });
+
+    function loadPreset(id) {
+      const found = items.find((x) => x.id === id) || items[0];
+      if (!found) return;
+      presetSelect.value = found.id;
+      modeSelect.value = found.type;
+      dissectText.value = found.text;
+    }
+
+    presetSelect.addEventListener('change', () => loadPreset(presetSelect.value));
+
+    const params = new URLSearchParams(window.location.search);
+    loadPreset(params.get('id') || (items[0] && items[0].id));
+
+    document.getElementById('dissect-btn').addEventListener('click', async () => {
+      const text = dissectText.value.trim();
+      if (!text) {
+        statusMsg.textContent = 'Enter text first.';
+        return;
+      }
+      statusMsg.textContent = 'Analyzing...';
+      try {
+        const res = await fetch('/api/dissect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, mode: modeSelect.value, language: 'en-US' }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed');
+        const a = data.analysis || {};
+        outputBox.textContent = [
+          a.headlineVerdict ? `Verdict: ${a.headlineVerdict}` : '',
+          a.primaryBreakdown ? `Breakdown: ${a.primaryBreakdown}` : '',
+          a.secondaryBreakdown ? `Structure & Cadence: ${a.secondaryBreakdown}` : '',
+          a.refinedVersion ? `Refined: ${a.refinedVersion}` : '',
+          a.takeaway ? `Takeaway: ${a.takeaway}` : ''
+        ].filter(Boolean).join('\n\n') || JSON.stringify(data, null, 2);
+        outputBox.classList.remove('hidden');
+        statusMsg.textContent = 'Ready.';
+      } catch (err) {
+        statusMsg.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('speak-btn').addEventListener('click', async () => {
+      const text = dissectText.value.trim();
+      if (!text) return;
+      statusMsg.textContent = 'Pronouncing...';
+      try {
+        const res = await fetch('/api/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        await new Audio(URL.createObjectURL(blob)).play();
+        statusMsg.textContent = 'Playing audio.';
+      } catch {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+          statusMsg.textContent = 'Playing via browser voice.';
+        } else {
+          statusMsg.textContent = 'Audio unavailable.';
+        }
+      }
+    });
+  </script>
+</body>
 </html>
