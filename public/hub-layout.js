@@ -1,653 +1,719 @@
 (function () {
-  const TRACKS = [
-    { id: "articles", label: "Articles", sub: "Long-form essays & deep-dive written pieces", href: "/article-lessons", color: "#d97706", bg: "#fffbeb", border: "#fcd34d" },
-    { id: "reading", label: "Reading", sub: "Comprehension passages, clauses & inference", href: "/reading-lessons", color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe" },
-    { id: "writing", label: "Writing", sub: "Prompts, argument structure & sharp revisions", href: "/writing-lessons", color: "#059669", bg: "#ecfdf5", border: "#a7f3d0" },
-    { id: "speaking", label: "Speaking / Spoken", sub: "Conversational cadence, idioms & audio drills", href: "/speaking-lessons", color: "#7c3aed", bg: "#f5f3ff", border: "#ddd6fe" },
-    { id: "mentor", label: "Mentor", sub: "1-on-1 style coaching, feedback & study strategy", href: "/mentor-lessons", color: "#0d9488", bg: "#f0fdfa", border: "#99f6e4" }
+  const NAV_ITEMS = [
+    { label: "Home", href: "/" },
+    { label: "Articles", href: "/article-lessons", badge: "NEW" },
+    { label: "Reading", href: "/reading-lessons" },
+    { label: "Writing", href: "/writing-lessons", badge: "LIVE" },
+    { label: "Speaking Practice", href: "/speaking-practice", badge: "LIVE" },
+    { label: "Mentor", href: "/mentor-lessons", badge: "GUIDE" }
   ];
 
-  const WHATS_NEW = [
-    { badge: "NEW", badgeBg: "#fef3c7", badgeColor: "#b45309", title: "Interactive Article & Text Dissection", desc: "Click vocabulary terms for definitions, Cambridge & YouGlish pronunciation, and voice playback.", cta: "Explore Articles →", href: "/article-lessons" },
-    { badge: "LIVE", badgeBg: "#dbeafe", badgeColor: "#1d4ed8", title: "Reading, Writing & Speaking Tracks", desc: "Filter lessons by topic, band level, and sort order across every study track.", cta: "Start Practice →", href: "/writing-lessons" },
-    { badge: "GUIDE", badgeBg: "#d1fae5", badgeColor: "#047857", title: "Mentor Notes & Feedback Replies", desc: "Leave questions or feedback on lessons and view mentor replies in one thread.", cta: "Open Mentor →", href: "/mentor-lessons" }
+  const CENTER_LINKS = [
+    { label: "Articles", href: "/article-lessons" },
+    { label: "Reading", href: "/reading-lessons" },
+    { label: "Writing", href: "/writing-lessons" }
   ];
 
-  const DEFAULT_LESSONS = [
+  const FEATURE_CARDS = [
     {
-      id: "history-of-chocolate",
-      track: "articles",
-      category: "History",
-      level: "Bands 6.5–7.5",
-      title: "History of Chocolate",
-      summary: "Trace cacao's cultural shift from ceremonial beverage to global commodity with guided vocabulary notes.",
-      cta: "Start Reading →",
-      image: "https://images.unsplash.com/photo-1511381939415-e44015466834?auto=format&fit=crop&w=900&q=80",
-      href: "/article-lessons?lesson=history-of-chocolate"
+      badge: "FREE",
+      title: "Article Lessons",
+      desc: "Dissect essays, vocabulary in context, and clear arguments.",
+      cta: "Explore →",
+      href: "/article-lessons"
     },
     {
-      id: "two-sets-of-dna",
-      track: "articles",
-      category: "Science",
-      level: "Bands 5–6",
-      title: "Murder victim had two sets of DNA",
-      summary: "Examine genetics terminology, passive reporting clauses, and precision argument verbs.",
-      cta: "Start Reading →",
-      image: "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=900&q=80",
-      href: "/article-lessons?lesson=two-sets-of-dna"
-    },
-    {
-      id: "good-heavens-views",
-      track: "articles",
-      category: "Environment",
-      level: "Bands 6–7",
-      title: "Good heavens! Views",
-      summary: "Analyze descriptive imagery, stance markers, and environmental discourse.",
-      cta: "Start Reading →",
-      image: "https://images.unsplash.com/photo-1517783999520-f068d7431a60?auto=format&fit=crop&w=900&q=80",
-      href: "/article-lessons?lesson=good-heavens-views"
-    },
-    {
-      id: "argument-precision-lab",
-      track: "writing",
-      category: "Writing",
-      level: "Bands 7–8",
-      title: "Precision Verbs, Hedging & Paragraph Unity",
-      summary: "Sharpen claim-support-concession structure and revise stiff phrasing into natural academic prose.",
-      cta: "Start Writing →",
-      image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80",
-      href: "/writing-lessons"
-    },
-    {
-      id: "inference-and-clauses",
-      track: "reading",
-      category: "Reading",
-      level: "Bands 6–7.5",
-      title: "Complex Clauses & True/False/Not Given Logic",
-      summary: "Spot qualifying modifiers, contrast shifts, and exact textual evidence under time pressure.",
-      cta: "Start Reading →",
-      image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80",
+      badge: "FREE",
+      title: "Reading Practice",
+      desc: "Split-pane passages, evidence mapping, and inference drills.",
+      cta: "Start Practice →",
       href: "/reading-lessons"
     },
     {
-      id: "spoken-cadence-idioms",
-      track: "speaking",
-      category: "Speaking",
-      level: "Bands 6.5–8",
-      title: "Natural Stress, Connected Speech & Idiomatic Framing",
-      summary: "Practice fluent Part 1–3 responses, self-correction, and real-speaker pronunciation checks.",
+      badge: "LIVE",
+      title: "Speaking & Writing",
+      desc: "Task prompts, part drills, and Mentor coaching feedback.",
       cta: "Start Learning →",
-      image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80",
-      href: "/speaking-lessons"
+      href: "/speaking-practice"
     }
   ];
 
-  function injectStyles() {
-    if (document.getElementById("isf-complete-site-css")) return;
+  const WHATS_NEW = [
+    {
+      badge: "NEW",
+      title: "Article Lessons Explorer",
+      desc: "Browse, read, and dissect study articles with instant Mentor breakdown.",
+      cta: "Open Articles →",
+      href: "/article-lessons"
+    },
+    {
+      badge: "LIVE",
+      title: "Speaking Practice & Zoom-Style Live Transcript",
+      desc: "Continuous live speech-to-text, Part 1–3 topic drills, and Speaking Mentor coaching.",
+      cta: "Open Speaking Practice →",
+      href: "/speaking-practice"
+    },
+    {
+      badge: "GUIDE",
+      title: "Reading & Writing Desks",
+      desc: "Work through passages and prompts with dedicated Reading Mentor and Writing Mentor support.",
+      cta: "Open Writing →",
+      href: "/writing-lessons"
+    }
+  ];
+
+  function ensureStyles() {
+    if (document.getElementById("isf-ref-theme-css")) return;
     const style = document.createElement("style");
-    style.id = "isf-complete-site-css";
+    style.id = "isf-ref-theme-css";
     style.textContent = `
-      * { box-sizing: border-box; }
-      body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; }
-      .isf-app { min-height: 100vh; display: flex; flex-direction: column; background: #f8fafc; }
-      .isf-topbar { position: sticky; top: 0; z-index: 60; background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-      .isf-topbar-side { display: flex; align-items: center; gap: 10px; }
-      .isf-topbar-brand { font-size: 1.05rem; font-weight: 700; color: #0f172a; text-decoration: none; letter-spacing: -0.01em; }
-      .isf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 0.86rem; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-      .isf-btn:hover { background: #f1f5f9; }
-      .isf-btn-accent { background: #ea580c; border-color: #ea580c; color: #ffffff; }
-      .isf-btn-accent:hover { background: #c2410c; }
-      .isf-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 80; }
-      .isf-backdrop.open { display: block; }
-      .isf-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 290px; background: #ffffff; border-right: 1px solid #e2e8f0; z-index: 90; padding: 20px; transform: translateX(-100%); transition: transform 0.2s ease; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-      .isf-drawer.open { transform: translateX(0); }
-      .isf-drawer-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin: 12px 0 4px 10px; }
-      .isf-drawer a { padding: 10px 12px; border-radius: 8px; color: #0f172a; text-decoration: none; font-weight: 600; font-size: 0.92rem; }
-      .isf-drawer a:hover, .isf-drawer a.active { background: #eff6ff; color: #1d4ed8; }
-      .isf-main { flex: 1; max-width: 1140px; width: 100%; margin: 0 auto; padding: 20px 20px 56px; }
-      .isf-editor-strip { display: flex; justify-content: flex-end; margin-bottom: 10px; }
-      .isf-hero { display: grid; grid-template-columns: 1.42fr 0.78fr; gap: 24px; align-items: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; margin-bottom: 18px; overflow: hidden; }
-      .isf-cred-pill { display: inline-flex; align-items: center; gap: 6px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; margin-bottom: 10px; }
-      .isf-hero-h1 { margin: 0 0 8px; font-size: 1.55rem; font-weight: 800; color: #0f172a; line-height: 1.25; }
-      .isf-hero-p { margin: 0 0 18px; color: #475569; font-size: 0.94rem; line-height: 1.5; }
-      .isf-quick-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
-      .isf-quick-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #ffffff; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-      .isf-quick-card h3 { margin: 0 0 4px; font-size: 0.94rem; font-weight: 700; }
-      .isf-quick-card p { margin: 0; font-size: 0.8rem; color: #64748b; line-height: 1.4; }
-      .isf-quick-card a { color: #0284c7; font-size: 0.85rem; font-weight: 700; text-decoration: none; }
-      .isf-quick-card a:hover { text-decoration: underline; }
-      .isf-news { border-top: 1px solid #e2e8f0; padding-top: 14px; }
-      .isf-news-head { font-size: 0.9rem; font-weight: 700; margin-bottom: 8px; color: #0f172a; }
-      .isf-news-item { padding: 9px 0; border-bottom: 1px solid #f1f5f9; }
-      .isf-news-item:last-child { border-bottom: none; }
-      .isf-news-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.88rem; }
-      .isf-news-badge { font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
-      .isf-news-desc { font-size: 0.82rem; color: #475569; margin-top: 3px; }
-      .isf-news-desc a { color: #0284c7; font-weight: 600; text-decoration: none; margin-left: 4px; }
-      .isf-portrait-col { display: flex; justify-content: center; align-items: flex-end; }
-      .isf-portrait-img { width: 100%; max-width: 310px; height: 275px; object-fit: cover; object-position: top center; border-radius: 14px; mask-image: linear-gradient(to left, #000 70%, transparent 100%); -webkit-mask-image: linear-gradient(to left, #000 70%, transparent 100%); }
-      .isf-tracks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
-      .isf-track { text-align: left; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; cursor: pointer; transition: transform 0.12s ease; }
-      .isf-track:hover { transform: translateY(-1px); }
-      .isf-track-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
-      .isf-track-sub { font-size: 0.75rem; color: #64748b; line-height: 1.35; }
-      .isf-filters { display: flex; flex-wrap: wrap; gap: 10px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
-      .isf-select { padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 0.88rem; cursor: pointer; }
-      .isf-count { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 18px; }
-      .isf-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-      .isf-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
-      .isf-card-img-wrap { position: relative; height: 220px; background: #e2e8f0; }
-      .isf-card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      .isf-card-cat { position: absolute; top: 12px; left: 12px; background: rgba(15, 23, 42, 0.8); color: #ffffff; font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
-      .isf-card-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-      .isf-card-title { margin: 0; font-size: 1.12rem; font-weight: 700; color: #0f172a; }
-      .isf-card-summary { margin: 0; font-size: 0.85rem; color: #475569; line-height: 1.45; }
-      .isf-card-level { display: inline-block; width: fit-content; background: #1e293b; color: #ffffff; font-size: 0.74rem; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
-      .isf-card-btn { margin-top: auto; width: 100%; text-align: center; padding: 10px 14px; border-radius: 8px; background: #0284c7; color: #ffffff; font-weight: 600; font-size: 0.9rem; text-decoration: none; border: none; cursor: pointer; }
-      .isf-card-btn:hover { background: #0369a1; }
-      .isf-footer { background: #eef2f6; border-top: 1px solid #cbd5e1; padding: 36px 24px 20px; margin-top: auto; }
-      .isf-footer-grid { max-width: 1140px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-      .isf-footer h4 { margin: 0 0 10px; font-size: 0.9rem; color: #0f172a; }
-      .isf-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; font-size: 0.85rem; }
-      .isf-footer a { color: #334155; text-decoration: none; }
-      .isf-footer a:hover { text-decoration: underline; }
-      .isf-footer-bottom { max-width: 1140px; margin: 24px auto 0; padding-top: 14px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: #64748b; }
-      @media (max-width: 900px) {
-        .isf-hero, .isf-cards, .isf-footer-grid { grid-template-columns: 1fr; }
-        .isf-tracks, .isf-quick-cards { grid-template-columns: 1fr 1fr; }
+      :root {
+        --isf-bg: #f4f6fa;
+        --isf-surface: #ffffff;
+        --isf-surface-2: #f8fafc;
+        --isf-ink: #0f172a;
+        --isf-muted: #475569;
+        --isf-line: #e2e8f0;
+        --isf-line-strong: #cbd5e1;
+        --isf-blue: #2563eb;
+        --isf-blue-soft: #eff6ff;
+        --isf-orange: #f97316;
+        --isf-orange-hover: #ea580c;
+        --isf-emerald-soft: #dcfce7;
+        --isf-emerald-ink: #166534;
+        --isf-amber-soft: #fef3c7;
+        --isf-amber-ink: #b45309;
       }
-      @media (max-width: 560px) {
-        .isf-tracks, .isf-quick-cards { grid-template-columns: 1fr; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--isf-bg);
+        color: var(--isf-ink);
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      .isf-ref-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1200;
+        min-height: 60px;
+        background: rgba(255, 255, 255, 0.84);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border-bottom: 1px solid rgba(203, 213, 225, 0.75);
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        padding: 8px 16px;
+        gap: 12px;
+      }
+      .isf-ref-nav-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .isf-glass-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.78);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(241, 245, 249, 0.65) 100%);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        color: var(--isf-ink);
+        font-weight: 700;
+        font-size: 0.84rem;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+        white-space: nowrap;
+      }
+      .isf-glass-btn:hover {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 232, 240, 0.78) 100%);
+        border-color: rgba(148, 163, 184, 0.65);
+      }
+      .isf-glass-btn:active { transform: scale(0.96); }
+      .isf-ref-center-nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      .isf-ref-center-pill {
+        padding: 6px 13px;
+        border-radius: 999px;
+        color: var(--isf-muted);
+        text-decoration: none;
+        font-size: 0.84rem;
+        font-weight: 700;
+        border: 1px solid transparent;
+        transition: all 0.14s ease;
+        white-space: nowrap;
+      }
+      .isf-ref-center-pill:hover {
+        background: rgba(255, 255, 255, 0.75);
+        color: var(--isf-ink);
+        border-color: var(--isf-line);
+      }
+      .isf-ref-center-pill.active {
+        background: var(--isf-blue-soft);
+        color: var(--isf-blue);
+        border-color: #bfdbfe;
+      }
+      .isf-ref-nav-right {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .isf-ref-cta-orange {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #fb923c 0%, var(--isf-orange) 100%);
+        box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        color: #ffffff;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.83rem;
+        border: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .isf-ref-cta-orange:hover { background: var(--isf-orange-hover); }
+      .isf-ref-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.35);
+        z-index: 1500;
+        display: none;
+      }
+      .isf-ref-drawer-backdrop.open { display: block; }
+      .isf-ref-drawer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: min(290px, 86vw);
+        height: 100dvh;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-right: 1px solid var(--isf-line);
+        z-index: 1600;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        gap: 8px;
+      }
+      .isf-ref-drawer.open { transform: translateX(0); }
+      .isf-ref-drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--isf-line);
+        margin-bottom: 6px;
+      }
+      .isf-ref-drawer-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: 10px;
+        color: var(--isf-ink);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+      .isf-ref-drawer-link:hover, .isf-ref-drawer-link.active {
+        background: var(--isf-blue-soft);
+        color: var(--isf-blue);
+      }
+      .isf-ref-pill {
+        font-size: 0.68rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--isf-emerald-soft);
+        color: var(--isf-emerald-ink);
+      }
+      .isf-ref-pill.amber {
+        background: var(--isf-amber-soft);
+        color: var(--isf-amber-ink);
+      }
+      .isf-ref-hero {
+        position: relative;
+        overflow: hidden;
+        background:
+          linear-gradient(90deg, #f4f6fa 0%, #f4f6fa 46%, rgba(244, 246, 250, 0.78) 68%, rgba(244, 246, 250, 0.25) 100%),
+          linear-gradient(180deg, rgba(244, 246, 250, 0.25) 0%, rgba(244, 246, 250, 0.05) 55%, rgba(244, 246, 250, 0.92) 100%),
+          url("/images/mentor-bg.jpg") right 18% / 52% auto no-repeat;
+        border-bottom: 1px solid var(--isf-line);
+      }
+      .isf-ref-hero-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 36px 20px 32px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+        gap: 24px;
+        align-items: center;
+      }
+      .isf-ref-kicker {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--isf-blue);
+        margin-bottom: 8px;
+      }
+      .isf-ref-title {
+        margin: 0 0 10px;
+        font-size: clamp(1.7rem, 3vw, 2.35rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--isf-ink);
+      }
+      .isf-ref-sub {
+        margin: 0 0 20px;
+        color: var(--isf-muted);
+        font-size: 0.98rem;
+        line-height: 1.55;
+        max-width: 56ch;
+      }
+      .isf-ref-cards-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      .isf-ref-card {
+        background: var(--isf-surface);
+        border: 1px solid var(--isf-line);
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      }
+      .isf-ref-card-title { margin: 8px 0 4px; font-size: 0.96rem; font-weight: 700; }
+      .isf-ref-card-desc { margin: 0 0 10px; font-size: 0.82rem; color: var(--isf-muted); line-height: 1.45; }
+      .isf-ref-card-cta {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1px solid var(--isf-line-strong);
+        background: var(--isf-surface-2);
+        color: var(--isf-ink);
+        text-decoration: none;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .isf-ref-card-cta:hover { border-color: var(--isf-blue); color: var(--isf-blue); background: var(--isf-blue-soft); }
+      .isf-ref-news-box {
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid var(--isf-line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        max-width: 720px;
+      }
+      .isf-ref-news-heading { font-size: 0.86rem; font-weight: 800; margin: 0 0 10px; color: var(--isf-ink); }
+      .isf-ref-news-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--isf-line);
+        font-size: 0.84rem;
+      }
+      .isf-ref-news-item:first-of-type { border-top: none; padding-top: 0; }
+      .isf-ref-news-item a { color: var(--isf-blue); font-weight: 700; text-decoration: none; white-space: nowrap; }
+      .isf-ref-photo-frame {
+        justify-self: end;
+        width: 100%;
+        max-width: 340px;
+        aspect-ratio: 4 / 5;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid var(--isf-line);
+        background: linear-gradient(145deg, #e2e8f0, #f8fafc);
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
+        position: relative;
+      }
+      .isf-ref-photo-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .isf-zoom-live-box {
+        background: var(--isf-surface);
+        border: 1px solid var(--isf-line);
+        border-radius: 14px;
+        padding: 14px;
+        margin-top: 12px;
+      }
+      .isf-zoom-live-feed {
+        max-height: 180px;
+        overflow-y: auto;
+        background: var(--isf-surface-2);
+        border: 1px solid var(--isf-line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+      .isf-zoom-interim {
+        color: var(--isf-blue);
+        font-style: italic;
+        margin-top: 6px;
+        min-height: 1.2em;
+      }
+      .isf-ref-footer {
+        margin-top: 48px;
+        background: #e9eef5;
+        border-top: 1px solid var(--isf-line);
+        padding: 28px 20px;
+        color: var(--isf-muted);
+        font-size: 0.85rem;
+      }
+      .isf-ref-footer-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+      }
+      .isf-ref-footer h4 { margin: 0 0 10px; color: var(--isf-ink); font-size: 0.88rem; }
+      .isf-ref-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .isf-ref-footer a { color: var(--isf-muted); text-decoration: none; }
+      .isf-ref-footer a:hover { color: var(--isf-blue); }
+      @media (max-width: 860px) {
+        .isf-ref-topbar { grid-template-columns: auto auto; padding: 8px 12px; }
+        .isf-ref-center-nav {
+          grid-column: 1 / -1;
+          order: 3;
+          justify-content: center;
+          padding-top: 6px;
+          border-top: 1px solid rgba(203, 213, 225, 0.5);
+        }
+        .isf-ref-hero-inner { grid-template-columns: 1fr; }
+        .isf-ref-photo-frame { max-width: 240px; justify-self: start; aspect-ratio: 16 / 10; }
+        .isf-ref-cards-row { grid-template-columns: 1fr; }
+        .isf-ref-footer-inner { grid-template-columns: 1fr; }
       }
     `;
     document.head.appendChild(style);
   }
 
-  function renderHeaderAndDrawer() {
-    const currentPath = window.location.pathname || "/";
-    const links = [
-      { label: "Menu / Main Hub", href: "/" },
-      { label: "Articles", href: "/article-lessons" },
-      { label: "Reading", href: "/reading-lessons" },
-      { label: "Writing", href: "/writing-lessons" },
-      { label: "Speaking / Spoken", href: "/speaking-lessons" },
-      { label: "Mentor", href: "/mentor-lessons" },
-      { label: "Words", href: "/words" },
-      { label: "Editor", href: "/editor" }
-    ];
-    return `
-      <div class="isf-backdrop" id="isf-backdrop"></div>
-      <aside class="isf-drawer" id="isf-drawer" aria-label="Site Menu">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong>Menu</strong>
-          <button type="button" class="isf-btn" id="isf-drawer-close">✕</button>
+  function createZoomTranscriber(options = {}) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    let listening = false;
+    let autoScroll = true;
+    const lines = [];
+
+    const container = document.createElement("div");
+    container.className = "isf-zoom-live-box";
+    container.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="isf-ref-pill" id="zoom-live-badge" style="background:#e2e8f0;color:#334155;">LIVE TRANSCRIPT</span>
+          <strong style="font-size:0.9rem;">Zoom-Style Live Captions</strong>
         </div>
-        <div class="isf-drawer-title">Main &amp; Tracks</div>
-        ${links.slice(0, 6).map((l) => `<a href="${l.href}" class="${currentPath === l.href ? "active" : ""}">${l.label}</a>`).join("")}
-        <div class="isf-drawer-title">Tools &amp; Studio</div>
-        ${links.slice(6).map((l) => `<a href="${l.href}" class="${currentPath === l.href ? "active" : ""}">${l.label}</a>`).join("")}
-      </aside>
-      <header class="isf-topbar">
-        <div class="isf-topbar-side">
-          <button type="button" class="isf-btn" id="isf-menu-toggle">☰ Menu</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="isf-glass-btn" id="zoom-start-btn" style="height:30px;padding:0 11px;font-size:0.78rem;">● Start Live</button>
+          <button type="button" class="isf-glass-btn" id="zoom-stop-btn" style="height:30px;padding:0 11px;font-size:0.78rem;" disabled>■ Stop</button>
+          <button type="button" class="isf-glass-btn" id="zoom-clear-btn" style="height:30px;padding:0 11px;font-size:0.78rem;">Clear</button>
         </div>
-        <a href="/" class="isf-topbar-brand">Ismatullayev Firdavs</a>
-        <div class="isf-topbar-side">
-          <a href="/words" class="isf-btn">Words</a>
-          <a href="/mentor-lessons" class="isf-btn isf-btn-accent">Mentor</a>
-        </div>
-      </header>
+      </div>
+      <div class="isf-zoom-live-feed" id="zoom-live-feed">
+        <div style="color:var(--isf-muted);">Press <strong>Start Live</strong> and speak—lines appear live with timestamps just like a meeting caption stream.</div>
+      </div>
+      <div class="isf-zoom-interim" id="zoom-live-interim"></div>
+      <div id="zoom-live-status" style="margin-top:6px;font-size:0.78rem;color:var(--isf-muted);"></div>
     `;
+
+    const feedEl = container.querySelector("#zoom-live-feed");
+    const interimEl = container.querySelector("#zoom-live-interim");
+    const statusEl = container.querySelector("#zoom-live-status");
+    const badgeEl = container.querySelector("#zoom-live-badge");
+    const startBtn = container.querySelector("#zoom-start-btn");
+    const stopBtn = container.querySelector("#zoom-stop-btn");
+    const clearBtn = container.querySelector("#zoom-clear-btn");
+
+    feedEl.addEventListener("scroll", () => {
+      const nearBottom = feedEl.scrollHeight - feedEl.scrollTop - feedEl.clientHeight < 28;
+      autoScroll = nearBottom;
+    });
+
+    function renderLines() {
+      if (!lines.length) {
+        feedEl.innerHTML = `<div style="color:var(--isf-muted);">No finalized lines yet.</div>`;
+        return;
+      }
+      feedEl.innerHTML = lines
+        .map((item) => `<div style="margin-bottom:6px;"><span style="color:#64748b;font-size:0.76rem;font-weight:700;margin-right:6px;">[${item.time}]</span><span>${escapeHtml(item.text)}</span></div>`)
+        .join("");
+      if (autoScroll) {
+        feedEl.scrollTop = feedEl.scrollHeight;
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function syncTargetText() {
+      const combined = lines.map((l) => l.text).join(" ").trim();
+      if (typeof options.onTranscriptChange === "function") {
+        options.onTranscriptChange(combined, lines);
+      }
+    }
+
+    function start() {
+      if (!SpeechRec) {
+        statusEl.textContent = "Live SpeechRecognition is not supported in this browser; you can still type or paste text directly.";
+        return;
+      }
+      if (listening) return;
+      rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = options.lang || "en-US";
+
+      rec.onstart = () => {
+        listening = true;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        badgeEl.textContent = "LIVE • LISTENING";
+        badgeEl.style.background = "#dcfce7";
+        badgeEl.style.color = "#166534";
+        statusEl.textContent = "Listening continuously...";
+      };
+
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const txt = (res[0] && res[0].transcript || "").trim();
+          if (!txt) continue;
+          if (res.isFinal) {
+            const now = new Date();
+            const stamp = now.toTimeString().slice(0, 8);
+            lines.push({ time: stamp, text: txt });
+            renderLines();
+            syncTargetText();
+          } else {
+            interim += (interim ? " " : "") + txt;
+          }
+        }
+        interimEl.textContent = interim ? `Speaking: ${interim}` : "";
+      };
+
+      rec.onerror = (e) => {
+        statusEl.textContent = `Transcription notice: ${e.error || "speech error"}`;
+      };
+
+      rec.onend = () => {
+        interimEl.textContent = "";
+        if (listening) {
+          try { rec.start(); } catch { listening = false; }
+        } else {
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+          badgeEl.textContent = "LIVE TRANSCRIPT";
+          badgeEl.style.background = "#e2e8f0";
+          badgeEl.style.color = "#334155";
+          statusEl.textContent = "Stopped.";
+        }
+      };
+
+      try { rec.start(); } catch (err) {
+        statusEl.textContent = `Could not start microphone: ${err.message || err}`;
+      }
+    }
+
+    function stop() {
+      listening = false;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      interimEl.textContent = "";
+      badgeEl.textContent = "LIVE TRANSCRIPT";
+      badgeEl.style.background = "#e2e8f0";
+      badgeEl.style.color = "#334155";
+      if (rec) {
+        try { rec.stop(); } catch {}
+      }
+    }
+
+    startBtn.addEventListener("click", start);
+    stopBtn.addEventListener("click", stop);
+    clearBtn.addEventListener("click", () => {
+      lines.length = 0;
+      interimEl.textContent = "";
+      renderLines();
+      syncTargetText();
+    });
+
+    return { element: container, start, stop };
   }
 
-  function renderFooter() {
-    return `
-      <footer class="isf-footer">
-        <div class="isf-footer-grid">
+  function mountReferenceChrome(options = {}) {
+    ensureStyles();
+    if (document.getElementById("isf-ref-topbar")) return;
+
+    const currentPath = window.location.pathname || "/";
+    const topbar = document.createElement("header");
+    topbar.id = "isf-ref-topbar";
+    topbar.className = "isf-ref-topbar";
+    topbar.innerHTML = `
+      <div class="isf-ref-nav-left">
+        <button type="button" class="isf-glass-btn" id="isf-ref-back-btn" aria-label="Go Back">← Back</button>
+        <button type="button" class="isf-glass-btn" id="isf-ref-menu-btn" aria-label="Open Menu">☰ Menu</button>
+      </div>
+      <nav class="isf-ref-center-nav" aria-label="Study Tracks">
+        ${CENTER_LINKS.map((n) => {
+          const active = currentPath === n.href ? "active" : "";
+          return `<a href="${n.href}" class="isf-ref-center-pill ${active}">${n.label}</a>`;
+        }).join("")}
+      </nav>
+      <div class="isf-ref-nav-right">
+        <a href="/speaking-practice" class="isf-ref-cta-orange">Speaking Practice</a>
+      </div>
+    `;
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "isf-ref-drawer-backdrop";
+    backdrop.className = "isf-ref-drawer-backdrop";
+
+    const drawer = document.createElement("aside");
+    drawer.id = "isf-ref-drawer";
+    drawer.className = "isf-ref-drawer";
+    drawer.setAttribute("aria-label", "Navigation Menu");
+    drawer.innerHTML = `
+      <div class="isf-ref-drawer-head">
+        <div>
+          <div style="font-weight:800;font-size:0.98rem;">Menu</div>
+          <div style="font-size:0.76rem;color:var(--isf-muted);">Study tracks &amp; Mentor</div>
+        </div>
+        <button type="button" class="isf-glass-btn" id="isf-ref-drawer-close" style="height:30px;padding:0 10px;">✕</button>
+      </div>
+      ${NAV_ITEMS.map((n) => {
+        const active = currentPath === n.href ? "active" : "";
+        const badgeHtml = n.badge
+          ? `<span class="isf-ref-pill ${n.badge === "NEW" ? "amber" : ""}">${n.badge}</span>`
+          : "";
+        return `<a href="${n.href}" class="isf-ref-drawer-link ${active}"><span>${n.label}</span>${badgeHtml}</a>`;
+      }).join("")}
+    `;
+
+    document.body.prepend(drawer);
+    document.body.prepend(backdrop);
+    document.body.prepend(topbar);
+
+    topbar.querySelector("#isf-ref-back-btn").addEventListener("click", () => {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = "/";
+      }
+    });
+
+    const setDrawer = (open) => {
+      drawer.classList.toggle("open", Boolean(open));
+      backdrop.classList.toggle("open", Boolean(open));
+    };
+    topbar.querySelector("#isf-ref-menu-btn").addEventListener("click", () => setDrawer(true));
+    drawer.querySelector("#isf-ref-drawer-close").addEventListener("click", () => setDrawer(false));
+    backdrop.addEventListener("click", () => setDrawer(false));
+
+    if (options.includeHero) {
+      const hero = document.createElement("section");
+      hero.className = "isf-ref-hero";
+      hero.innerHTML = `
+        <div class="isf-ref-hero-inner">
+          <div>
+            <div class="isf-ref-kicker">Expert-guided study tracks, lessons &amp; Mentor feedback</div>
+            <h1 class="isf-ref-title">Language Dissection Studio</h1>
+            <p class="isf-ref-sub">
+              Practice reading, writing, speaking, and article dissection in one clean workspace with dedicated Mentor guidance on every track.
+            </p>
+            <div class="isf-ref-cards-row">
+              ${FEATURE_CARDS.map((c) => `
+                <div class="isf-ref-card">
+                  <span class="isf-ref-pill ${c.badge === "FREE" ? "amber" : ""}">${c.badge}</span>
+                  <h2 class="isf-ref-card-title">${c.title}</h2>
+                  <p class="isf-ref-card-desc">${c.desc}</p>
+                  <a href="${c.href}" class="isf-ref-card-cta">${c.cta}</a>
+                </div>
+              `).join("")}
+            </div>
+            <div class="isf-ref-news-box">
+              <div class="isf-ref-news-heading">What's New</div>
+              ${WHATS_NEW.map((w) => `
+                <div class="isf-ref-news-item">
+                  <div>
+                    <span class="isf-ref-pill ${w.badge === "NEW" ? "amber" : ""}" style="margin-right:6px;">${w.badge}</span>
+                    <strong>${w.title}</strong> — <span style="color:var(--isf-muted);">${w.desc}</span>
+                  </div>
+                  <a href="${w.href}">${w.cta}</a>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div class="isf-ref-photo-frame">
+            <img src="/images/mentor-bg.jpg" alt="Study Mentor Background" onerror="this.style.display='none';" />
+          </div>
+        </div>
+      `;
+      topbar.insertAdjacentElement("afterend", hero);
+    }
+
+    if (options.includeFooter !== false) {
+      const footer = document.createElement("footer");
+      footer.className = "isf-ref-footer";
+      footer.innerHTML = `
+        <div class="isf-ref-footer-inner">
           <div>
             <h4>Navigation</h4>
             <ul>
-              <li><a href="/">Menu (Main Page)</a></li>
-              <li><a href="/article-lessons">Article Lessons</a></li>
-              <li><a href="/reading-lessons">Reading Lessons</a></li>
-              <li><a href="/writing-lessons">Writing Lessons</a></li>
-              <li><a href="/speaking-lessons">Speaking / Spoken</a></li>
+              <li><a href="/">Home</a></li>
+              <li><a href="/article-lessons">Articles</a></li>
+              <li><a href="/reading-lessons">Reading</a></li>
+              <li><a href="/writing-lessons">Writing</a></li>
+              <li><a href="/speaking-practice">Speaking Practice</a></li>
             </ul>
           </div>
           <div>
-            <h4>Study &amp; Dissection</h4>
+            <h4>Study &amp; Mentor</h4>
             <ul>
-              <li><a href="/words">Vocabulary &amp; Terms</a></li>
               <li><a href="/mentor-lessons">Mentor Coaching</a></li>
-              <li><a href="/editor">Editor Studio</a></li>
+              <li><a href="/article-lessons">Articles Explorer</a></li>
+              <li><a href="/reading-lessons">Reading Explorer</a></li>
+              <li><a href="/writing-lessons">Writing Desk</a></li>
             </ul>
           </div>
           <div>
-            <h4>Community &amp; Feedback</h4>
+            <h4>Workspace</h4>
             <ul>
-              <li><a href="/mentor-lessons#feedback">Send Feedback &amp; Questions</a></li>
-              <li><a href="/article-lessons">Browse All Essays</a></li>
+              <li><a href="/speaking-practice">Speaking Topics</a></li>
+              <li><a href="/mentor-lessons#feedback">Feedback &amp; Notes</a></li>
             </ul>
           </div>
         </div>
-        <div class="isf-footer-bottom">
-          <span>Ismatullayev Firdavs — isf-dissection.vercel.app</span>
-          <span>© 2026 All rights reserved</span>
-        </div>
-      </footer>
-    `;
-  }
-
-  function attachDrawerEvents() {
-    const drawer = document.getElementById("isf-drawer");
-    const backdrop = document.getElementById("isf-backdrop");
-    const open = () => {
-      if (drawer) drawer.classList.add("open");
-      if (backdrop) backdrop.classList.add("open");
-    };
-    const close = () => {
-      if (drawer) drawer.classList.remove("open");
-      if (backdrop) backdrop.classList.remove("open");
-    };
-    const toggleBtn = document.getElementById("isf-menu-toggle");
-    const closeBtn = document.getElementById("isf-drawer-close");
-    if (toggleBtn) toggleBtn.addEventListener("click", open);
-    if (closeBtn) closeBtn.addEventListener("click", close);
-    if (backdrop) backdrop.addEventListener("click", close);
-  }
-
-  async function loadLessons() {
-    try {
-      const res = await fetch("/api/lessons");
-      if (!res.ok) return null;
-      const data = await res.json();
-      const rawList = Array.isArray(data) ? data : (data.lessons || data.posts || []);
-      if (!Array.isArray(rawList) || !rawList.length) return null;
-      return rawList.map((item, idx) => ({
-        id: item.id || `lesson-${idx}`,
-        track: String(item.track || item.section || "articles").toLowerCase(),
-        category: item.category || item.topic || "General",
-        level: item.level || item.band || "Bands 6–7",
-        title: item.title || "Untitled Lesson",
-        summary: item.summary || item.excerpt || "Structured text dissection, vocabulary notes, and guided practice.",
-        cta: item.cta || "Start Reading →",
-        image: item.image || item.coverImage || "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80",
-        href: item.href || `/article-lessons?lesson=${encodeURIComponent(item.id || idx)}`
-      }));
-    } catch (_) {
-      return null;
+      `;
+      document.body.appendChild(footer);
     }
   }
 
-
-  const ADMIN_TOKEN_STORAGE_KEY = "isf_admin_token";
-
-  function getAdminToken() {
-    try {
-      return localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) || "";
-    } catch (_) {
-      return "";
-    }
-  }
-
-  function setAdminToken(tok) {
-    try {
-      if (tok) localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, tok.trim());
-      else localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
-    } catch (_) {}
-  }
-
-  async function fetchCmsBlocks(pageSlug = "home") {
-    try {
-      const res = await fetch("/api/cms/" + encodeURIComponent(pageSlug));
-      if (!res.ok) return {};
-      const data = await res.json();
-      const map = {};
-      for (const b of (data.blocks || [])) {
-        map[b.page_slug + ":" + b.section_key] = b;
-      }
-      return map;
-    } catch (_) {
-      return {};
-    }
-  }
-
-  async function saveCmsBlock(pageSlug, sectionKey, patch) {
-    const token = getAdminToken();
-    const res = await fetch("/api/cms/" + encodeURIComponent(pageSlug) + "/" + encodeURIComponent(sectionKey), {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-token": token
-      },
-      body: JSON.stringify(patch)
-    });
-    const out = await res.json();
-    if (!res.ok) throw new Error(out.error || "Failed to save CMS block");
-    return out.block;
-  }
-
-  function openCmsEditorModal(pageSlug, sectionKey, currentBlock, onSaved) {
-    const existing = document.getElementById("isf-cms-modal");
-    if (existing) existing.remove();
-
-    const modal = document.createElement("div");
-    modal.id = "isf-cms-modal";
-    modal.style.cssText = "position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;";
-    const payloadStr = JSON.stringify((currentBlock && currentBlock.payload_json) || {}, null, 2);
-    const safeTitle = String((currentBlock && currentBlock.title) || "").replace(/"/g, "&quot;");
-    const safeSub = String((currentBlock && currentBlock.subtitle) || "").replace(/"/g, "&quot;");
-
-    modal.innerHTML = `
-      <div style="background:#ffffff;color:#0f172a;border-radius:12px;max-width:640px;width:100%;padding:20px;box-shadow:0 20px 45px rgba(0,0,0,0.25);display:grid;gap:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong>Edit CMS Block — ${pageSlug} / ${sectionKey}</strong>
-          <button type="button" id="isf-cms-close" class="isf-btn">✕</button>
-        </div>
-        <label style="font-size:0.8rem;font-weight:600;">Admin Token
-          <input id="isf-cms-token" type="password" value="${getAdminToken()}" placeholder="Enter ADMIN_TOKEN" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
-        </label>
-        <label style="font-size:0.8rem;font-weight:600;">Title
-          <input id="isf-cms-title" type="text" value="${safeTitle}" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
-        </label>
-        <label style="font-size:0.8rem;font-weight:600;">Subtitle
-          <input id="isf-cms-subtitle" type="text" value="${safeSub}" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
-        </label>
-        <label style="font-size:0.8rem;font-weight:600;">Payload JSON
-          <textarea id="isf-cms-payload" rows="9" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;">${payloadStr}</textarea>
-        </label>
-        <div id="isf-cms-err" style="color:#dc2626;font-size:0.82rem;min-height:18px;"></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" id="isf-cms-cancel" class="isf-btn">Cancel</button>
-          <button type="button" id="isf-cms-save" class="isf-btn isf-btn-accent">Save to Postgres</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(modal);
-    const closeModal = () => modal.remove();
-    modal.querySelector("#isf-cms-close").addEventListener("click", closeModal);
-    modal.querySelector("#isf-cms-cancel").addEventListener("click", closeModal);
-    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
-
-    modal.querySelector("#isf-cms-save").addEventListener("click", async () => {
-      const errEl = modal.querySelector("#isf-cms-err");
-      errEl.textContent = "";
-      try {
-        const tok = modal.querySelector("#isf-cms-token").value.trim();
-        setAdminToken(tok);
-        const parsedPayload = JSON.parse(modal.querySelector("#isf-cms-payload").value || "{}");
-        const saved = await saveCmsBlock(pageSlug, sectionKey, {
-          title: modal.querySelector("#isf-cms-title").value,
-          subtitle: modal.querySelector("#isf-cms-subtitle").value,
-          payload_json: parsedPayload
-        });
-        closeModal();
-        if (typeof onSaved === "function") onSaved(saved);
-      } catch (err) {
-        errEl.textContent = err.message || "Save failed";
-      }
-    });
-  }
-
-  function renderHub(targetSelector = "#app", opts = {}) {
-    injectStyles();
-    const host = document.querySelector(targetSelector) || document.body;
-    const portraitUrl = opts.portraitUrl || "/images/firdavs-portrait.jpg";
-    const showHero = opts.showHero !== false;
-
-    let activeTrack = opts.defaultTrack || "articles";
-    let catFilter = "all";
-    let lvlFilter = "all";
-    let sortMode = "newest";
-    let items = [...DEFAULT_LESSONS];
-
-    host.innerHTML = `
-      <div class="isf-app">
-        ${renderHeaderAndDrawer()}
-        <main class="isf-main">
-          <div class="isf-editor-strip">
-            <a href="/editor" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;">Editor</a>
-            <button type="button" id="isf-cms-edit-home" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;margin-left:6px;">Edit Hero</button>
-            <button type="button" id="isf-cms-edit-news" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;margin-left:6px;">Edit What's New</button>
-            <button type="button" id="isf-cms-edit-header" class="isf-btn" style="padding:4px 10px;font-size:0.78rem;margin-left:6px;">Edit Header</button>
-          </div>
-
-          ${showHero ? `
-            <section class="isf-hero">
-              <div>
-                <span class="isf-cred-pill">Text Dissection &amp; Structured Study</span>
-                <h1 class="isf-hero-h1">Language Dissection, Lessons &amp; Coaching</h1>
-                <p class="isf-hero-p">Deep-dive articles, reading passages, writing breakdowns, spoken drills, and mentor feedback in one place.</p>
-
-                <div class="isf-quick-cards">
-                  <div class="isf-quick-card">
-                    <div>
-                      <h3>Article Lessons</h3>
-                      <p>Build vocabulary &amp; reading depth with interactive dissection.</p>
-                    </div>
-                    <a href="/article-lessons">Explore →</a>
-                  </div>
-                  <div class="isf-quick-card">
-                    <div>
-                      <h3>Reading &amp; Writing</h3>
-                      <p>Analyze arguments, clause logic, and revision techniques.</p>
-                    </div>
-                    <a href="/writing-lessons">Start Practice →</a>
-                  </div>
-                  <div class="isf-quick-card">
-                    <div>
-                      <h3>Speaking &amp; Mentor</h3>
-                      <p>Drill spoken cadence, real-speech pronunciation, and study plans.</p>
-                    </div>
-                    <a href="/speaking-lessons">Start Learning →</a>
-                  </div>
-                </div>
-
-                <div class="isf-news">
-                  <div class="isf-news-head">✦ What's New</div>
-                  ${WHATS_NEW.map((n) => `
-                    <div class="isf-news-item">
-                      <div class="isf-news-top">
-                        <span class="isf-news-badge" style="background:${n.badgeBg};color:${n.badgeColor};">${n.badge}</span>
-                        <strong>${n.title}</strong>
-                      </div>
-                      <div class="isf-news-desc">${n.desc}<a href="${n.href}">${n.cta}</a></div>
-                    </div>
-                  `).join("")}
-                </div>
-              </div>
-
-              <div class="isf-portrait-col">
-                <img src="${portraitUrl}" alt="Ismatullayev Firdavs" class="isf-portrait-img" onerror="this.style.display='none';" />
-              </div>
-            </section>
-          ` : ""}
-
-          <nav class="isf-tracks" id="isf-tracks" aria-label="Study Tracks"></nav>
-
-          <div class="isf-filters">
-            <select id="isf-cat" class="isf-select" aria-label="Category">
-              <option value="all">All Categories</option>
-              <option value="History">History</option>
-              <option value="Science">Science</option>
-              <option value="Environment">Environment</option>
-              <option value="Writing">Writing</option>
-              <option value="Reading">Reading</option>
-              <option value="Speaking">Speaking</option>
-            </select>
-            <select id="isf-lvl" class="isf-select" aria-label="Level">
-              <option value="all">All Levels</option>
-              <option value="Bands 5–6">Bands 5–6</option>
-              <option value="Bands 6–7">Bands 6–7</option>
-              <option value="Bands 6.5–7.5">Bands 6.5–7.5</option>
-              <option value="Bands 6.5–8">Bands 6.5–8</option>
-              <option value="Bands 7–8">Bands 7–8</option>
-            </select>
-            <select id="isf-sort" class="isf-select" aria-label="Sort">
-              <option value="newest">Newest...</option>
-              <option value="az">Title (A–Z)</option>
-            </select>
-          </div>
-
-          <div class="isf-count" id="isf-count">6 lessons found</div>
-          <section class="isf-cards" id="isf-cards"></section>
-        </main>
-        ${renderFooter()}
-      </div>
-    `;
-
-    attachDrawerEvents();
-
-    function paintTracks() {
-      const el = document.getElementById("isf-tracks");
-      el.innerHTML = TRACKS.map((t) => {
-        const active = t.id === activeTrack;
-        return `
-          <button type="button" class="isf-track" data-track="${t.id}" style="
-            background:${active ? t.bg : "#ffffff"};
-            border-color:${active ? t.border : "#e2e8f0"};
-          ">
-            <div class="isf-track-title" style="color:${t.color};">• ${t.label}</div>
-            <div class="isf-track-sub">${t.sub}</div>
-          </button>
-        `;
-      }).join("");
-
-      el.querySelectorAll(".isf-track").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeTrack = btn.dataset.track;
-          paintTracks();
-          paintCards();
-        });
-      });
-    }
-
-    function paintCards() {
-      const filtered = items.filter((entry) => {
-        const trackMatch = activeTrack === "articles" ? true : entry.track === activeTrack;
-        const catMatch = catFilter === "all" || entry.category.toLowerCase() === catFilter.toLowerCase();
-        const lvlMatch = lvlFilter === "all" || entry.level.toLowerCase() === lvlFilter.toLowerCase();
-        return trackMatch && catMatch && lvlMatch;
-      });
-
-      if (sortMode === "az") {
-        filtered.sort((a, b) => a.title.localeCompare(b.title));
-      }
-
-      const noun = activeTrack === "articles" ? "articles / lessons" : `${activeTrack} lessons`;
-      document.getElementById("isf-count").textContent = `${filtered.length} ${noun} found`;
-
-      const grid = document.getElementById("isf-cards");
-      if (!filtered.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;text-align:center;color:#64748b;">No lessons match your current filter selection.</div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map((entry) => `
-        <article class="isf-card">
-          <div class="isf-card-img-wrap">
-            <img src="${entry.image}" alt="${entry.title}" loading="lazy" />
-            <span class="isf-card-cat">${entry.category}</span>
-          </div>
-          <div class="isf-card-body">
-            <h3 class="isf-card-title">${entry.title}</h3>
-            <p class="isf-card-summary">${entry.summary}</p>
-            <span class="isf-card-level">${entry.level}</span>
-            <a href="${entry.href}" class="isf-card-btn">${entry.cta || "Start Reading →"}</a>
-          </div>
-        </article>
-      `).join("");
-    }
-
-    document.getElementById("isf-cat").addEventListener("change", (e) => {
-      catFilter = e.target.value;
-      paintCards();
-    });
-    document.getElementById("isf-lvl").addEventListener("change", (e) => {
-      lvlFilter = e.target.value;
-      paintCards();
-    });
-    document.getElementById("isf-sort").addEventListener("change", (e) => {
-      sortMode = e.target.value;
-      paintCards();
-    });
-
-    paintTracks();
-    paintCards();
-
-    fetchCmsBlocks("home").then((blocks) => {
-      const heroBlock = blocks["home:hero"];
-      if (heroBlock) {
-        const h1 = host.querySelector(".isf-hero-h1");
-        const hp = host.querySelector(".isf-hero-p");
-        const pill = host.querySelector(".isf-cred-pill");
-        if (heroBlock.title && h1) h1.textContent = heroBlock.title;
-        if (heroBlock.subtitle && hp) hp.textContent = heroBlock.subtitle;
-        if (heroBlock.payload_json && heroBlock.payload_json.pill && pill) pill.textContent = heroBlock.payload_json.pill;
-      }
-      const newsBlock = blocks["home:whats_new"];
-      if (newsBlock && Array.isArray(newsBlock.payload_json && newsBlock.payload_json.items)) {
-        const newsBox = host.querySelector(".isf-news");
-        if (newsBox) {
-          const headText = newsBlock.title || "✦ What's New";
-          newsBox.innerHTML = '<div class="isf-news-head">' + headText + '</div>' + newsBlock.payload_json.items.map((n) => (
-            '<div class="isf-news-item">' +
-              '<div class="isf-news-top">' +
-                '<span class="isf-news-badge" style="background:' + (n.badgeBg || "#fef3c7") + ';color:' + (n.badgeColor || "#b45309") + ';">' + (n.badge || "NEW") + '</span>' +
-                '<strong>' + (n.title || "") + '</strong>' +
-              '</div>' +
-              '<div class="isf-news-desc">' + (n.desc || "") + '<a href="' + (n.href || "/article-lessons") + '">' + (n.cta || "Explore →") + '</a></div>' +
-            '</div>'
-          )).join("");
-        }
-      }
-      const brandBlock = blocks["global:header"];
-      if (brandBlock && brandBlock.title) {
-        const brandEl = document.querySelector(".isf-topbar-brand");
-        if (brandEl) brandEl.textContent = brandBlock.title;
-      }
-
-      const editHeroBtn = document.getElementById("isf-cms-edit-home");
-      if (editHeroBtn) {
-        editHeroBtn.addEventListener("click", () => {
-          openCmsEditorModal("home", "hero", heroBlock || {
-            title: "Language Dissection, Lessons & Coaching",
-            subtitle: "Deep-dive articles, reading passages, writing breakdowns, spoken drills, and mentor feedback in one place.",
-            payload_json: { pill: "Text Dissection & Structured Study" }
-          }, () => renderHub(targetSelector, opts));
-        });
-      }
-      const editNewsBtn = document.getElementById("isf-cms-edit-news");
-      if (editNewsBtn) {
-        editNewsBtn.addEventListener("click", () => {
-          openCmsEditorModal("home", "whats_new", newsBlock || {
-            title: "✦ What's New",
-            subtitle: "",
-            payload_json: { items: WHATS_NEW }
-          }, () => renderHub(targetSelector, opts));
-        });
-      }
-      const editHeaderBtn = document.getElementById("isf-cms-edit-header");
-      if (editHeaderBtn) {
-        editHeaderBtn.addEventListener("click", () => {
-          openCmsEditorModal("global", "header", brandBlock || {
-            title: "Ismatullayev Firdavs",
-            subtitle: "",
-            payload_json: {}
-          }, () => renderHub(targetSelector, opts));
-        });
-      }
-    });
-  
-
-    loadLessons().then((apiItems) => {
-      if (apiItems && apiItems.length) {
-        items = apiItems;
-        paintCards();
-      }
-    });
-  }
-
-  window.ISFHubLayout = { renderHub, renderHeaderAndDrawer, renderFooter, attachDrawerEvents, injectStyles, fetchCmsBlocks, saveCmsBlock, openCmsEditorModal };
+  window.ISFRefTheme = { mountReferenceChrome, createZoomTranscriber };
 })();

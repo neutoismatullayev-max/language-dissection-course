@@ -23,10 +23,12 @@
   <div id="app-root"></div>
   <script src="/speaking-bank.js"></script>
   <script src="/lesson-engine.js"></script>
+  <script src="/hub-layout.js"></script>
   <script src="/page-mentor.js"></script>
   <script>
     ISFSpeakingBank.mountSpeakingBank("speaking-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "speaking" });
+    ISFRefTheme.mountReferenceChrome({ includeHero: false, includeFooter: true });
     ISFPageMentor.mountPageMentor({
       label: "Speaking Mentor",
       mode: "Speaking",

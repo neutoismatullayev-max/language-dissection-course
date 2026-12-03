@@ -23,10 +23,12 @@
   <div id="app-root"></div>
   <script src="/reading-bank.js"></script>
   <script src="/lesson-engine.js"></script>
+  <script src="/hub-layout.js"></script>
   <script src="/page-mentor.js"></script>
   <script>
     ISFReadingBank.mountReadingBank("reading-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "reading" });
+    ISFRefTheme.mountReferenceChrome({ includeHero: false, includeFooter: true });
     ISFPageMentor.mountPageMentor({
       label: "Reading Mentor",
       mode: "Reading",

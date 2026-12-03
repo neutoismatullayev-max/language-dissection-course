@@ -302,8 +302,28 @@
       min-height: 1.2em;
     }
   </style>
+<script src="/hub-layout.js"></script>
+<style id="isf-bg-portrait-css">
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        linear-gradient(90deg, #f4f6fa 0%, #f4f6fa 48%, rgba(244, 246, 250, 0.78) 70%, rgba(244, 246, 250, 0.22) 100%),
+        linear-gradient(180deg, rgba(244, 246, 250, 0.2) 0%, rgba(244, 246, 250, 0.05) 55%, #f4f6fa 100%),
+        url("/images/mentor-bg.jpg") right 18% / 48% auto no-repeat;
+      opacity: 0.9;
+    }
+    body > *:not(#isf-ref-drawer-backdrop):not(#isf-ref-drawer):not(#student-menu-wrap):not(#auth-gate) {
+      position: relative;
+      z-index: 1;
+    }
+  </style>
 </head>
 <body>
+  <script>if (window.ISFRefTheme) window.ISFRefTheme.mountReferenceChrome({ includeHero: false, includeFooter: false });</script>
   <div class="topbar">
     <span><strong>ENCYCLOPEDIC RHETORIC &amp; PROSODY DESK</strong></span>
     <nav aria-label="Study Pages" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
@@ -630,11 +650,11 @@
 </div>
 
 <!-- Top-Right Workspace Menu Button -->
-<div id="student-menu-wrap" style="position:fixed;top:14px;right:18px;z-index:2000;display:none;">
-  <button id="student-menu-btn" type="button" style="padding:8px 14px;border-radius:10px;border:1px solid #334155;background:#161f2e;color:#f8fafc;cursor:pointer;font-weight:600;font-size:13px;">
+<div id="student-menu-wrap" style="position:fixed;bottom:18px;right:18px;z-index:2000;display:none;">
+  <button id="student-menu-btn" type="button" style="padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,0.8);background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 24px rgba(15,23,42,0.16);color:#0f172a;cursor:pointer;font-weight:700;font-size:13px;">
     Menu ▾
   </button>
-  <div id="student-menu-dropdown" style="display:none;position:absolute;right:0;top:42px;min-width:250px;background:#111824;border:1px solid #263248;border-radius:12px;padding:12px;z-index:2001;box-shadow:0 12px 30px rgba(0,0,0,0.5);">
+  <div id="student-menu-dropdown" style="display:none;position:absolute;right:0;bottom:48px;min-width:250px;background:#111824;border:1px solid #263248;border-radius:12px;padding:12px;z-index:2001;box-shadow:0 12px 30px rgba(0,0,0,0.5);">
     <div id="student-menu-identity" style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #263248;font-size:13px;color:#cbd5e1;word-break:break-all;"></div>
     <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #263248;">
       <a href="/article-lessons" style="padding:7px 10px;border-radius:8px;background:#182234;color:#f8fafc;text-decoration:none;font-size:13px;font-weight:600;">Articles Explorer</a>

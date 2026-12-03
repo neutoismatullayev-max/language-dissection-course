@@ -23,10 +23,12 @@
   <div id="app-root"></div>
   <script src="/writing-bank.js"></script>
   <script src="/lesson-engine.js"></script>
+  <script src="/hub-layout.js"></script>
   <script src="/page-mentor.js"></script>
   <script>
     ISFWritingBank.mountWritingBank("writing-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "writing" });
+    ISFRefTheme.mountReferenceChrome({ includeHero: false, includeFooter: true });
     ISFPageMentor.mountPageMentor({
       label: "Writing Mentor",
       mode: "Writing",
