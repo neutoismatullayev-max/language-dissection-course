@@ -261,6 +261,16 @@
   </main>
 
   <script>
+
+function speakWithBrowserFallback(text, lang) {
+  if (!("speechSynthesis" in window)) return false;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = lang || "en-US";
+  window.speechSynthesis.speak(utter);
+  return true;
+}
+
     const audioPlayer = document.getElementById('audio-player');
     const wordsList = document.getElementById('words-list');
     const wordStatus = document.getElementById('word-status');

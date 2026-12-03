@@ -7,7 +7,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const DATABASE_URL = process.env.DATABASE_URL || '';
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.VERCEL ? path.join('/tmp', 'data') : path.join(__dirname, 'data');
 const ARTICLES_FILE = path.join(DATA_DIR, 'articles.json');
 const STUDY_DATA_FILE = path.join(DATA_DIR, 'study-store.json');
 
@@ -825,13 +825,31 @@ app.post("/api/speak", async (req, res) => {
   }
 });
 
-initStorage()
-  .then(() => {
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
+let storageReady = null;
+function ensureStorage() {
+  if (!storageReady) {
+    storageReady = initStorage().catch((err) => {
+      storageReady = null;
+      throw err;
     });
-  })
-  .catch((err) => {
-    console.error('Failed to start server:', err);
-    process.exit(1);
-  });
+  }
+  return storageReady;
+}
+
+if (!process.env.VERCEL) {
+  ensureStorage()
+    .then(() => {
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+}
+
+module.exports = async (req, res) => {
+  await ensureStorage();
+  return app(req, res);
+};

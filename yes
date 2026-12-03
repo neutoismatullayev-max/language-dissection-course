@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="">
+  <head>
+    <meta charset="utf-8">
+    <title></title>
+  </head>
+  <body>
+    <header></header>
+    <main></main>
+    <footer></footer>
+  </body>
+</html>
+cd ~/student-analyzer && rm -f public/'public⁄data.js' && cat << 'EOF' > public/dissection.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dissection</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main>
+    <a href="/">← Back to Studio Desk</a>
+    <h1 id="lesson-title"></h1>
+    <iframe id="lesson-video" allowfullscreen></iframe>
+    <div id="lesson-text"></div>
+    <ul id="lesson-analysis"></ul>
+  </main>
+
+  <script src="/data.js"></script>
+  <script>
+    const slug = new URLSearchParams(window.location.search).get("lesson");
+    const lesson = LESSONS[slug];
+
+    if (lesson) {
+      document.title = lesson.title;
+      document.getElementById("lesson-title").textContent = lesson.title;
+      document.getElementById("lesson-video").src = lesson.videoUrl;
+      document.getElementById("lesson-text").textContent = lesson.bodyText;
+      document.getElementById("lesson-analysis").innerHTML = lesson.analysis
+        .map((entry) => `<li><strong>${entry.label}:</strong> ${entry.detail}</li>`)
+        .join("");
+    } else {
+      document.getElementById("lesson-title").textContent = "Lesson not found";
+    }
+  </script>
+</body>
+</html>
+EOF
+
