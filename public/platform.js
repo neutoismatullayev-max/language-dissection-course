@@ -1,3 +1,28 @@
+async function handlePostComment({ author, type, text, section }) {
+  const res = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      author: author || "Student",
+      kind: type || "Feedback",
+      message: text,
+      scope: section || "general",
+    }),
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || "Failed to save comment");
+  }
+
+  const data = await res.json();
+  const raw = data.comment || data;
+  return {
+    ...raw,
+    replies: Array.isArray(raw.replies) ? raw.replies : [],
+  };
+}
+
 (function () {
   const CATEGORY_META = {
     articles: {
