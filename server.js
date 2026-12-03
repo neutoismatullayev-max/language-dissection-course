@@ -1255,15 +1255,17 @@ async function ensureAuthStudyReady() {
     ""
   ).trim();
 
+  let createdNewPool = false;
   if (!isfPgPool && connStr) {
     isfPgPool = new Pool({
       connectionString: connStr,
       ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 6000,
     });
+    createdNewPool = true;
   }
 
-  if (!activeAuthStudy) {
+  if (!activeAuthStudy || createdNewPool) {
     activeAuthStudy = createAuthStudyModule({
       pool: isfPgPool || null,
       googleClientId: process.env.GOOGLE_CLIENT_ID,
