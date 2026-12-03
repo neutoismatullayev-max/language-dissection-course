@@ -1247,13 +1247,22 @@ app.delete('/api/feedback/:id', (req, res) => {
 });
 
 async function ensureAuthStudyReady() {
-  if (!isfPgPool && process.env.DATABASE_URL) {
+  const connStr = (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.DB_URL ||
+    DATABASE_URL ||
+    ""
+  ).trim();
+
+  if (!isfPgPool && connStr) {
     isfPgPool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: connStr,
       ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 6000,
     });
   }
+
   if (!activeAuthStudy) {
     activeAuthStudy = createAuthStudyModule({
       pool: isfPgPool || null,
@@ -1262,11 +1271,13 @@ async function ensureAuthStudyReady() {
       adminToken: process.env.ADMIN_TOKEN,
     });
   }
+
   if (isfPgPool && typeof activeAuthStudy.initTables === "function") {
     await activeAuthStudy.initTables().catch((err) => {
       console.warn("Auth table init warning:", err.message);
     });
   }
+
   return activeAuthStudy;
 }
 
