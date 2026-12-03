@@ -67,6 +67,53 @@
     const style = document.createElement("style");
     style.id = "isf-ref-theme-css";
     style.textContent = `
+      .isf-menu-admin-box {
+        margin: 14px;
+        padding: 12px;
+        border: 1px solid var(--isf-line, #e2e8f0);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.72);
+      }
+      .isf-menu-admin-title {
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--isf-muted, #64748b);
+        margin-bottom: 8px;
+      }
+      .isf-menu-admin-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 7px 10px;
+        margin-bottom: 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 0.84rem;
+        background: #fff;
+        color: #0f172a;
+      }
+      .isf-menu-admin-btn {
+        width: 100%;
+        padding: 8px 10px;
+        border: none;
+        border-radius: 8px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        background: #0f172a;
+        color: #fff;
+      }
+      .isf-menu-admin-btn.lock {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      .isf-menu-admin-msg {
+        margin-top: 6px;
+        font-size: 0.78rem;
+        min-height: 16px;
+      }
+  
       :root {
         --isf-bg: #f4f6fa;
         --isf-surface: #ffffff;
@@ -613,6 +660,18 @@
           : "";
         return `<a href="${n.href}" class="isf-ref-drawer-link ${active}"><span>${n.label}</span>${badgeHtml}</a>`;
       }).join("")}
+      <div class="isf-menu-admin-box" id="isf-menu-admin-box">
+        <div class="isf-menu-admin-title" id="isf-menu-admin-status">Editorial Access</div>
+        <div id="isf-menu-admin-form">
+          <input type="text" id="isf-menu-admin-user" class="isf-menu-admin-input" placeholder="Username" autocomplete="username" />
+          <input type="password" id="isf-menu-admin-pass" class="isf-menu-admin-input" placeholder="Password" autocomplete="current-password" />
+          <button type="button" id="isf-menu-admin-login" class="isf-menu-admin-btn">Unlock Editorial</button>
+        </div>
+        <div id="isf-menu-admin-active" style="display:none;">
+          <button type="button" id="isf-menu-admin-lock" class="isf-menu-admin-btn lock">Lock Editorial</button>
+        </div>
+        <div id="isf-menu-admin-msg" class="isf-menu-admin-msg"></div>
+      </div>
     `;
 
     document.body.prepend(drawer);
@@ -633,6 +692,85 @@
     };
     topbar.querySelector("#isf-ref-menu-btn").addEventListener("click", () => setDrawer(true));
     drawer.querySelector("#isf-ref-drawer-close").addEventListener("click", () => setDrawer(false));
+
+    const ADMIN_USER = "fneut0";
+    const ADMIN_PASS = "fmature0505";
+    const ADMIN_SESSION_KEY = "isf_editorial_unlocked";
+
+    const syncEditorialVisibility = (unlocked) => {
+      document.documentElement.dataset.isfEditorial = unlocked ? "1" : "0";
+      document.querySelectorAll("[data-admin-only], .admin-only, .editorial-only, .editor-controls").forEach((el) => {
+        el.style.display = unlocked ? "" : "none";
+      });
+      const formEl = drawer.querySelector("#isf-menu-admin-form");
+      const activeEl = drawer.querySelector("#isf-menu-admin-active");
+      const statusEl = drawer.querySelector("#isf-menu-admin-status");
+      if (formEl && activeEl && statusEl) {
+        formEl.style.display = unlocked ? "none" : "block";
+        activeEl.style.display = unlocked ? "block" : "none";
+        statusEl.textContent = unlocked ? "Editorial Access (Unlocked)" : "Editorial Access";
+      }
+      window.dispatchEvent(new CustomEvent("isf-admin-state-change", { detail: { isAdmin: unlocked } }));
+    };
+
+    const initialUnlocked = (() => {
+      try { return localStorage.getItem(ADMIN_SESSION_KEY) === "1"; } catch (_) { return false; }
+    })();
+    syncEditorialVisibility(initialUnlocked);
+
+    const loginBtn = drawer.querySelector("#isf-menu-admin-login");
+    const lockBtn = drawer.querySelector("#isf-menu-admin-lock");
+    const msgEl = drawer.querySelector("#isf-menu-admin-msg");
+
+    if (loginBtn) {
+      loginBtn.addEventListener("click", async () => {
+        const u = (drawer.querySelector("#isf-menu-admin-user")?.value || "").trim();
+        const p = drawer.querySelector("#isf-menu-admin-pass")?.value || "";
+        if (u === ADMIN_USER && p === ADMIN_PASS) {
+          try {
+            localStorage.setItem(ADMIN_SESSION_KEY, "1");
+            localStorage.setItem("isf_admin_token", p);
+            localStorage.setItem("isf_editor_token", p);
+          } catch (_) {}
+          try {
+            await fetch("/api/auth/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-admin-token": p },
+              body: JSON.stringify({ username: u, password: p, token: p })
+            });
+          } catch (_) {}
+          if (msgEl) {
+            msgEl.style.color = "#15803d";
+            msgEl.textContent = "Unlocked.";
+          }
+          syncEditorialVisibility(true);
+        } else {
+          if (msgEl) {
+            msgEl.style.color = "#dc2626";
+            msgEl.textContent = "Invalid credentials.";
+          }
+        }
+      });
+    }
+
+    if (lockBtn) {
+      lockBtn.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(ADMIN_SESSION_KEY);
+          localStorage.removeItem("isf_admin_token");
+          localStorage.removeItem("isf_editor_token");
+        } catch (_) {}
+        const uInput = drawer.querySelector("#isf-menu-admin-user");
+        const pInput = drawer.querySelector("#isf-menu-admin-pass");
+        if (uInput) uInput.value = "";
+        if (pInput) pInput.value = "";
+        if (msgEl) {
+          msgEl.style.color = "#475569";
+          msgEl.textContent = "Locked.";
+        }
+        syncEditorialVisibility(false);
+      });
+    }
     backdrop.addEventListener("click", () => setDrawer(false));
 
     if (options.includeHero) {
