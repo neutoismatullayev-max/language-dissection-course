@@ -89,6 +89,9 @@
 
   <audio id="audio-player" controls class="hidden" style="max-width:1200px; width:calc(100% - 48px); margin:16px auto 0; display:block;"></audio>
 
+  
+  <div id="category-strip"></div>
+  <div id="admin-studio-host"></div>
   <main class="page-wrap">
     <section class="surface">
       <h1 style="margin:0; font-size:1.45rem;">Spoken Language &amp; Pronunciation Topic Page</h1>
@@ -126,6 +129,8 @@
       </div>
     </section>
   </main>
+  <div id="feedback-section-host"></div>
+
 
   <script>
 
@@ -166,5 +171,12 @@ function speakWithBrowserFallback(text, lang) {
       }
     };
   </script>
+
+<script src="/platform.js"></script>
+<script>
+  ISFPlatform.renderCategoryStrip('category-strip', 'speaking');
+  ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'speaking' });
+  ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'speaking-guide' });
+</script>
 </body>
 </html>

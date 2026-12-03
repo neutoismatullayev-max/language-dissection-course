@@ -81,6 +81,9 @@
     </div>
   </nav>
 
+  
+  <div id="category-strip"></div>
+  <div id="admin-studio-host"></div>
   <main class="page-wrap">
     <section class="surface">
       <h1 style="margin:0; font-size:1.45rem;">Reading Comprehension &amp; Writing Craft</h1>
@@ -95,5 +98,14 @@
       </div>
     </section>
   </main>
+  <div id="feedback-section-host"></div>
+
+
+<script src="/platform.js"></script>
+<script>
+  ISFPlatform.renderCategoryStrip('category-strip', 'reading');
+  ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'reading' });
+  ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'reading-writing' });
+</script>
 </body>
 </html>

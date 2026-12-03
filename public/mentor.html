@@ -172,6 +172,9 @@
     </div>
   </nav>
 
+  
+  <div id="category-strip"></div>
+  <div id="admin-studio-host"></div>
   <main class="page-wrap">
     <section class="surface">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border-subtle);">
@@ -203,6 +206,8 @@
       <div class="status-msg" id="chat-status" style="margin-top:8px;"></div>
     </section>
   </main>
+  <div id="feedback-section-host"></div>
+
 
   <script>
     const chatForm = document.getElementById('chat-form');
@@ -255,5 +260,12 @@
       chatStatus.textContent = '';
     });
   </script>
+
+<script src="/platform.js"></script>
+<script>
+  ISFPlatform.renderCategoryStrip('category-strip', 'mentor');
+  ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'mentor' });
+  ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'mentor' });
+</script>
 </body>
 </html>

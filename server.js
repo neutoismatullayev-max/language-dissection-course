@@ -839,7 +839,211 @@ function ensureStorage() {
 if (!process.env.VERCEL) {
   ensureStorage()
     .then(() => {
-      app.listen(PORT, '0.0.0.0', () => {
+      
+// ---------------------------------------------------------------------------
+// /-lessons Category Page Routes (Ismatullayev Firdavs)
+// ---------------------------------------------------------------------------
+const LESSON_PAGE_ROUTES = [
+  ['/article-lessons', 'article-lessons.html'],
+  ['/reading-lessons', 'reading-lessons.html'],
+  ['/writing-lessons', 'writing-lessons.html'],
+  ['/speaking-lessons', 'speaking-lessons.html'],
+  ['/mentor-lessons', 'mentor-lessons.html'],
+];
+
+for (const [routePath, fileName] of LESSON_PAGE_ROUTES) {
+  app.get(routePath, (_req, res) => {
+    res.sendFile(path.join(__dirname, 'public', fileName));
+  });
+}
+
+// Keep legacy paths working cleanly
+app.get('/articles', (_req, res) => res.redirect(302, '/article-lessons'));
+app.get('/reading-writing', (_req, res) => res.redirect(302, '/reading-lessons'));
+app.get('/speaking-guide', (_req, res) => res.redirect(302, '/speaking-lessons'));
+app.get('/mentor', (_req, res) => res.redirect(302, '/mentor-lessons'));
+app.get('/words', (_req, res) => res.redirect(302, '/writing-lessons'));
+
+// ---------------------------------------------------------------------------
+// Auto-Published Lessons, Vocab PDFs & Moderated Feedback API
+// ---------------------------------------------------------------------------
+const LESSONS_FILE = path.join(DATA_DIR, 'lessons-platform.json');
+const PDF_UPLOAD_DIR = path.join(DATA_DIR, 'vocab-pdfs');
+
+function readLessonsStore() {
+  try {
+    if (!fs.existsSync(LESSONS_FILE)) {
+      return { lessons: [], feedback: [] };
+    }
+    const raw = JSON.parse(fs.readFileSync(LESSONS_FILE, 'utf8'));
+    return {
+      lessons: Array.isArray(raw?.lessons) ? raw.lessons : [],
+      feedback: Array.isArray(raw?.feedback) ? raw.feedback : [],
+    };
+  } catch {
+    return { lessons: [], feedback: [] };
+  }
+}
+
+function writeLessonsStore(data) {
+  fs.mkdirSync(path.dirname(LESSONS_FILE), { recursive: true });
+  fs.writeFileSync(LESSONS_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function isAuthorizedEditor(req) {
+  if (!ADMIN_TOKEN) return false;
+  const supplied =
+    (typeof extractToken === 'function' ? extractToken(req) : '') ||
+    req.headers['x-admin-token'] ||
+    (req.body && req.body.token) ||
+    '';
+  return Boolean(supplied) && supplied === ADMIN_TOKEN;
+}
+
+app.post('/api/auth/verify', (req, res) => {
+  return res.json({ isAdmin: isAuthorizedEditor(req) });
+});
+
+app.get('/api/lessons', (req, res) => {
+  const category = String(req.query.category || '').trim().toLowerCase();
+  const store = readLessonsStore();
+  let lessons = store.lessons.filter((l) => l.published !== false);
+  if (category && category !== 'all') {
+    lessons = lessons.filter((l) => String(l.category || '').toLowerCase() === category);
+  }
+  return res.json({ lessons });
+});
+
+app.post('/api/lessons', (req, res) => {
+  if (!isAuthorizedEditor(req)) {
+    return res.status(403).json({ error: 'Exclusive editor access required.' });
+  }
+  const allowedCats = new Set(['articles', 'reading', 'writing', 'speaking', 'mentor']);
+  const category = String(req.body?.category || 'articles').trim().toLowerCase();
+  const title = String(req.body?.title || '').trim();
+  const level = String(req.body?.level || 'All Levels').trim();
+  const body = String(req.body?.body || '').trim();
+  const instructions = String(req.body?.instructions || '').trim();
+  const explanations = String(req.body?.explanations || '').trim();
+  const pdfUrl = String(req.body?.pdfUrl || '').trim();
+  const vocab = Array.isArray(req.body?.vocab) ? req.body.vocab : [];
+
+  if (!allowedCats.has(category)) {
+    return res.status(400).json({ error: 'Invalid category.' });
+  }
+  if (!title || !body) {
+    return res.status(400).json({ error: 'Title and lesson body are required.' });
+  }
+
+  const lesson = {
+    id: `les-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    category,
+    title,
+    level,
+    body,
+    instructions: instructions || 'Read carefully, click underlined vocabulary for context, then test yourself in the tabs above.',
+    explanations: explanations || 'Focus on key collocations, clause transitions, and tone before moving to the next exercise.',
+    pdfUrl,
+    vocab,
+    published: true,
+    author: 'ismatullayevfirdavs',
+    createdAt: new Date().toISOString(),
+  };
+
+  const store = readLessonsStore();
+  store.lessons.unshift(lesson);
+  writeLessonsStore(store);
+  return res.status(201).json({ lesson });
+});
+
+app.post('/api/lesson-pdfs', (req, res) => {
+  if (!isAuthorizedEditor(req)) {
+    return res.status(403).json({ error: 'Exclusive editor access required.' });
+  }
+  const fileNameRaw = String(req.body?.fileName || 'lesson_with_vocabulary.pdf');
+  const safeName = fileNameRaw.replace(/[^a-zA-Z0-9._-]/g, '_') || 'lesson_with_vocabulary.pdf';
+  const base64Data = String(req.body?.base64 || '').replace(/^data:application\/pdf;base64,/, '');
+  if (!base64Data) {
+    return res.status(400).json({ error: 'Missing PDF payload.' });
+  }
+  fs.mkdirSync(PDF_UPLOAD_DIR, { recursive: true });
+  const storedName = `${Date.now()}-${safeName.endsWith('.pdf') ? safeName : safeName + '.pdf'}`;
+  const fullPath = path.join(PDF_UPLOAD_DIR, storedName);
+  fs.writeFileSync(fullPath, Buffer.from(base64Data, 'base64'));
+  return res.status(201).json({ pdfUrl: `/api/lesson-pdfs/${encodeURIComponent(storedName)}`, fileName: storedName });
+});
+
+app.get('/api/lesson-pdfs/:name', (req, res) => {
+  const safe = path.basename(String(req.params.name || ''));
+  const fullPath = path.join(PDF_UPLOAD_DIR, safe);
+  if (!fs.existsSync(fullPath)) {
+    return res.status(404).json({ error: 'PDF not found.' });
+  }
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${safe}"`);
+  return res.sendFile(fullPath);
+});
+
+app.get('/api/feedback', (req, res) => {
+  const scope = String(req.query.scope || '').trim();
+  const store = readLessonsStore();
+  const comments = scope && scope !== 'all'
+    ? store.feedback.filter((c) => c.scope === scope)
+    : store.feedback;
+  comments.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  return res.json({ comments });
+});
+
+app.post('/api/feedback', (req, res) => {
+  const scope = String(req.body?.scope || 'general').trim().slice(0, 80) || 'general';
+  const author = String(req.body?.author || 'Student').trim().slice(0, 60) || 'Student';
+  const kind = ['Question', 'Vocab', 'Feedback'].includes(req.body?.kind) ? req.body.kind : 'Feedback';
+  const message = String(req.body?.message || '').trim().slice(0, 1500);
+  if (!message) {
+    return res.status(400).json({ error: 'Comment message is required.' });
+  }
+  const comment = {
+    id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    scope,
+    author,
+    kind,
+    message,
+    pinned: false,
+    reply: '',
+    createdAt: new Date().toISOString(),
+  };
+  const store = readLessonsStore();
+  store.feedback.unshift(comment);
+  writeLessonsStore(store);
+  return res.status(201).json({ comment });
+});
+
+app.patch('/api/feedback/:id', (req, res) => {
+  if (!isAuthorizedEditor(req)) {
+    return res.status(403).json({ error: 'Exclusive editor access required.' });
+  }
+  const store = readLessonsStore();
+  const item = store.feedback.find((c) => c.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Comment not found.' });
+  if (typeof req.body?.pinned === 'boolean') item.pinned = req.body.pinned;
+  if (typeof req.body?.reply === 'string') item.reply = req.body.reply.trim();
+  writeLessonsStore(store);
+  return res.json({ comment: item });
+});
+
+app.delete('/api/feedback/:id', (req, res) => {
+  if (!isAuthorizedEditor(req)) {
+    return res.status(403).json({ error: 'Exclusive editor access required.' });
+  }
+  const store = readLessonsStore();
+  const next = store.feedback.filter((c) => c.id !== req.params.id);
+  if (next.length === store.feedback.length) return res.status(404).json({ error: 'Comment not found.' });
+  store.feedback = next;
+  writeLessonsStore(store);
+  return res.json({ deleted: req.params.id });
+});
+
+app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
       });
     })
@@ -853,3 +1057,109 @@ module.exports = async (req, res) => {
   await ensureStorage();
   return app(req, res);
 };
+// Add to server.js (uses existing `pool` if DATABASE_URL is configured, or falls back to local JSON store)
+function verifyAdminRequest(req) {
+  const expected = process.env.ADMIN_TOKEN;
+  if (!expected) return false;
+  const supplied =
+  req.headers['x-admin-token'] ||
+  (req.headers.authorization && req.headers.authorization.replace(/^Bearer\s+/i, '')) ||
+  (req.body && req.body.token) ||
+  '';
+  return Boolean(supplied) && supplied === expected;
+}
+
+app.post('/api/auth/verify', (req, res) => {
+  return res.json({ isAdmin: verifyAdminRequest(req) });
+});
+
+app.get('/api/posts', async (req, res) => {
+  try {
+    const category = String(req.query.category || '').trim().toLowerCase();
+    const store = readStore();
+    let posts = Array.isArray(store.publishedPosts) ? store.publishedPosts : [];
+    if (category && category !== 'all') {
+      posts = posts.filter((p) => String(p.category || '').toLowerCase() === category);
+    }
+    return res.json({ posts });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not load posts.' });
+  }
+});
+
+app.post('/api/posts', async (req, res) => {
+  if (!verifyAdminRequest(req)) {
+    return res.status(403).json({ error: 'Exclusive editor access required.' });
+  }
+  try {
+    const allowed = new Set(['articles', 'reading', 'writing', 'speaking', 'mentor']);
+    const category = String(req.body?.category || 'articles').toLowerCase();
+    const title = String(req.body?.title || '').trim();
+    const body = String(req.body?.body || '').trim();
+    if (!allowed.has(category)) {
+      return res.status(400).json({ error: 'Invalid category.' });
+    }
+    if (!title || !body) {
+      return res.status(400).json({ error: 'Title and body are required.' });
+    }
+    const store = readStore();
+    if (!Array.isArray(store.publishedPosts)) store.publishedPosts = [];
+    const post = {
+      id: `post_${Date.now()}`,
+         category,
+         title,
+         body,
+         published: true,
+         author: 'ismatullayevfirdavs',
+         created_at: new Date().toISOString()
+    };
+    store.publishedPosts.unshift(post);
+    writeStore(store);
+    return res.status(201).json({ post });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not publish post.' });
+  }
+});
+
+app.get('/api/feedback', async (req, res) => {
+  try {
+    const scope = String(req.query.scope || 'general').trim();
+    const store = readStore();
+    const all = Array.isArray(store.feedback) ? store.feedback : [];
+    const comments = scope && scope !== 'all'
+    ? all.filter((c) => c.scope === scope)
+    : all;
+    return res.json({ comments });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not load feedback.' });
+  }
+});
+
+app.post('/api/feedback', async (req, res) => {
+  try {
+    const scope = String(req.body?.scope || 'general').trim() || 'general';
+    const author = String(req.body?.author || 'Learner').trim().slice(0, 60) || 'Learner';
+    const kind = ['Question', 'Review', 'Feedback'].includes(req.body?.kind)
+    ? req.body.kind
+    : 'Feedback';
+    const message = String(req.body?.message || '').trim().slice(0, 1500);
+    if (!message) {
+      return res.status(400).json({ error: 'Comment message is required.' });
+    }
+    const store = readStore();
+    if (!Array.isArray(store.feedback)) store.feedback = [];
+    const item = {
+      id: `fb_${Date.now()}`,
+         scope,
+         author,
+         kind,
+         message,
+         created_at: new Date().toISOString()
+    };
+    store.feedback.unshift(item);
+    writeStore(store);
+    return res.status(201).json({ comment: item });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Could not post comment.' });
+  }
+});

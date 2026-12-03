@@ -105,8 +105,12 @@
     <a href="/" class="nav-btn">← Hub</a>
     <a href="/" class="brand-name">Ismatullayev Firdavs</a>
     <a href="/articles" class="nav-btn">Articles</a>
-  </header>
+    <div style="max-width:1120px;margin:6px auto 0;padding:0 20px;text-align:right;"><button type="button" data-open-admin-login style="font-size:0.78rem;padding:4px 10px;border-radius:6px;border:1px solid #dde3ec;background:#ffffff;color:#4b5563;cursor:pointer;">Editor</button></div>
+</header>
 
+  
+  <div id="category-strip"></div>
+  <div id="admin-studio-host"></div>
   <main class="container">
     <section class="card">
       <h1 style="margin:0 0 6px; font-size:1.35rem;">Dissection Workspace</h1>
@@ -137,6 +141,8 @@
       <div class="out hidden" id="output-box"></div>
     </section>
   </main>
+  <div id="feedback-section-host"></div>
+
 
   <script src="/data.js"></script>
   <script>
@@ -222,5 +228,12 @@
       }
     });
   </script>
+
+<script src="/platform.js"></script>
+<script>
+  ISFPlatform.renderCategoryStrip('category-strip', 'reading');
+  ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'reading' });
+  ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'dissection' });
+</script>
 </body>
 </html>

@@ -413,7 +413,19 @@
       </button>
     </div>
 
-    <main class="main-grid">
+    
+  <div id="category-strip"></div>
+  <div id="admin-studio-host"></div>
+  
+<div id="isf-home-track-bar" style="max-width:1120px;margin:16px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap;">
+  <a href="/article-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;">Articles</a>
+  <a href="/reading-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#ecfdf5;color:#064e3b;border:1px solid #a7f3d0;">Reading</a>
+  <a href="/writing-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#fffbeb;color:#78350f;border:1px solid #fde68a;">Writing</a>
+  <a href="/speaking-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#f5f3ff;color:#4c1d95;border:1px solid #ddd6fe;">Speaking / Spoken</a>
+  <a href="/mentor-lessons" style="text-decoration:none;font-size:0.84rem;font-weight:700;padding:7px 13px;border-radius:8px;background:#fff1f2;color:#881337;border:1px solid #fecdd3;">Mentor</a>
+</div>
+
+<main class="main-grid">
       <section class="surface">
         <div class="surface-header">
           <div>
@@ -519,6 +531,8 @@
         <div class="status-msg" id="chat-status" style="margin-top:8px;"></div>
       </aside>
     </main>
+  <div id="feedback-section-host"></div>
+
   </div>
 
   <script>
@@ -892,5 +906,26 @@
 
     selectMode('Speaking');
   </script>
+
+<script src="/platform.js"></script>
+<script>
+  ISFPlatform.renderCategoryStrip('category-strip', 'articles');
+  ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'articles' });
+  ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'home' });
+</script>
+
+<footer style="background:#ffffff;border-top:1px solid #e2e8f0;padding:22px 20px;margin-top:48px;">
+  <div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <strong style="font-size:0.88rem;color:#0f172a;">Ismatullayev Firdavs · ismatullayevfirdavs</strong>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:0.84rem;font-weight:600;">
+      <a href="/article-lessons" style="color:#2563eb;text-decoration:none;">Articles</a>
+      <a href="/reading-lessons" style="color:#059669;text-decoration:none;">Reading</a>
+      <a href="/writing-lessons" style="color:#d97706;text-decoration:none;">Writing</a>
+      <a href="/speaking-lessons" style="color:#7c3aed;text-decoration:none;">Speaking / Spoken</a>
+      <a href="/mentor-lessons" style="color:#0d9488;text-decoration:none;">Mentor</a>
+    </div>
+  </div>
+</footer>
+
 </body>
 </html>

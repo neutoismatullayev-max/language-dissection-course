@@ -213,6 +213,9 @@
 
   <audio id="audio-player" controls class="hidden" style="max-width:1240px; width:calc(100% - 48px); margin:16px auto 0; display:block;"></audio>
 
+  
+  <div id="category-strip"></div>
+  <div id="admin-studio-host"></div>
   <main class="page-wrap">
     <section class="surface">
       <div class="surface-header">
@@ -259,6 +262,8 @@
       <div class="word-grid" id="words-list"></div>
     </section>
   </main>
+  <div id="feedback-section-host"></div>
+
 
   <script>
 
@@ -422,5 +427,12 @@ function speakWithBrowserFallback(text, lang) {
 
     loadWords();
   </script>
+
+<script src="/platform.js"></script>
+<script>
+  ISFPlatform.renderCategoryStrip('category-strip', 'writing');
+  ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'writing' });
+  ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'words' });
+</script>
 </body>
 </html>
