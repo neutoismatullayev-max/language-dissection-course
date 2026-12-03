@@ -4,6 +4,82 @@ const path = require('path');
 const { Pool } = require('pg');
 
 const app = express();
+
+// --- Admin-only Visitor Logger & Endpoint ---
+const isfRecentVisits = [];
+const isfUniqueSignatures = new Set();
+
+function classifyClient(ua = "") {
+  const s = ua.toLowerCase();
+  let os = "Unknown OS";
+  if (/iphone|ipad|ipod/.test(s)) os = "iOS (iPhone/iPad)";
+  else if (/android/.test(s)) os = "Android";
+  else if (/linux/.test(s)) os = "Linux";
+  else if (/mac os x|macintosh/.test(s)) os = "macOS";
+  else if (/windows/.test(s)) os = "Windows";
+
+  let browser = "Browser";
+  if (/telegram/.test(s)) browser = "Telegram WebView";
+  else if (/edg\//.test(s)) browser = "Edge";
+  else if (/chrome|crios/.test(s) && !/edg\//.test(s)) browser = "Chrome";
+  else if (/firefox|fxios/.test(s)) browser = "Firefox";
+  else if (/safari/.test(s) && !/chrome|crios/.test(s)) browser = "Safari";
+
+  const type = /mobile|iphone|android/.test(s) ? "Mobile" : (/ipad|tablet/.test(s) ? "Tablet" : "Desktop");
+  return { os, browser, type };
+}
+
+app.use((req, res, next) => {
+  const skip =
+    req.path.startsWith("/api/admin") ||
+    req.path.startsWith("/_vercel") ||
+    /\.(js|css|jpg|jpeg|png|webp|svg|ico|woff2?|map)$/i.test(req.path);
+
+  if (!skip) {
+    const ip = (req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+    const ua = req.headers["user-agent"] || "unknown";
+    const country = req.headers["x-vercel-ip-country"] || "local";
+    const city = decodeURIComponent(req.headers["x-vercel-ip-city"] || "");
+    const client = classifyClient(ua);
+    const sig = `${ip}|${client.os}|${client.browser}`;
+    isfUniqueSignatures.add(sig);
+
+    isfRecentVisits.unshift({
+      time: new Date().toISOString(),
+      method: req.method,
+      path: req.path,
+      location: city ? `${city}, ${country}` : country,
+      os: client.os,
+      browser: client.browser,
+      deviceType: client.type,
+      student: req.headers["x-student-name"] || null
+    });
+    if (isfRecentVisits.length > 250) isfRecentVisits.pop();
+  }
+  next();
+});
+
+app.get("/api/admin/visitors", (req, res) => {
+  const expected = process.env.ADMIN_TOKEN;
+  const provided = req.query.token || req.headers["x-admin-token"];
+  if (!expected || provided !== expected) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const byOS = {};
+  for (const v of isfRecentVisits) {
+    byOS[v.os] = (byOS[v.os] || 0) + 1;
+  }
+
+  res.json({
+    uniqueVisitors: isfUniqueSignatures.size,
+    recentRequests: isfRecentVisits.length,
+    byOS,
+    visits: isfRecentVisits
+  });
+});
+// --- End Admin-only Visitor Logger ---
+
 const PORT = process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const DATABASE_URL = process.env.DATABASE_URL || '';
