@@ -475,7 +475,54 @@ async function handlePostComment({ author, type, text, section }) {
     await loadComments();
   }
 
-  window.ISFPlatform = {
+  
+function applyArticlePhotoBackground(options = {}) {
+  const {
+    imageUrl = "/images/my-bg.jpg",
+    overlay = "rgba(254, 243, 199, 0.78)",
+    accent = "#b45309",
+    softBg = "#fef3c7",
+    border = "#f59e0b"
+  } = options;
+
+  let styleEl = document.getElementById("isf-article-photo-bg");
+  if (!styleEl) {
+    styleEl = document.createElement("style");
+    styleEl.id = "isf-article-photo-bg";
+    document.head.appendChild(styleEl);
+  }
+
+  styleEl.textContent = `
+    body.isf-photo-bg-active {
+      background-image: linear-gradient(${overlay}, ${overlay}), url("${imageUrl}");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+    }
+    body.isf-photo-bg-active main > section,
+    body.isf-photo-bg-active .isf-feedback-section,
+    body.isf-photo-bg-active .isf-admin-panel {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(4px);
+    }
+    .isf-article-accent-badge {
+      display: inline-block;
+      background: ${softBg};
+      color: ${accent};
+      border: 1px solid ${border};
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+  `;
+
+  document.body.classList.add("isf-photo-bg-active");
+}
+
+window.ISFPlatform = {
+    applyArticlePhotoBackground,
     CATEGORY_META,
     renderCategoryStrip,
     mountAdminStudio,

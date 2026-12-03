@@ -223,6 +223,18 @@
     }
   }
 
+
+  function openCambridgeForTerm(term, view = "dictionary") {
+    const clean = String(term || "").trim().toLowerCase();
+    if (!clean) return;
+    const slug = encodeURIComponent(clean.replace(/\s+/g, "-"));
+    const url =
+      view === "pronunciation"
+        ? `https://dictionary.cambridge.org/pronunciation/english/${slug}`
+        : `https://dictionary.cambridge.org/dictionary/english/${slug}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
   function escapeHtml(s) {
     return String(s || '')
       .replace(/&/g, '&amp;')
