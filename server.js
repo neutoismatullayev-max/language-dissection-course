@@ -1041,7 +1041,7 @@ function ensureStorage() {
 
 if (!process.env.VERCEL) {
   ensureStorage()
-    .then(() => {
+    .then(async () => {
       
 // ---------------------------------------------------------------------------
 // /-lessons Category Page Routes (Ismatullayev Firdavs)
@@ -1270,10 +1270,9 @@ async function ensureAuthStudyReady() {
   return activeAuthStudy;
 }
 
-ensureAuthStudyReady().then((mod) => {
-  if (mod) mod.registerRoutes(app);
-});
-app.listen(PORT, '0.0.0.0', () => {
+const authMod = await ensureAuthStudyReady();
+      if (authMod) authMod.registerRoutes(app);
+      app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
       });
     })
