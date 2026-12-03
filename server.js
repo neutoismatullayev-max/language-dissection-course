@@ -3,11 +3,64 @@ const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 
+let isfPgPool = null;
+async function initVisitorTable(pool) {
+  isfPgPool = pool;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS site_visitors (
+      id SERIAL PRIMARY KEY,
+      visited_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      signature TEXT NOT NULL,
+      method TEXT,
+      path TEXT,
+      location TEXT,
+      os TEXT,
+      browser TEXT,
+      device_type TEXT,
+      student TEXT
+    );
+  `);
+}
+
+
 const app = express();
 
 // --- Admin-only Visitor Logger & Endpoint ---
-const isfRecentVisits = [];
-const isfUniqueSignatures = new Set();
+const fsSync = require("fs");
+const pathMod = require("path");
+
+const isfLogDir = pathMod.join(__dirname, "data");
+const isfLogFile = pathMod.join(isfLogDir, "visitors-log.json");
+
+function loadSavedVisitors() {
+  try {
+    if (!fsSync.existsSync(isfLogFile)) return { unique: [], visits: [] };
+    const raw = JSON.parse(fsSync.readFileSync(isfLogFile, "utf8"));
+    return {
+      unique: Array.isArray(raw.unique) ? raw.unique : [],
+      visits: Array.isArray(raw.visits) ? raw.visits : []
+    };
+  } catch {
+    return { unique: [], visits: [] };
+  }
+}
+
+function saveVisitorsToDisk(uniqueSet, visitsList) {
+  try {
+    fsSync.mkdirSync(isfLogDir, { recursive: true });
+    fsSync.writeFileSync(
+      isfLogFile,
+      JSON.stringify({ unique: Array.from(uniqueSet).slice(-1000), visits: visitsList.slice(0, 500) }, null, 2),
+      "utf8"
+    );
+  } catch (err) {
+    console.error("Visitor log write error:", err.message);
+  }
+}
+
+const initialVisitorState = loadSavedVisitors();
+const isfRecentVisits = initialVisitorState.visits;
+const isfUniqueSignatures = new Set(initialVisitorState.unique);
 
 function classifyClient(ua = "") {
   const s = ua.toLowerCase();
@@ -37,6 +90,7 @@ app.use((req, res, next) => {
 
   const ua = req.headers["user-agent"] || "unknown";
   const isHealthCheck = /render\/1\.0|go-http-client|uptimerobot/i.test(ua);
+
   if (!skip && !isHealthCheck) {
     const ip = (req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
     const country = req.headers["cf-ipcountry"] || req.headers["x-vercel-ip-country"] || "unknown";
@@ -55,16 +109,44 @@ app.use((req, res, next) => {
       deviceType: client.type,
       student: req.headers["x-student-name"] || null
     });
-    if (isfRecentVisits.length > 250) isfRecentVisits.pop();
+    if (isfRecentVisits.length > 500) isfRecentVisits.pop();
+    saveVisitorsToDisk(isfUniqueSignatures, isfRecentVisits);
+    if (isfPgPool) {
+      isfPgPool.query(
+        "INSERT INTO site_visitors (visited_at, signature, method, path, location, os, browser, device_type, student) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        [new Date().toISOString(), sig, req.method, req.path, city ? `${city}, ${country}` : country, client.os, client.browser, client.type, req.headers["x-student-name"] || null]
+      ).catch((e) => console.error("PG visitor insert error:", e.message));
+    }
   }
   next();
 });
 
-app.get("/api/admin/visitors", (req, res) => {
+app.get("/api/admin/visitors", async (req, res) => {
   const expected = process.env.ADMIN_TOKEN;
   const provided = req.query.token || req.headers["x-admin-token"];
   if (!expected || provided !== expected) {
     return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  if (isfPgPool) {
+    try {
+      const [rowsRes, uniqRes, osRes] = await Promise.all([
+        isfPgPool.query("SELECT visited_at AS time, method, path, location, os, browser, device_type AS \"deviceType\", student FROM site_visitors ORDER BY visited_at DESC LIMIT 500"),
+        isfPgPool.query("SELECT COUNT(DISTINCT signature)::int AS count FROM site_visitors"),
+        isfPgPool.query("SELECT os, COUNT(*)::int AS count FROM site_visitors GROUP BY os")
+      ]);
+      const byOS = {};
+      for (const r of osRes.rows) byOS[r.os || "Unknown OS"] = r.count;
+      return res.json({
+        storage: "postgres",
+        uniqueVisitors: uniqRes.rows[0]?.count || 0,
+        recentRequests: rowsRes.rows.length,
+        byOS,
+        visits: rowsRes.rows
+      });
+    } catch (err) {
+      console.error("PG visitor query error:", err.message);
+    }
   }
 
   const byOS = {};
@@ -73,6 +155,7 @@ app.get("/api/admin/visitors", (req, res) => {
   }
 
   res.json({
+    storage: "file/memory",
     uniqueVisitors: isfUniqueSignatures.size,
     recentRequests: isfRecentVisits.length,
     byOS,
@@ -425,6 +508,7 @@ async function initStorage() {
     const pgArticles = createPostgresArticleStore(pool);
     const pgStudy = createPostgresStudyStore(pool);
     await pgArticles.init();
+    await initVisitorTable(pool);
     await pgStudy.init();
     articleStore = pgArticles;
     studyStore = pgStudy;
