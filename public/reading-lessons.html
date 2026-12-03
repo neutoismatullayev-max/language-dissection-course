@@ -23,9 +23,20 @@
   <div id="app-root"></div>
   <script src="/reading-bank.js"></script>
   <script src="/lesson-engine.js"></script>
+  <script src="/page-mentor.js"></script>
   <script>
     ISFReadingBank.mountReadingBank("reading-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "reading" });
+    ISFPageMentor.mountPageMentor({
+      label: "Reading Mentor",
+      mode: "Reading",
+      getContext: () => document.getElementById("reading-bank-root")?.innerText || document.getElementById("app-root")?.innerText || "",
+      presets: [
+        "Explain the evidence for the trickiest question",
+        "Show paraphrase pairs & distractors in this passage",
+        "Walk me through scanning strategy for this text"
+      ]
+    });
   </script>
 </body>
 </html>

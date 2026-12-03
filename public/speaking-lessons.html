@@ -23,9 +23,20 @@
   <div id="app-root"></div>
   <script src="/speaking-bank.js"></script>
   <script src="/lesson-engine.js"></script>
+  <script src="/page-mentor.js"></script>
   <script>
     ISFSpeakingBank.mountSpeakingBank("speaking-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "speaking" });
+    ISFPageMentor.mountPageMentor({
+      label: "Speaking Mentor",
+      mode: "Speaking",
+      getContext: () => document.getElementById("speaking-bank-root")?.innerText || document.getElementById("app-root")?.innerText || "",
+      presets: [
+        "Give a Band 8.5 spoken answer for this topic",
+        "Suggest natural idioms & collocations to speak about this",
+        "Ask me 3 follow-up questions like an examiner"
+      ]
+    });
   </script>
 </body>
 </html>

@@ -23,9 +23,20 @@
   <div id="app-root"></div>
   <script src="/writing-bank.js"></script>
   <script src="/lesson-engine.js"></script>
+  <script src="/page-mentor.js"></script>
   <script>
     ISFWritingBank.mountWritingBank("writing-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "writing" });
+    ISFPageMentor.mountPageMentor({
+      label: "Writing Mentor",
+      mode: "Writing",
+      getContext: () => document.getElementById("writing-bank-root")?.innerText || document.getElementById("app-root")?.innerText || "",
+      presets: [
+        "Outline a clear structure for this prompt",
+        "Upgrade vocabulary & sentence variety in my draft",
+        "Check coherence, task response & grammar accuracy"
+      ]
+    });
   </script>
 </body>
 </html>

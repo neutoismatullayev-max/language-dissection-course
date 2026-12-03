@@ -1276,6 +1276,7 @@ const LESSON_PAGE_ROUTES = [
   ['/reading-lessons', 'reading-lessons.html'],
   ['/writing-lessons', 'writing-lessons.html'],
   ['/speaking-lessons', 'speaking-lessons.html'],
+  ['/speaking-practice', 'speaking-lessons.html'],
   ['/mentor-lessons', 'mentor-lessons.html'],
 ];
 

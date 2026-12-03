@@ -23,9 +23,20 @@
   <div id="app-root"></div>
   <script src="/article-bank.js"></script>
   <script src="/lesson-engine.js"></script>
+  <script src="/page-mentor.js"></script>
   <script>
     ISFArticleBank.mountArticleBank("article-bank-root");
     ISFLessonEngine.mountLessonPage({ category: "articles" });
+    ISFPageMentor.mountPageMentor({
+      label: "Article Mentor",
+      mode: "Articles",
+      getContext: () => document.getElementById("article-bank-root")?.innerText || document.getElementById("app-root")?.innerText || "",
+      presets: [
+        "Summarize the author's main argument & stance",
+        "Pull out 6 high-value words/phrases with examples",
+        "Quiz me on comprehension & nuance"
+      ]
+    });
   </script>
 </body>
 </html>
