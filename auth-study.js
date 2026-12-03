@@ -376,7 +376,11 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
       if (!adminToken || provided !== adminToken) {
         return res.status(401).json({ error: 'Unauthorized' });
       }
+      if (!pool) {
+        return res.status(503).json({ error: 'Database pool not initialized (check DATABASE_URL)' });
+      }
       try {
+        await initTables();
         const { rows } = await pool.query(
           `
           SELECT id, user_id, email, event_type, detail, ip, country, created_at
@@ -388,7 +392,7 @@ function createAuthStudyModule({ pool, googleClientId, sessionSecret, adminToken
         return res.json({ events: rows });
       } catch (err) {
         console.error('GET /api/admin/auth-events failed:', err);
-        return res.status(500).json({ error: 'Failed to load auth events' });
+        return res.status(500).json({ error: 'Failed to load auth events', detail: err.message });
       }
     });
   }
