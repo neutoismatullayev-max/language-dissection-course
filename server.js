@@ -1560,7 +1560,7 @@ app.post("/api/speaking/topics/:id/samples", async (req, res) => {
     const topicId = Number(req.params.id);
     if (!Number.isFinite(topicId)) return res.status(400).json({ error: "Invalid topic id" });
     const b = req.body || {};
-    const title = String(b.title || "Teacher Sample").trim();
+    const title = String(b.title || "Firdavs's Response").trim();
     const { rows } = await pool.query(
       `INSERT INTO speaking_samples (topic_id, title, prompt_text, sample_response, audio_url, teacher_note, sort_order, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())

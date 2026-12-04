@@ -118,7 +118,7 @@
                       <div style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0;display:grid;gap:10px;">
                         ${t.description ? `<p style="margin:0;font-size:0.86rem;color:#475569;">${t.description}</p>` : ""}
                         <div>
-                          <button type="button" data-add-sample="${t.id}" style="padding:6px 10px;border:1px solid #0284c7;background:#eff6ff;color:#0369a1;border-radius:6px;font-size:0.8rem;font-weight:600;cursor:pointer;">+ Add Teacher Sample Response</button>
+                          <button type="button" data-add-sample="${t.id}" style="padding:6px 10px;border:1px solid #0284c7;background:#eff6ff;color:#0369a1;border-radius:6px;font-size:0.8rem;font-weight:600;cursor:pointer;">+ Add Firdavs's Response</button>
                         </div>
                         ${samples.length ? samples.map((s) => `
                           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;display:grid;gap:6px;">
@@ -130,8 +130,9 @@
                               </div>
                             </div>
                             ${s.prompt_text ? `<div style="font-size:0.84rem;color:#334155;"><strong>Prompt:</strong> ${s.prompt_text}</div>` : ""}
-                            ${s.sample_response ? `<div style="font-size:0.86rem;color:#0f172a;line-height:1.5;"><strong>Teacher Model Answer:</strong> ${s.sample_response}</div>` : ""}
-                            ${s.teacher_note ? `<div style="font-size:0.8rem;color:#047857;"><strong>Teacher Note:</strong> ${s.teacher_note}</div>` : ""}
+                            ${s.sample_response ? `<div style="font-size:0.86rem;color:#0f172a;line-height:1.5;"><strong>Firdavs's Response:</strong> ${s.sample_response}</div>` : ""}
+                            ${s.teacher_note ? `<div style="font-size:0.8rem;color:#047857;"><strong>Coaching Note:</strong> ${s.teacher_note}</div>` : ""}
+                            ${s.audio_url ? `<div style="margin-top:6px;"><audio controls src="${s.audio_url}" style="height:32px;max-width:100%;"></audio></div>` : ""}
                           </div>
                         `).join("") : `<div style="font-size:0.84rem;color:#64748b;">No teacher sample responses yet for this topic.</div>`}
                       </div>
@@ -223,11 +224,12 @@
       host.querySelectorAll("[data-add-sample]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const topicId = Number(btn.getAttribute("data-add-sample"));
-          const title = prompt("Teacher sample title:", "Teacher Sample");
+          const title = prompt("Response title:", "Firdavs's Response");
           if (!title) return;
           const prompt_text = prompt("Speaking question / prompt:") || "";
-          const sample_response = prompt("Teacher model answer / transcript:") || "";
-          const teacher_note = prompt("Teacher feedback / band note:") || "";
+          const sample_response = prompt("Firdavs's response / transcript:") || "";
+          const teacher_note = prompt("Coaching / band note:") || "";
+          const audio_url = prompt("Recorded audio URL (optional):") || "";
           try {
             state.statusMsg = "";
             state.expandedId = topicId;
@@ -235,7 +237,8 @@
               title,
               prompt_text,
               sample_response,
-              teacher_note
+              teacher_note,
+              audio_url: String(audio_url).trim()
             });
             await refresh();
           } catch (err) {
@@ -254,14 +257,16 @@
           if (!cur) return;
           const title = prompt("Sample title:", cur.title);
           if (title === null) return;
-          const sample_response = prompt("Teacher model answer:", cur.sample_response || "");
+          const sample_response = prompt("Firdavs's response:", cur.sample_response || "");
           if (sample_response === null) return;
-          const teacher_note = prompt("Teacher note:", cur.teacher_note || "");
+          const teacher_note = prompt("Coaching note:", cur.teacher_note || "");
           if (teacher_note === null) return;
+          const audio_url = prompt("Recorded audio URL (optional):", cur.audio_url || "");
+          if (audio_url === null) return;
           try {
             state.statusMsg = "";
             state.expandedId = topicId;
-            await apiCall("/api/speaking/samples/" + sampleId, "PUT", { title, sample_response, teacher_note });
+            await apiCall("/api/speaking/samples/" + sampleId, "PUT", { title, sample_response, teacher_note, audio_url: String(audio_url).trim() });
             await refresh();
           } catch (err) {
             state.statusMsg = err.message;
