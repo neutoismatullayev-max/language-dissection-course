@@ -952,11 +952,20 @@ app.get('/api/study-articles', async (_req, res) => {
 
 app.post('/api/study-articles', async (req, res) => {
   try {
-    const { title = '', category = 'General', body = '' } = req.body || {};
-    if (!String(title).trim() || !String(body).trim()) {
+    const payload = req.body || {};
+    const title = String(payload.title || '').trim();
+    const category = String(payload.category || 'General').trim() || 'General';
+    const body = String(payload.body ?? payload.body_text ?? '').trim();
+    if (!title || !body) {
       return res.status(400).json({ error: 'Article title and body are required.' });
     }
-    const article = await studyStore.createArticle({ title, category, body });
+    const article = await studyStore.createArticle({
+      title,
+      category,
+      body,
+      hero_image_url: typeof payload.hero_image_url === 'string' ? payload.hero_image_url.trim() : '',
+      instructions: typeof payload.instructions === 'string' ? payload.instructions.trim() : ''
+    });
     return res.status(201).json({ article });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Could not save study article.' });
