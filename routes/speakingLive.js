@@ -2,9 +2,14 @@ const express = require('express');
 const crypto = require('crypto');
 const { GoogleGenAI } = require('@google/genai');
 
-const DAILY_SESSION_LIMIT = 3;
+const DAILY_SESSION_LIMIT = 50;
 const SESSION_DURATION_MS = 3 * 60 * 1000;
 const SESSION_COOKIE_NAME = 'lds_session';
+
+// Add your email address(es) in lowercase to bypass the daily session limit
+const EXEMPT_EMAILS = new Set([
+  'your-email@example.com',
+]);
 
 const LIVE_COACH_INSTRUCTIONS = `
 You are a warm, sharp, natural English speaking partner on a live voice call.
@@ -83,6 +88,23 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
     tableReady = true;
   }
 
+  async function isExemptUser(pool, req, userId) {
+    const directEmail =
+      req.authUser?.email ||
+      req.user?.email ||
+      '';
+    if (directEmail && EXEMPT_EMAILS.has(String(directEmail).toLowerCase())) {
+      return true;
+    }
+    try {
+      const result = await pool.query('SELECT email FROM app_users WHERE id = $1 LIMIT 1', [userId]);
+      const dbEmail = result.rows?.[0]?.email;
+      return Boolean(dbEmail && EXEMPT_EMAILS.has(String(dbEmail).toLowerCase()));
+    } catch {
+      return false;
+    }
+  }
+
   router.post('/api/speaking/live-token', express.json(), async (req, res) => {
     const userId = resolveUserId(req);
     if (!userId) {
@@ -96,22 +118,38 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
 
     try {
       await ensureQuotaTable(pool);
+      const exempt = await isExemptUser(pool, req, userId);
 
-      const quotaResult = await pool.query(
-        `INSERT INTO speaking_live_sessions (user_id, usage_date, sessions_used)
-         VALUES ($1, CURRENT_DATE, 1)
-         ON CONFLICT (user_id, usage_date)
-         DO UPDATE SET sessions_used = speaking_live_sessions.sessions_used + 1
-         WHERE speaking_live_sessions.sessions_used < $2
-         RETURNING sessions_used`,
-        [userId, DAILY_SESSION_LIMIT]
-      );
+      let remainingSessions = DAILY_SESSION_LIMIT;
 
-      if (quotaResult.rowCount === 0) {
-        return res.status(429).json({
-          error: `Daily limit of ${DAILY_SESSION_LIMIT} live sessions reached. Come back tomorrow!`,
-          remainingSessions: 0,
-        });
+      if (exempt) {
+        await pool.query(
+          `INSERT INTO speaking_live_sessions (user_id, usage_date, sessions_used)
+           VALUES ($1, CURRENT_DATE, 1)
+           ON CONFLICT (user_id, usage_date)
+           DO UPDATE SET sessions_used = speaking_live_sessions.sessions_used + 1`,
+          [userId]
+        );
+        remainingSessions = 999;
+      } else {
+        const quotaResult = await pool.query(
+          `INSERT INTO speaking_live_sessions (user_id, usage_date, sessions_used)
+           VALUES ($1, CURRENT_DATE, 1)
+           ON CONFLICT (user_id, usage_date)
+           DO UPDATE SET sessions_used = speaking_live_sessions.sessions_used + 1
+           WHERE speaking_live_sessions.sessions_used < $2
+           RETURNING sessions_used`,
+          [userId, DAILY_SESSION_LIMIT]
+        );
+
+        if (quotaResult.rowCount === 0) {
+          return res.status(429).json({
+            error: `Daily limit of ${DAILY_SESSION_LIMIT} live sessions reached. Come back tomorrow!`,
+            remainingSessions: 0,
+          });
+        }
+
+        remainingSessions = Math.max(0, DAILY_SESSION_LIMIT - quotaResult.rows[0].sessions_used);
       }
 
       const ai = new GoogleGenAI({
@@ -153,7 +191,7 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
       return res.json({
         token: tokenResponse.name,
         expiresAt: expireTime,
-        remainingSessions: DAILY_SESSION_LIMIT - quotaResult.rows[0].sessions_used,
+        remainingSessions,
       });
     } catch (err) {
       console.error('Failed to create ephemeral token:', err);
