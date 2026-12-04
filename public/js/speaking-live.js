@@ -751,3 +751,169 @@ langSelect?.addEventListener('change', () => {
 callBtn.addEventListener('click', () => (session ? endSession() : startSession()));
 applySiteLanguage(initialLang);
 syncInitialUsage();
+
+const downloadPdfBtn = host.querySelector("#live-download-pdf-btn");
+
+function sanitizePdfText(input) {
+  return String(input || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function wrapPdfLines(text, maxChars = 88) {
+  const paragraphs = String(text || "").split(/\r?\n/);
+  const lines = [];
+  for (const para of paragraphs) {
+    const clean = para.trim();
+    if (!clean) {
+      lines.push("");
+      continue;
+    }
+    const words = clean.split(/\s+/);
+    let current = "";
+    for (const w of words) {
+      if (!current) {
+        current = w;
+      } else if (current.length + 1 + w.length <= maxChars) {
+        current += " " + w;
+      } else {
+        lines.push(current);
+        current = w;
+      }
+    }
+    if (current) lines.push(current);
+  }
+  return lines;
+}
+
+function buildConversationPdfBytes(lines) {
+  const PAGE_W = 612;
+  const PAGE_H = 792;
+  const MARGIN_X = 50;
+  const TOP_Y = 742;
+  const BOTTOM_Y = 54;
+  const LINE_H = 15;
+  const maxLinesPerPage = Math.max(1, Math.floor((TOP_Y - BOTTOM_Y) / LINE_H));
+
+  const pages = [];
+  for (let i = 0; i < lines.length; i += maxLinesPerPage) {
+    pages.push(lines.slice(i, i + maxLinesPerPage));
+  }
+  if (pages.length === 0) pages.push(["(No transcript lines recorded)"]);
+
+  const objects = [];
+  const addObj = (body) => {
+    objects.push(body);
+    return objects.length;
+  };
+
+  const catalogId = addObj("");
+  const pagesId = addObj("");
+  const fontId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const pageIds = [];
+
+  for (const pageLines of pages) {
+    let streamOps = "BT\n/F1 10.5 Tf\n" + LINE_H + " TL\n" + MARGIN_X + " " + TOP_Y + " Td\n";
+    let first = true;
+    for (const rawLine of pageLines) {
+      const escaped = sanitizePdfText(rawLine);
+      if (first) {
+        streamOps += "(" + escaped + ") Tj\n";
+        first = false;
+      } else {
+        streamOps += "T* (" + escaped + ") Tj\n";
+      }
+    }
+    streamOps += "ET";
+
+    const contentId = addObj(
+      "<< /Length " + streamOps.length + " >>\nstream\n" + streamOps + "\nendstream"
+    );
+    const pageId = addObj(
+      "<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + PAGE_W + " " + PAGE_H + "] " +
+      "/Resources << /Font << /F1 " + fontId + " 0 R >> >> /Contents " + contentId + " 0 R >>"
+    );
+    pageIds.push(pageId);
+  }
+
+  objects[pagesId - 1] =
+    "<< /Type /Pages /Kids [" + pageIds.map((id) => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>";
+  objects[catalogId - 1] =
+    "<< /Type /Catalog /Pages " + pagesId + " 0 R >>";
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(pdf.length);
+    pdf += (i + 1) + " 0 obj\n" + objects[i] + "\nendobj\n";
+  }
+
+  const xrefStart = pdf.length;
+  pdf += "xref\n0 " + (objects.length + 1) + "\n";
+  pdf += "0000000000 65535 f \n";
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  }
+  pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R >>\nstartxref\n" + xrefStart + "\n%%EOF";
+
+  return new TextEncoder().encode(pdf);
+}
+
+function exportTranscriptAsPdf() {
+  const entries = Array.isArray(transcript) ? [...transcript] : [];
+  if (activeSpeaker && activeText && activeText.trim()) {
+    entries.push({ speaker: activeSpeaker, text: activeText.trim() });
+  }
+
+  const langName = LANGUAGES[getSelectedLanguage()] || getSelectedLanguage();
+  const nowStr = new Date().toLocaleString();
+  const lines = [
+    "LIVE SPEAKING PARTNER - CONVERSATION TRANSCRIPT",
+    "Generated: " + nowStr + "   |   Language: " + langName,
+    "--------------------------------------------------------------------------------",
+    ""
+  ];
+
+  if (entries.length === 0) {
+    lines.push("No conversation turns recorded yet.");
+  } else {
+    entries.forEach((turn, idx) => {
+      const who = turn.speaker === "coach" ? "Coach" : "You";
+      const wrapped = wrapPdfLines(who + ": " + (turn.text || ""), 86);
+      lines.push(...wrapped);
+      if (idx < entries.length - 1) lines.push("");
+    });
+  }
+
+  if (feedbackBox && !feedbackBox.hidden) {
+    const pat = host.querySelector("#fb-pattern")?.textContent?.trim() || "";
+    const upg = host.querySelector("#fb-upgrade")?.textContent?.trim() || "";
+    const drl = host.querySelector("#fb-drill")?.textContent?.trim() || "";
+    if (pat || upg || drl) {
+      lines.push("");
+      lines.push("--------------------------------------------------------------------------------");
+      lines.push("POST-SESSION COACHING SUMMARY");
+      if (pat) lines.push(...wrapPdfLines("Main Pattern to Fix: " + pat, 86));
+      if (upg) lines.push(...wrapPdfLines("Natural Upgrade: " + upg, 86));
+      if (drl) lines.push(...wrapPdfLines("Next Practice Drill: " + drl, 86));
+    }
+  }
+
+  const pdfBytes = buildConversationPdfBytes(lines);
+  const blob = new Blob([pdfBytes], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  a.href = url;
+  a.download = "speaking-transcript-" + stamp + ".pdf";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+downloadPdfBtn?.addEventListener("click", exportTranscriptAsPdf);
