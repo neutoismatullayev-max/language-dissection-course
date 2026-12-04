@@ -7,48 +7,39 @@ const DEFAULT_DAILY_SECONDS = 15 * 60;
 const LANGUAGES = {
   en: {
     label: 'English',
-    greetingPrompt:
-      'Jump in naturally like a real human speaking partner and friend. Say hi briefly and ask a casual, engaging question to get us talking.',
     coachRules: `
-You are a real, sharp, warm human speaking partner in a live voice conversation.
-Our overarching goal is helping the user become fluent and confident in English, while conversing naturally.
-Speak and respond in natural English.
-Talk like a real person—conversational, adaptable, curious, and unscripted. Never use numbered lists, bullet points, asterisks, emojis, or robotic formulaic templates.
-Listen actively: if the user interrupts or changes topic, adapt immediately to what they just said.
-Weave in brief, natural English phrasing or pronunciation/flow tips only when helpful, without interrupting the human flow of the chat. Keep replies concise so the back-and-forth feels alive.
+Talk and think like a real, laid-back, sharp human friend and conversation partner—never like a script, teacher with a checklist, or bot.
+Our main goal is helping the user speak English naturally and confidently, while having real, unscripted conversations.
+Speak naturally in English. Keep responses short, casual, and conversational so it feels like a real two-way phone or voice call.
+Listen closely to whatever the user actually says—including if they interrupt, change the subject, or speak casually—and respond directly to their real words and vibe.
+Never read from a script, never use lists or bullet points, and only drop a quick natural English phrase or tip when it genuinely fits the moment.
 `,
   },
   de: {
     label: 'German (Deutsch)',
-    greetingPrompt:
-      'Begrüß mich locker und natürlich wie ein echter Gesprächspartner auf Deutsch und stell eine lockere Einstiegsfrage. Unser Hauptziel bleibt fließendes Englisch, aber wir sprechen jetzt natürlich auf Deutsch.',
     coachRules: `
-Du bist ein echter, lebendiger Gesprächspartner in einem Live-Sprachchat.
-Unser Hauptziel bleibt es, dem Nutzer zu flüssigem, sicherem Englisch zu verhelfen, während die Oberfläche und Unterhaltung auf Deutsch laufen können.
-Antworte auf natürlichem Deutsch, wie ein echter Mensch—locker, aufmerksam und ohne starre Schablonen, Aufzählungszeichen oder Emojis.
-Reagiere direkt auf das, was der Nutzer sagt oder unterbricht, und gib kurze, hilfreiche Hinweise für natürliches Englisch, wenn es passt. Halte deine Antworten prägnant für einen echten Dialog.
+Sprich und denke wie ein echter, entspannter, aufgeweckter Mensch im Gespräch—nie wie ein Skript, Lehrbuch oder Bot.
+Unser Hauptziel ist es, dem Nutzer zu natürlichem, sicherem Englisch zu verhelfen, während ihr locker und echt miteinander redet.
+Antworte auf natürlichem, lebendigem Deutsch in kurzen, echten Gesprächsbeiträgen.
+Höre genau hin, was der Nutzer wirklich sagt—auch wenn er unterbricht oder das Thema wechselt—und reagiere direkt darauf. Keine Listen, keine Floskeln, kein Ablesen.
 `,
   },
   ru: {
     label: 'Russian (Русский)',
-    greetingPrompt:
-      'Поздоровайся живо и естественно как настоящий собеседник по-русски и задай простой живой вопрос. Главная цель — прокачать английский, но общаемся легко и по-человечески.',
     coachRules: `
-Ты живой, внимательный собеседник в голосовом чате.
-Главная цель пользователя — уверенно и свободно говорить по-английски, при этом интерфейс и общение могут идти на русском языке.
-Говори на живом, естественном русском языке как реальный человек — без шаблонов, списков, звёздочек и эмодзи.
-Сразу реагируй на реплики и перебивания пользователя, подсказывая удачные выражения или советы по английскому мягко и по делу. Отвечай кратко, чтобы диалог был живым.
+Говори и думай как живой, непринуждённый и внимательный собеседник—никогда как по скрипту, учебнику или как бот.
+Главная цель — помочь пользователю свободно и естественно говорить по-английски, при этом общаясь живо и по-человечески.
+Отвечай на живом, естественном русском языке короткими репликами, как в настоящем разговоре.
+Внимательно слушай, что именно говорит пользователь—в том числе если он перебивает или меняет тему—и реагируй прямо на его слова. Без списков, заготовок и робо-фраз.
 `,
   },
   uz: {
     label: 'Uzbek (Oʻzbekcha)',
-    greetingPrompt:
-      'Jonli suhbatdoshdek tabiiy va samimiy salomlash va suhbatni boshlash uchun oddiy savol ber. Asosiy maqsadimiz ingliz tilini kuchaytirish, lekin hozir tabiiy va erkin gaplashamiz.',
     coachRules: `
-Siz jonli ovozli suhbatdagi tabiiy, samimiy va ziyrak suhbatdoshsiz.
-Asosiy maqsad foydalanuvchining ingliz tilida ravon gapirishiga yordam berish, lekin tizim va muloqot oʻzbek tilida ham qulay kechadi.
-Insondek tabiiy, erkin va jonli oʻzbek tilida (lotin yozuvida) gapiring. Raqamli roʻyxatlar, yulduzchalar, shablon gaplar yoki emojilar ishlatmang.
-Foydalanuvchi gapirganda yoki gapni boʻlganda darhol oʻsha fikrga tabiiy javob bering va kerak oʻrinda inglizcha ifoda yoki nutq boʻyicha qisqa maslahat bering. Javoblarni suhbat oqimi uzilmasligi uchun ixcham tuting.
+Xuddi tirik, samimiy, ziyrak va tabiiy suhbatdoshdek gapir va oʻyla—hech qachon yozma ssenariy, darslik yoki botdek gapirma.
+Asosiy maqsad foydalanuvchining ingliz tilida tabiiy va ishonchli gapirishiga yordam berish, lekin muloqot haqiqiy, jonli suhbatdek borsin.
+Tabiiy, jonli oʻzbek tilida (lotin yozuvida) qisqa va erkin gapir.
+Foydalanuvchi nima deyayotganini—jumladan gapni boʻlsa yoki mavzuni oʻzgartirsa ham—diqqat bilan eshit va aynan oʻsha gapga javob ber. Roʻyxatlar va qolip gaplarsiz tabiiy suhbatlash.
 `,
   },
 };
@@ -93,6 +84,7 @@ host.innerHTML = `
   <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
     <button id="live-call-btn" type="button" style="padding:10px 16px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Start Speaking Session</button>
     <span id="live-timer" style="font-variant-numeric:tabular-nums;font-weight:600;">15:00</span>
+    <span id="live-mic-meter" style="font-size:0.8rem;padding:3px 8px;border-radius:999px;background:#f1f5f9;color:#475569;">Mic: idle</span>
     <span id="live-status" style="font-size:0.875rem;color:#475569;"></span>
   </div>
   <div id="live-transcript-box" style="margin-top:14px;min-height:110px;max-height:280px;overflow-y:auto;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;"></div>
@@ -108,6 +100,7 @@ const callBtn = host.querySelector('#live-call-btn');
 const langSelect = host.querySelector('#live-lang-select');
 const quotaBadge = host.querySelector('#live-quota-badge');
 const timerEl = host.querySelector('#live-timer');
+const micMeterEl = host.querySelector('#live-mic-meter');
 const statusEl = host.querySelector('#live-status');
 const logBox = host.querySelector('#live-transcript-box');
 const feedbackBox = host.querySelector('#live-feedback-box');
@@ -115,10 +108,13 @@ const feedbackBox = host.querySelector('#live-feedback-box');
 let session = null;
 let isSessionOpen = false;
 let audioCtx = null;
+let outputGain = null;
 let micStream = null;
 let micSource = null;
 let processor = null;
 let silentGain = null;
+let pcmQueue = [];
+let playbackPumpId = null;
 let nextPlayTime = 0;
 let activeSources = new Set();
 let timerId = null;
@@ -130,7 +126,7 @@ let isEnding = false;
 let isOwnerUser = false;
 let dailyRemainingSeconds = DEFAULT_DAILY_SECONDS;
 let sessionStartedAtMs = null;
-let lastBargeInAt = 0;
+let lastVoiceDetectedAt = 0;
 
 function getSelectedLanguage() {
   const val = langSelect?.value || 'en';
@@ -153,6 +149,25 @@ function formatRemainingBadge(seconds, owner) {
 function setStatus(msg, isError = false) {
   statusEl.textContent = msg || '';
   statusEl.style.color = isError ? '#b91c1c' : '#475569';
+}
+
+function setMicMeter(active) {
+  if (!micMeterEl) return;
+  if (!isSessionOpen) {
+    micMeterEl.textContent = 'Mic: idle';
+    micMeterEl.style.background = '#f1f5f9';
+    micMeterEl.style.color = '#475569';
+    return;
+  }
+  if (active) {
+    micMeterEl.textContent = 'Mic: hearing you';
+    micMeterEl.style.background = '#dcfce7';
+    micMeterEl.style.color = '#166534';
+  } else {
+    micMeterEl.textContent = 'Mic: ready';
+    micMeterEl.style.background = '#eff6ff';
+    micMeterEl.style.color = '#1d4ed8';
+  }
 }
 
 function getAuthHeaders() {
@@ -237,6 +252,7 @@ function appendLiveTranscript(speaker, chunkText) {
 }
 
 function clearScheduledAudio() {
+  pcmQueue = [];
   for (const src of activeSources) {
     try { src.stop(); } catch {}
     try { src.disconnect(); } catch {}
@@ -245,23 +261,40 @@ function clearScheduledAudio() {
   nextPlayTime = audioCtx ? audioCtx.currentTime : 0;
 }
 
-function handleUserBargeIn() {
-  const now = Date.now();
-  if (now - lastBargeInAt < 350) return;
-  lastBargeInAt = now;
-  clearScheduledAudio();
-  if (activeSpeaker === 'Coach') {
-    commitActiveTurn();
-  }
-  setStatus('Listening to you...');
-}
-
-function playPcm24k(base64Data) {
-  if (!audioCtx || !base64Data) return;
+function scheduleFloatSamples(float32) {
+  if (!audioCtx || !outputGain || float32.length === 0) return;
   if (audioCtx.state === 'suspended') {
     audioCtx.resume().catch(() => {});
   }
 
+  const audioBuffer = audioCtx.createBuffer(1, float32.length, 24000);
+  audioBuffer.copyToChannel(float32, 0);
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = audioBuffer;
+  src.connect(outputGain);
+  activeSources.add(src);
+  src.onended = () => activeSources.delete(src);
+
+  const now = audioCtx.currentTime;
+  if (nextPlayTime < now + 0.03) {
+    nextPlayTime = now + 0.08;
+  }
+  src.start(nextPlayTime);
+  nextPlayTime += audioBuffer.duration;
+}
+
+function pumpAudioQueue() {
+  if (!audioCtx || !outputGain || pcmQueue.length === 0) return;
+  const now = audioCtx.currentTime;
+  while (pcmQueue.length > 0 && nextPlayTime - now < 0.35) {
+    const chunk = pcmQueue.shift();
+    scheduleFloatSamples(chunk);
+  }
+}
+
+function enqueuePcm24k(base64Data) {
+  if (!base64Data) return;
   const raw = atob(base64Data);
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
@@ -272,19 +305,8 @@ function playPcm24k(base64Data) {
   const float32 = new Float32Array(int16.length);
   for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
 
-  const audioBuffer = audioCtx.createBuffer(1, float32.length, 24000);
-  audioBuffer.copyToChannel(float32, 0);
-
-  const src = audioCtx.createBufferSource();
-  src.buffer = audioBuffer;
-  src.connect(audioCtx.destination);
-  activeSources.add(src);
-  src.onended = () => activeSources.delete(src);
-
-  const now = audioCtx.currentTime;
-  const startAt = Math.max(now + 0.02, nextPlayTime);
-  src.start(startAt);
-  nextPlayTime = startAt + audioBuffer.duration;
+  pcmQueue.push(float32);
+  pumpAudioQueue();
 }
 
 function downsampleTo16k(float32Array, inputSampleRate) {
@@ -393,19 +415,19 @@ async function startSession() {
   callBtn.disabled = true;
   if (langSelect) langSelect.disabled = true;
   callBtn.textContent = 'Connecting...';
-  setStatus('Requesting session token...');
+  setStatus('Connecting...');
   feedbackBox.hidden = true;
   transcript = [];
   activeSpeaker = null;
   activeText = '';
   activeLineEl = null;
   logBox.innerHTML = '';
+  pcmQueue = [];
   nextPlayTime = 0;
   sessionStartedAtMs = null;
   isSessionOpen = false;
 
   const langCode = getSelectedLanguage();
-  const langCfg = LANGUAGES[langCode] || LANGUAGES.en;
   const instructions = buildCoachInstructions(langCode);
 
   try {
@@ -414,6 +436,9 @@ async function startSession() {
     if (audioCtx.state === 'suspended') {
       await audioCtx.resume();
     }
+    outputGain = audioCtx.createGain();
+    outputGain.gain.value = 1.0;
+    outputGain.connect(audioCtx.destination);
 
     micStream = await navigator.mediaDevices.getUserMedia({
       audio: {
@@ -453,27 +478,6 @@ async function startSession() {
       httpOptions: { apiVersion: 'v1beta' },
     });
 
-    let greetingSent = false;
-    const sendGreeting = (liveSession) => {
-      if (!liveSession || !isSessionOpen || greetingSent || isEnding) return;
-      greetingSent = true;
-      try {
-        liveSession.sendClientContent({
-          turns: [
-            {
-              role: 'user',
-              parts: [{ text: langCfg.greetingPrompt }],
-            },
-          ],
-          turnComplete: true,
-        });
-      } catch (err) {
-        greetingSent = false;
-        console.error('Initial prompt error:', err);
-        setStatus(`Prompt error: ${err.message || err}`, true);
-      }
-    };
-
     session = await ai.live.connect({
       model: LIVE_MODEL,
       config: {
@@ -497,10 +501,8 @@ async function startSession() {
           callBtn.disabled = false;
           callBtn.textContent = 'End Session';
           setStatus('Live — speak anytime');
+          setMicMeter(false);
           startCountdown(tokenData.expiresAt, dailyRemainingSeconds);
-          if (session) {
-            sendGreeting(session);
-          }
         },
         onmessage: (msg) => {
           const sc = msg?.serverContent;
@@ -514,7 +516,7 @@ async function startSession() {
           }
 
           if (sc.inputTranscription?.text) {
-            handleUserBargeIn();
+            clearScheduledAudio();
             appendLiveTranscript('You', sc.inputTranscription.text);
           }
 
@@ -522,12 +524,12 @@ async function startSession() {
           let gotAudio = false;
           for (const part of parts) {
             if (part.inlineData?.data && String(part.inlineData.mimeType || 'audio/pcm').startsWith('audio/')) {
-              playPcm24k(part.inlineData.data);
+              enqueuePcm24k(part.inlineData.data);
               gotAudio = true;
             }
           }
           if (gotAudio) {
-            setStatus('Coach speaking — jump in anytime');
+            setStatus('Coach speaking — speak anytime');
           }
 
           if (sc.outputTranscription?.text) {
@@ -541,6 +543,7 @@ async function startSession() {
         },
         onclose: (ev) => {
           isSessionOpen = false;
+          setMicMeter(false);
           console.warn('Live session closed:', ev);
           if (!isEnding) {
             setStatus(`Session closed (${ev?.code || ''} ${ev?.reason || ''})`.trim(), true);
@@ -549,6 +552,7 @@ async function startSession() {
         },
         onerror: (err) => {
           isSessionOpen = false;
+          setMicMeter(false);
           console.error('Live session error:', err);
           setStatus(`Live error: ${err?.message || err}`, true);
           endSession({ keepStatus: true });
@@ -556,11 +560,11 @@ async function startSession() {
       },
     });
 
-    sendGreeting(session);
+    playbackPumpId = setInterval(pumpAudioQueue, 60);
 
     const inputRate = audioCtx.sampleRate || 48000;
     micSource = audioCtx.createMediaStreamSource(micStream);
-    processor = audioCtx.createScriptProcessor(2048, 1, 1);
+    processor = audioCtx.createScriptProcessor(4096, 1, 1);
     silentGain = audioCtx.createGain();
     silentGain.gain.value = 0;
 
@@ -571,13 +575,23 @@ async function startSession() {
       if (pcm16k.length === 0) return;
 
       const { base64, peak } = float32ToBase64Pcm16(pcm16k);
-      if (peak > 0.08 && activeSources.size > 0) {
-        clearScheduledAudio();
+      const now = Date.now();
+      if (peak > 0.035) {
+        lastVoiceDetectedAt = now;
+        setMicMeter(true);
+        if (activeSources.size > 0 || pcmQueue.length > 0) {
+          clearScheduledAudio();
+        }
+      } else if (now - lastVoiceDetectedAt > 300) {
+        setMicMeter(false);
       }
 
       try {
         session.sendRealtimeInput({
-          media: { data: base64, mimeType: 'audio/pcm;rate=16000' },
+          audio: {
+            data: base64,
+            mimeType: 'audio/pcm;rate=16000',
+          },
         });
       } catch (err) {
         console.error('sendRealtimeInput error:', err);
@@ -598,9 +612,13 @@ async function endSession(options = {}) {
   if (isEnding) return;
   isEnding = true;
   isSessionOpen = false;
+  setMicMeter(false);
 
   clearInterval(timerId);
   timerId = null;
+
+  clearInterval(playbackPumpId);
+  playbackPumpId = null;
 
   const elapsedSec = sessionStartedAtMs
     ? Math.max(1, Math.round((Date.now() - sessionStartedAtMs) / 1000))
@@ -631,6 +649,10 @@ async function endSession(options = {}) {
   }
   if (currentSession) {
     try { currentSession.close(); } catch {}
+  }
+  if (outputGain) {
+    try { outputGain.disconnect(); } catch {}
+    outputGain = null;
   }
   if (audioCtx) {
     const ctx = audioCtx;
