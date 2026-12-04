@@ -104,6 +104,20 @@ host.innerHTML = `
     <span id="live-mic-meter" style="font-size:0.8rem;padding:3px 8px;border-radius:999px;background:#f1f5f9;color:#475569;">Mic: idle</span>
     <span id="live-status" style="font-size:0.875rem;color:#475569;"></span>
   </div>
+  <div id="voice-recorder-panel" style="margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button id="voice-rec-btn" type="button" style="padding:9px 14px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:600;cursor:pointer;">Start</button>
+      <span id="voice-rec-timer" style="font-variant-numeric:tabular-nums;font-size:0.875rem;color:#334155;">00:00</span>
+      <span id="voice-rec-status" style="font-size:0.85rem;color:#475569;">Standalone voice take &amp; filler check</span>
+    </div>
+    <div id="voice-recording-clip" style="display:none;flex-direction:column;gap:8px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <audio id="voice-rec-audio" controls style="height:34px;max-width:100%;"></audio>
+        <a id="voice-rec-download" download="speaking-take.webm" style="font-size:0.85rem;font-weight:600;color:#0284c7;text-decoration:none;">Save</a>
+      </div>
+      <div id="voice-rec-transcript" style="font-size:0.875rem;line-height:1.5;color:#0f172a;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;"></div>
+    </div>
+  </div>
   <div id="live-transcript-box" style="margin-top:14px;min-height:110px;max-height:280px;overflow-y:auto;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;"></div>
   <div id="live-feedback-box" style="margin-top:14px;padding:12px;background:#f1f5f9;border-radius:8px;" hidden>
     <h4 style="margin:0 0 8px 0;">Post-Session Coaching Summary</h4>
@@ -805,3 +819,140 @@ langSelect?.addEventListener('change', () => {
 callBtn.addEventListener('click', () => (session ? endSession() : startSession()));
 applySiteLanguage(initialLang);
 syncCurrentUserAndUsage();
+
+const recBtn = host.querySelector("#voice-rec-btn");
+const recTimerEl = host.querySelector("#voice-rec-timer");
+const recStatusEl = host.querySelector("#voice-rec-status");
+const recClipBox = host.querySelector("#voice-recording-clip");
+const recAudioEl = host.querySelector("#voice-rec-audio");
+const recDownloadEl = host.querySelector("#voice-rec-download");
+const recTranscriptEl = host.querySelector("#voice-rec-transcript");
+
+let mediaRecorder = null;
+let recChunks = [];
+let recStream = null;
+let recInterval = null;
+let recSeconds = 0;
+let lastBlobUrl = null;
+
+const FILLER_REGEX = /\b(um+|uh+|er+|ah+|hmm+|mm+|like|you know|sort of|kind of|i mean)\b/gi;
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll(""", "&quot;");
+}
+
+function highlightFillers(text) {
+  const safe = escapeHtml(text);
+  return safe.replace(FILLER_REGEX, (m) => `<mark style="background:#fef08a;color:#854d0e;padding:1px 4px;border-radius:4px;font-weight:600;">${m}</mark>`);
+}
+
+function formatRecClock(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+async function transcribeRecording(blob) {
+  recStatusEl.textContent = "Transcribing & checking fillers...";
+  recTranscriptEl.innerHTML = "<em style=\"color:#64748b;\">Processing audio...</em>";
+  try {
+    const fd = new FormData();
+    fd.append("audio", blob, "speaking-take.webm");
+    fd.append("language", getSelectedLanguage());
+
+    const res = await fetch("/api/speaking/transcribe", {
+      method: "POST",
+      credentials: "include",
+      body: fd
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "Transcription failed");
+    }
+
+    const verbatim = data.verbatimTranscript || data.transcript || "";
+    const clean = data.cleanTranscript || verbatim;
+    const fillerCount = typeof data.fillerCount === "number"
+      ? data.fillerCount
+      : (verbatim.match(FILLER_REGEX) || []).length;
+
+    recStatusEl.textContent = `Done — ${fillerCount} filler${fillerCount === 1 ? "" : "s"} detected`;
+    recTranscriptEl.innerHTML = `
+      <div><strong>Verbatim (fillers highlighted):</strong> ${highlightFillers(verbatim) || "<em>No speech detected</em>"}</div>
+      <div style="margin-top:6px;color:#334155;"><strong>Clean:</strong> ${escapeHtml(clean) || "<em>—</em>"}</div>
+    `;
+  } catch (err) {
+    recStatusEl.textContent = err.message || "Transcription failed";
+    recTranscriptEl.innerHTML = `<span style="color:#dc2626;">${escapeHtml(err.message || "Could not transcribe take")}</span>`;
+  }
+}
+
+async function startVoiceTake() {
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    recStatusEl.textContent = "Audio recording is not supported in this browser.";
+    return;
+  }
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = [];
+    const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+      ? "audio/webm;codecs=opus"
+      : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+    mediaRecorder = mimeType ? new MediaRecorder(recStream, { mimeType }) : new MediaRecorder(recStream);
+
+    mediaRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      clearInterval(recInterval);
+      recInterval = null;
+      if (recStream) {
+        recStream.getTracks().forEach((t) => t.stop());
+        recStream = null;
+      }
+      const blob = new Blob(recChunks, { type: mediaRecorder?.mimeType || "audio/webm" });
+      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl = URL.createObjectURL(blob);
+
+      recAudioEl.src = lastBlobUrl;
+      recDownloadEl.href = lastBlobUrl;
+      recClipBox.style.display = "flex";
+      recBtn.textContent = "Start";
+      recBtn.style.background = "#0284c7";
+      await transcribeRecording(blob);
+    };
+
+    recSeconds = 0;
+    recTimerEl.textContent = "00:00";
+    recStatusEl.textContent = "Recording... click Stop when finished";
+    recBtn.textContent = "Stop";
+    recBtn.style.background = "#dc2626";
+    mediaRecorder.start(250);
+
+    recInterval = setInterval(() => {
+      recSeconds += 1;
+      recTimerEl.textContent = formatRecClock(recSeconds);
+    }, 1000);
+  } catch (err) {
+    recStatusEl.textContent = err.message || "Microphone permission denied";
+  }
+}
+
+function stopVoiceTake() {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+  }
+}
+
+recBtn?.addEventListener("click", () => {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    stopVoiceTake();
+  } else {
+    startVoiceTake();
+  }
+});
