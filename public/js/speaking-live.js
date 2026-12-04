@@ -251,45 +251,111 @@ function appendLiveTranscript(speaker, chunkText) {
   logBox.scrollTop = logBox.scrollHeight;
 }
 
+const LIVE_SAMPLE_RATE = 24000;
+const TARGET_JITTER_LEAD_SEC = 0.18;
+const MIN_START_BUFFER_SEC = 0.14;
+const MAX_QUEUED_CHUNKS_SEC = 1.2;
+
+function getQueuedSamplesCount() {
+  let total = 0;
+  for (const c of pcmQueue) total += c.length;
+  return total;
+}
+
+function trimExcessBufferIfLagging() {
+  const maxSamples = Math.floor(MAX_QUEUED_CHUNKS_SEC * LIVE_SAMPLE_RATE);
+  let total = getQueuedSamplesCount();
+  while (pcmQueue.length > 1 && total > maxSamples) {
+    const dropped = pcmQueue.shift();
+    total -= dropped.length;
+  }
+}
+
+function drainQueuedPcmToBuffer() {
+  const totalSamples = getQueuedSamplesCount();
+  if (totalSamples === 0) return null;
+  const merged = new Float32Array(totalSamples);
+  let offset = 0;
+  while (pcmQueue.length > 0) {
+    const chunk = pcmQueue.shift();
+    merged.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return merged;
+}
+
 function clearScheduledAudio() {
   pcmQueue = [];
-  for (const src of activeSources) {
-    try { src.stop(); } catch {}
-    try { src.disconnect(); } catch {}
+  for (const srcNode of activeSources) {
+    try {
+      if (outputGain && audioCtx) {
+        const t = audioCtx.currentTime;
+        try { srcNode.stop(t + 0.006); } catch { srcNode.stop(); }
+      } else {
+        srcNode.stop();
+      }
+    } catch {}
+    try { srcNode.disconnect(); } catch {}
   }
   activeSources.clear();
   nextPlayTime = audioCtx ? audioCtx.currentTime : 0;
 }
 
 function scheduleFloatSamples(float32) {
-  if (!audioCtx || !outputGain || float32.length === 0) return;
-  if (audioCtx.state === 'suspended') {
+  if (!audioCtx || !outputGain || !float32 || float32.length === 0) return;
+  if (audioCtx.state === "suspended") {
     audioCtx.resume().catch(() => {});
   }
 
-  const audioBuffer = audioCtx.createBuffer(1, float32.length, 24000);
+  const audioBuffer = audioCtx.createBuffer(1, float32.length, LIVE_SAMPLE_RATE);
   audioBuffer.copyToChannel(float32, 0);
 
-  const src = audioCtx.createBufferSource();
-  src.buffer = audioBuffer;
-  src.connect(outputGain);
-  activeSources.add(src);
-  src.onended = () => activeSources.delete(src);
+  // Micro crossfade/de-click on edges (up to 4ms) so buffer joins never pop
+  const fadeSamples = Math.min(Math.floor(LIVE_SAMPLE_RATE * 0.004), Math.floor(float32.length / 4));
+  if (fadeSamples > 1) {
+    const ch = audioBuffer.getChannelData(0);
+    for (let i = 0; i < fadeSamples; i++) {
+      const g = i / fadeSamples;
+      ch[i] *= g;
+      ch[ch.length - 1 - i] *= g;
+    }
+  }
+
+  const srcNode = audioCtx.createBufferSource();
+  srcNode.buffer = audioBuffer;
+  srcNode.connect(outputGain);
+  activeSources.add(srcNode);
+  srcNode.onended = () => {
+    activeSources.delete(srcNode);
+    try { srcNode.disconnect(); } catch {}
+  };
 
   const now = audioCtx.currentTime;
-  if (nextPlayTime < now + 0.03) {
-    nextPlayTime = now + 0.08;
+  if (nextPlayTime < now + 0.02) {
+    nextPlayTime = now + TARGET_JITTER_LEAD_SEC;
   }
-  src.start(nextPlayTime);
+  srcNode.start(nextPlayTime);
   nextPlayTime += audioBuffer.duration;
 }
 
 function pumpAudioQueue() {
   if (!audioCtx || !outputGain || pcmQueue.length === 0) return;
+  trimExcessBufferIfLagging();
+
   const now = audioCtx.currentTime;
-  while (pcmQueue.length > 0 && nextPlayTime - now < 0.35) {
-    const chunk = pcmQueue.shift();
-    scheduleFloatSamples(chunk);
+  const bufferedAheadSec = Math.max(0, nextPlayTime - now);
+  const queuedSec = getQueuedSamplesCount() / LIVE_SAMPLE_RATE;
+
+  // Wait briefly until enough audio accumulates to absorb network jitter cleanly
+  if (bufferedAheadSec < 0.05 && queuedSec < MIN_START_BUFFER_SEC) {
+    return;
+  }
+
+  if (bufferedAheadSec < 0.65) {
+    const merged = drainQueuedPcmToBuffer();
+    if (merged && merged.length > 0) {
+      scheduleFloatSamples(merged);
+    }
   }
 }
 
