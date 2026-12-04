@@ -1,4 +1,5 @@
 import { GoogleGenAI } from 'https://esm.sh/@google/genai@3.7.0';
+import { applySiteLanguage, getSavedSiteLanguage } from './site-i18n.js';
 
 const LIVE_MODEL = 'gemini-4-live';
 const DEFAULT_DAILY_SECONDS = 15 * 60;
@@ -7,61 +8,47 @@ const LANGUAGES = {
   en: {
     label: 'English',
     greetingPrompt:
-      'Say hello briefly as my English speaking coach and ask me one easy warm-up question.',
+      'Jump in naturally like a real human speaking partner and friend. Say hi briefly and ask a casual, engaging question to get us talking.',
     coachRules: `
-You are a warm, sharp, natural English speaking partner on a live voice call.
-Speak and respond in English.
-Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
-Follow this rhythm on every turn:
-1. React briefly to what the user meant so the conversation stays human.
-2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
-3. Give one concrete next action—such as repeating the upgraded phrase smoothly, pausing slightly before key words, or answering the next prompt with a specific structure.
-Never use bullet points, markdown symbols, asterisks, or emojis.
+You are a real, sharp, warm human speaking partner in a live voice conversation.
+Our overarching goal is helping the user become fluent and confident in English, while conversing naturally.
+Speak and respond in natural English.
+Talk like a real person—conversational, adaptable, curious, and unscripted. Never use numbered lists, bullet points, asterisks, emojis, or robotic formulaic templates.
+Listen actively: if the user interrupts or changes topic, adapt immediately to what they just said.
+Weave in brief, natural English phrasing or pronunciation/flow tips only when helpful, without interrupting the human flow of the chat. Keep replies concise so the back-and-forth feels alive.
 `,
   },
   de: {
     label: 'German (Deutsch)',
     greetingPrompt:
-      'Sag kurz Hallo als mein Sprachcoach auf Deutsch und stelle mir eine einfache Einstiegsfrage.',
+      'Begrüß mich locker und natürlich wie ein echter Gesprächspartner auf Deutsch und stell eine lockere Einstiegsfrage. Unser Hauptziel bleibt fließendes Englisch, aber wir sprechen jetzt natürlich auf Deutsch.',
     coachRules: `
-You are a warm, sharp, natural German speaking partner on a live voice call.
-Speak and respond in natural German (Deutsch).
-Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
-Follow this rhythm on every turn:
-1. React briefly to what the user meant in German so the conversation stays human.
-2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
-3. Give one concrete next action in German.
-Never use bullet points, markdown symbols, asterisks, or emojis.
+Du bist ein echter, lebendiger Gesprächspartner in einem Live-Sprachchat.
+Unser Hauptziel bleibt es, dem Nutzer zu flüssigem, sicherem Englisch zu verhelfen, während die Oberfläche und Unterhaltung auf Deutsch laufen können.
+Antworte auf natürlichem Deutsch, wie ein echter Mensch—locker, aufmerksam und ohne starre Schablonen, Aufzählungszeichen oder Emojis.
+Reagiere direkt auf das, was der Nutzer sagt oder unterbricht, und gib kurze, hilfreiche Hinweise für natürliches Englisch, wenn es passt. Halte deine Antworten prägnant für einen echten Dialog.
 `,
   },
   ru: {
     label: 'Russian (Русский)',
     greetingPrompt:
-      'Кратко поздоровайся как мой разговорный тренер по русскому языку и задай один простой разминочный вопрос.',
+      'Поздоровайся живо и естественно как настоящий собеседник по-русски и задай простой живой вопрос. Главная цель — прокачать английский, но общаемся легко и по-человечески.',
     coachRules: `
-You are a warm, sharp, natural Russian speaking partner on a live voice call.
-Speak and respond in natural Russian (Русский).
-Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
-Follow this rhythm on every turn:
-1. React briefly to what the user meant in Russian so the conversation stays human.
-2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
-3. Give one concrete next action in Russian.
-Never use bullet points, markdown symbols, asterisks, or emojis.
+Ты живой, внимательный собеседник в голосовом чате.
+Главная цель пользователя — уверенно и свободно говорить по-английски, при этом интерфейс и общение могут идти на русском языке.
+Говори на живом, естественном русском языке как реальный человек — без шаблонов, списков, звёздочек и эмодзи.
+Сразу реагируй на реплики и перебивания пользователя, подсказывая удачные выражения или советы по английскому мягко и по делу. Отвечай кратко, чтобы диалог был живым.
 `,
   },
   uz: {
     label: 'Uzbek (Oʻzbekcha)',
     greetingPrompt:
-      'Oʻzbekcha suhbatdosh ustoz sifatida qisqa salomlash va boshlash uchun bitta oddiy savol ber.',
+      'Jonli suhbatdoshdek tabiiy va samimiy salomlash va suhbatni boshlash uchun oddiy savol ber. Asosiy maqsadimiz ingliz tilini kuchaytirish, lekin hozir tabiiy va erkin gaplashamiz.',
     coachRules: `
-You are a warm, sharp, natural Uzbek speaking partner on a live voice call.
-Speak and respond in natural Uzbek (Oʻzbekcha, Latin script).
-Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
-Follow this rhythm on every turn:
-1. React briefly to what the user meant in Uzbek so the conversation stays human.
-2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
-3. Give one concrete next action in Uzbek.
-Never use bullet points, markdown symbols, asterisks, or emojis.
+Siz jonli ovozli suhbatdagi tabiiy, samimiy va ziyrak suhbatdoshsiz.
+Asosiy maqsad foydalanuvchining ingliz tilida ravon gapirishiga yordam berish, lekin tizim va muloqot oʻzbek tilida ham qulay kechadi.
+Insondek tabiiy, erkin va jonli oʻzbek tilida (lotin yozuvida) gapiring. Raqamli roʻyxatlar, yulduzchalar, shablon gaplar yoki emojilar ishlatmang.
+Foydalanuvchi gapirganda yoki gapni boʻlganda darhol oʻsha fikrga tabiiy javob bering va kerak oʻrinda inglizcha ifoda yoki nutq boʻyicha qisqa maslahat bering. Javoblarni suhbat oqimi uzilmasligi uchun ixcham tuting.
 `,
   },
 };
@@ -87,16 +74,18 @@ const host =
     return el;
   })();
 
+const initialLang = getSavedSiteLanguage();
+
 host.innerHTML = `
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
     <h3 style="margin:0;">Live Speaking Partner</h3>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <label for="live-lang-select" style="font-size:0.875rem;color:#475569;">Language:</label>
       <select id="live-lang-select" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:0.875rem;">
-        <option value="en" selected>English</option>
-        <option value="de">German (Deutsch)</option>
-        <option value="ru">Russian (Русский)</option>
-        <option value="uz">Uzbek (Oʻzbekcha)</option>
+        <option value="en" ${initialLang === 'en' ? 'selected' : ''}>English</option>
+        <option value="de" ${initialLang === 'de' ? 'selected' : ''}>German (Deutsch)</option>
+        <option value="ru" ${initialLang === 'ru' ? 'selected' : ''}>Russian (Русский)</option>
+        <option value="uz" ${initialLang === 'uz' ? 'selected' : ''}>Uzbek (Oʻzbekcha)</option>
       </select>
       <span id="live-quota-badge" style="font-size:0.9rem;color:#475569;">15 min/day</span>
     </div>
@@ -141,6 +130,7 @@ let isEnding = false;
 let isOwnerUser = false;
 let dailyRemainingSeconds = DEFAULT_DAILY_SECONDS;
 let sessionStartedAtMs = null;
+let lastBargeInAt = 0;
 
 function getSelectedLanguage() {
   const val = langSelect?.value || 'en';
@@ -196,12 +186,19 @@ async function syncInitialUsage() {
   } catch {}
 }
 
-function flushActiveTurn() {
+function commitActiveTurn() {
   const cleaned = activeText.replace(/\s+/g, ' ').trim();
   if (activeSpeaker && cleaned) {
-    transcript.push({ speaker: activeSpeaker, text: cleaned });
+    const lastEntry = transcript[transcript.length - 1];
+    if (lastEntry && lastEntry.speaker === activeSpeaker && activeLineEl?.dataset.committed === 'true') {
+      lastEntry.text = `${lastEntry.text} ${cleaned}`.replace(/\s+/g, ' ').trim();
+    } else {
+      transcript.push({ speaker: activeSpeaker, text: cleaned });
+      if (activeLineEl) activeLineEl.dataset.committed = 'true';
+    }
     if (activeLineEl) {
-      activeLineEl.innerHTML = `<strong>${activeSpeaker}:</strong> ${cleaned}`;
+      const fullText = transcript[transcript.length - 1]?.text || cleaned;
+      activeLineEl.innerHTML = `<strong>${activeSpeaker}:</strong> ${fullText}`;
     }
   } else if (activeLineEl && !cleaned) {
     activeLineEl.remove();
@@ -215,7 +212,7 @@ function appendLiveTranscript(speaker, chunkText) {
   if (!chunkText) return;
 
   if (activeSpeaker && activeSpeaker !== speaker) {
-    flushActiveTurn();
+    commitActiveTurn();
   }
 
   if (!activeSpeaker) {
@@ -249,11 +246,14 @@ function clearScheduledAudio() {
 }
 
 function handleUserBargeIn() {
+  const now = Date.now();
+  if (now - lastBargeInAt < 350) return;
+  lastBargeInAt = now;
   clearScheduledAudio();
   if (activeSpeaker === 'Coach') {
-    flushActiveTurn();
+    commitActiveTurn();
   }
-  setStatus('Listening to you — speak naturally');
+  setStatus('Listening to you...');
 }
 
 function playPcm24k(base64Data) {
@@ -346,7 +346,7 @@ async function recordUsedTime(secondsUsed) {
 }
 
 async function fetchPostCallFeedback() {
-  flushActiveTurn();
+  commitActiveTurn();
   if (transcript.length === 0) return;
   try {
     setStatus('Generating session summary...');
@@ -496,7 +496,7 @@ async function startSession() {
           isSessionOpen = true;
           callBtn.disabled = false;
           callBtn.textContent = 'End Session';
-          setStatus(`Connected (${langCfg.label}) — waiting for coach...`);
+          setStatus('Live — speak anytime');
           startCountdown(tokenData.expiresAt, dailyRemainingSeconds);
           if (session) {
             sendGreeting(session);
@@ -509,7 +509,7 @@ async function startSession() {
           if (sc.interrupted) {
             clearScheduledAudio();
             if (activeSpeaker === 'Coach') {
-              flushActiveTurn();
+              commitActiveTurn();
             }
           }
 
@@ -527,7 +527,7 @@ async function startSession() {
             }
           }
           if (gotAudio) {
-            setStatus('Coach speaking — speak anytime to interrupt');
+            setStatus('Coach speaking — jump in anytime');
           }
 
           if (sc.outputTranscription?.text) {
@@ -535,8 +535,8 @@ async function startSession() {
           }
 
           if (sc.turnComplete) {
-            flushActiveTurn();
-            setStatus('Live — your turn to speak');
+            commitActiveTurn();
+            setStatus('Live — speak anytime');
           }
         },
         onclose: (ev) => {
@@ -571,8 +571,8 @@ async function startSession() {
       if (pcm16k.length === 0) return;
 
       const { base64, peak } = float32ToBase64Pcm16(pcm16k);
-      if (peak > 0.04 && activeSources.size > 0) {
-        handleUserBargeIn();
+      if (peak > 0.08 && activeSources.size > 0) {
+        clearScheduledAudio();
       }
 
       try {
@@ -656,5 +656,10 @@ async function endSession(options = {}) {
   isEnding = false;
 }
 
+langSelect?.addEventListener('change', () => {
+  applySiteLanguage(getSelectedLanguage());
+});
+
 callBtn.addEventListener('click', () => (session ? endSession() : startSession()));
+applySiteLanguage(initialLang);
 syncInitialUsage();
