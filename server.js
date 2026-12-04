@@ -417,6 +417,12 @@ app.get('/speaking-guide', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'speaking-guide.html'));
 });
 
+const { createSpeakingLiveRouter } = require("./routes/speakingLive");
+app.use(createSpeakingLiveRouter({
+  getPool: () => isfPgPool,
+  sessionSecret: process.env.SESSION_SECRET,
+}));
+
 app.get('/reading-writing', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'reading-writing.html'));
 });
