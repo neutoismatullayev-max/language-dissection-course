@@ -1,4 +1,4 @@
-import { GoogleGenAI } from 'https://esm.sh/@google/genai';
+import { GoogleGenAI } from 'https://esm.sh/@google/genai@3.7.0';
 
 const LIVE_MODEL = 'gemini-4-live';
 
@@ -33,10 +33,10 @@ host.innerHTML = `
     <h3 style="margin:0;">Live Speaking Partner</h3>
     <span id="live-quota-badge" style="font-size:0.9rem;color:#475569;">3 sessions/day (3 min max)</span>
   </div>
-  <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
+  <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
     <button id="live-call-btn" type="button" style="padding:10px 16px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Start Speaking Session</button>
     <span id="live-timer" style="font-variant-numeric:tabular-nums;font-weight:600;">03:00</span>
-    <span id="live-status" style="font-size:0.875rem;color:#64748b;"></span>
+    <span id="live-status" style="font-size:0.875rem;color:#475569;"></span>
   </div>
   <div id="live-transcript-box" style="margin-top:14px;min-height:96px;max-height:260px;overflow-y:auto;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;"></div>
   <div id="live-feedback-box" style="margin-top:14px;padding:12px;background:#f1f5f9;border-radius:8px;" hidden>
@@ -69,8 +69,9 @@ let activeText = '';
 let activeLineEl = null;
 let isEnding = false;
 
-function setStatus(msg) {
+function setStatus(msg, isError = false) {
   statusEl.textContent = msg || '';
+  statusEl.style.color = isError ? '#b91c1c' : '#475569';
 }
 
 function getAuthHeaders() {
@@ -129,19 +130,11 @@ function appendLiveTranscript(speaker, chunkText) {
 
 function clearScheduledAudio() {
   for (const src of activeSources) {
-    try {
-      src.stop();
-    } catch {}
-    try {
-      src.disconnect();
-    } catch {}
+    try { src.stop(); } catch {}
+    try { src.disconnect(); } catch {}
   }
   activeSources.clear();
-  if (audioCtx) {
-    nextPlayTime = audioCtx.currentTime;
-  } else {
-    nextPlayTime = 0;
-  }
+  nextPlayTime = audioCtx ? audioCtx.currentTime : 0;
 }
 
 function playPcm24k(base64Data) {
@@ -167,9 +160,7 @@ function playPcm24k(base64Data) {
   src.buffer = audioBuffer;
   src.connect(audioCtx.destination);
   activeSources.add(src);
-  src.onended = () => {
-    activeSources.delete(src);
-  };
+  src.onended = () => activeSources.delete(src);
 
   const now = audioCtx.currentTime;
   const startAt = Math.max(now + 0.02, nextPlayTime);
@@ -223,7 +214,7 @@ async function fetchPostCallFeedback() {
       body: JSON.stringify({ transcript }),
     });
     if (!res.ok) {
-      setStatus('');
+      setStatus('Could not load session summary.', true);
       return;
     }
     const data = await res.json();
@@ -234,7 +225,7 @@ async function fetchPostCallFeedback() {
     setStatus('');
   } catch (err) {
     console.error('Feedback error:', err);
-    setStatus('');
+    setStatus('Feedback request failed.', true);
   }
 }
 
@@ -286,8 +277,10 @@ async function startSession() {
     const tokenData = await tokenRes.json();
 
     if (!tokenRes.ok) {
-      alert(tokenData.error || 'Could not start session.');
-      await endSession({ skipFeedback: true });
+      const msg = tokenData.error || `Token request failed (${tokenRes.status})`;
+      setStatus(msg, true);
+      alert(msg);
+      await endSession({ skipFeedback: true, keepStatus: true });
       return;
     }
 
@@ -321,7 +314,7 @@ async function startSession() {
         onopen: () => {
           callBtn.disabled = false;
           callBtn.textContent = 'End Session';
-          setStatus('Live — speak naturally');
+          setStatus('Connected — waiting for coach...');
           startTimer(tokenData.expiresAt);
           try {
             session.sendClientContent({
@@ -330,7 +323,7 @@ async function startSession() {
                   role: 'user',
                   parts: [
                     {
-                      text: 'Greet me briefly as my English speaking partner and ask a quick warm-up question so I can start speaking.',
+                      text: 'Say hello briefly as my English speaking coach and ask me one easy warm-up question.',
                     },
                   ],
                 },
@@ -339,9 +332,11 @@ async function startSession() {
             });
           } catch (err) {
             console.error('Initial prompt error:', err);
+            setStatus(`Prompt error: ${err.message || err}`, true);
           }
         },
         onmessage: (msg) => {
+          console.debug('Live msg keys:', Object.keys(msg || {}), msg);
           const sc = msg?.serverContent;
           if (!sc) return;
 
@@ -357,10 +352,15 @@ async function startSession() {
           }
 
           const parts = sc.modelTurn?.parts || [];
+          let gotAudio = false;
           for (const part of parts) {
             if (part.inlineData?.data && String(part.inlineData.mimeType || 'audio/pcm').startsWith('audio/')) {
               playPcm24k(part.inlineData.data);
+              gotAudio = true;
             }
+          }
+          if (gotAudio) {
+            setStatus('Coach speaking — speak anytime to interrupt');
           }
 
           if (sc.outputTranscription?.text) {
@@ -369,14 +369,20 @@ async function startSession() {
 
           if (sc.turnComplete) {
             flushActiveTurn();
+            setStatus('Live — your turn to speak');
           }
         },
-        onclose: () => {
-          endSession();
+        onclose: (ev) => {
+          console.warn('Live session closed:', ev);
+          if (!isEnding) {
+            setStatus(`Session closed (${ev?.code || ''} ${ev?.reason || ''})`.trim(), true);
+          }
+          endSession({ keepStatus: true });
         },
         onerror: (err) => {
           console.error('Live session error:', err);
-          endSession();
+          setStatus(`Live error: ${err?.message || err}`, true);
+          endSession({ keepStatus: true });
         },
       },
     });
@@ -408,8 +414,8 @@ async function startSession() {
     silentGain.connect(audioCtx.destination);
   } catch (err) {
     console.error('Failed to start speaking session:', err);
-    setStatus('Could not start microphone or live connection.');
-    await endSession({ skipFeedback: true });
+    setStatus(`Start failed: ${err?.message || err}`, true);
+    await endSession({ skipFeedback: true, keepStatus: true });
   }
 }
 
@@ -457,7 +463,7 @@ async function endSession(options = {}) {
 
   if (!options.skipFeedback) {
     await fetchPostCallFeedback();
-  } else {
+  } else if (!options.keepStatus) {
     setStatus('');
   }
 
