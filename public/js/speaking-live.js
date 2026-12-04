@@ -83,6 +83,7 @@ host.innerHTML = `
   </div>
   <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
     <button id="live-call-btn" type="button" style="padding:10px 16px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Start Speaking Session</button>
+    <button id="live-download-pdf-btn" type="button" style="padding:10px 14px;border-radius:8px;border:1px solid #0f172a;background:#fff;color:#0f172a;cursor:pointer;font-weight:600;">Download Transcript (PDF)</button>
     <span id="live-timer" style="font-variant-numeric:tabular-nums;font-weight:600;">15:00</span>
     <span id="live-mic-meter" style="font-size:0.8rem;padding:3px 8px;border-radius:999px;background:#f1f5f9;color:#475569;">Mic: idle</span>
     <span id="live-status" style="font-size:0.875rem;color:#475569;"></span>
