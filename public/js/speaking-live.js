@@ -360,6 +360,31 @@ async function startSession() {
       httpOptions: { apiVersion: 'v1beta' },
     });
 
+    let greetingSent = false;
+    const sendGreeting = (liveSession) => {
+      if (!liveSession || greetingSent || isEnding) return;
+      greetingSent = true;
+      try {
+        liveSession.sendClientContent({
+          turns: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text: "Say hello briefly as my English speaking coach and ask me one easy warm-up question.",
+                },
+              ],
+            },
+          ],
+          turnComplete: true,
+        });
+      } catch (err) {
+        greetingSent = false;
+        console.error("Initial prompt error:", err);
+        setStatus(`Prompt error: ${err.message || err}`, true);
+      }
+    };
+
     session = await ai.live.connect({
       model: LIVE_MODEL,
       config: {
@@ -380,27 +405,9 @@ async function startSession() {
       callbacks: {
         onopen: () => {
           callBtn.disabled = false;
-          callBtn.textContent = 'End Session';
-          setStatus('Connected — waiting for coach...');
+          callBtn.textContent = "End Session";
+          setStatus("Connected — waiting for coach...");
           startCountdown(tokenData.expiresAt, dailyRemainingSeconds);
-          try {
-            session.sendClientContent({
-              turns: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: 'Say hello briefly as my English speaking coach and ask me one easy warm-up question.',
-                    },
-                  ],
-                },
-              ],
-              turnComplete: true,
-            });
-          } catch (err) {
-            console.error('Initial prompt error:', err);
-            setStatus(`Prompt error: ${err.message || err}`, true);
-          }
         },
         onmessage: (msg) => {
           const sc = msg?.serverContent;
@@ -452,6 +459,8 @@ async function startSession() {
         },
       },
     });
+
+    sendGreeting(session);
 
     const inputRate = audioCtx.sampleRate || 48000;
     micSource = audioCtx.createMediaStreamSource(micStream);
