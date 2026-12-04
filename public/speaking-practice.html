@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speaking &amp; Analysis Session</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --ink: #111111;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --orb: #1c1917;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid transparent;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .back-link:hover {
+      background: var(--surface);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--bg);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .topic-select {
+      max-width: 260px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px 36px;
+      text-align: center;
+    }
+
+    .speaker-title {
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: clamp(1.9rem, 3.5vw, 2.5rem);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .timer {
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .prompt-line {
+      margin: 14px auto 0;
+      max-width: 540px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .orb-wrap {
+      margin: 44px 0 48px;
+      display: grid;
+      place-items: center;
+    }
+
+    .orb {
+      width: 156px;
+      height: 156px;
+      border-radius: 999px;
+      background: var(--orb);
+      transition: transform 0.28s ease, opacity 0.25s ease, box-shadow 0.28s ease;
+      box-shadow: 0 12px 32px rgba(17, 17, 17, 0.12);
+    }
+
+    .orb.active {
+      transform: scale(1.06);
+      box-shadow: 0 0 0 14px rgba(17, 17, 17, 0.05), 0 16px 36px rgba(17, 17, 17, 0.18);
+    }
+
+    .orb.muted {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+
+    .dock {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--bg);
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .dock-btn {
+      border: none;
+      border-right: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 15px 24px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .dock-btn:last-child {
+      border-right: none;
+    }
+
+    .dock-btn:hover {
+      background: var(--surface);
+    }
+
+    .dock-btn[aria-pressed="true"] {
+      background: #f3f4f6;
+    }
+
+    .drawer {
+      width: 100%;
+      max-width: 620px;
+      margin-top: 24px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      text-align: left;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--ink);
+      display: none;
+    }
+
+    .drawer.open {
+      display: block;
+    }
+
+    .drawer h2 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .drawer-meta {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="back-link">&larr; Back</a>
+
+    <div class="mode-switch" role="group" aria-label="Session focus">
+      <button type="button" class="mode-btn active" data-mode="topic">Topic Speaking</button>
+      <button type="button" class="mode-btn" data-mode="analysis">Analysis</button>
+    </div>
+
+    <select id="prompt-select" class="topic-select" aria-label="Select speaking or analysis prompt"></select>
+  </header>
+
+  <main class="stage">
+    <h1 id="session-heading" class="speaker-title">Topic</h1>
+    <div id="session-timer" class="timer">00:00</div>
+    <p id="prompt-text" class="prompt-line"></p>
+
+    <div class="orb-wrap">
+      <div id="session-orb" class="orb active" aria-hidden="true"></div>
+    </div>
+
+    <div class="dock" role="group" aria-label="Session controls">
+      <button type="button" id="mute-btn" class="dock-btn" aria-pressed="false">
+        <span id="mute-icon">&#127908;</span>
+        <span id="mute-label">Mute</span>
+      </button>
+      <button type="button" id="analyze-btn" class="dock-btn" aria-pressed="false">
+        <span>&#9632;</span>
+        <span>Analyze</span>
+      </button>
+      <button type="button" id="end-btn" class="dock-btn">
+        <span>&#9632;</span>
+        <span id="end-label">End session</span>
+      </button>
+    </div>
+
+    <section id="analysis-drawer" class="drawer" aria-live="polite">
+      <h2>Speaking &amp; Analysis Notes</h2>
+      <div id="transcript-output">No spoken lines captured yet. Speak aloud or click Analyze to review your prompt framing.</div>
+      <div id="analysis-output" class="drawer-meta"></div>
+    </section>
+  </main>
+
+  <script>
+    const PROMPTS = {
+      topic: [
+        {
+          title: "Cultural Identity vs. Convenience",
+          prompt: "Speak for one minute on how global tools reshape everyday language and cultural identity."
+        },
+        {
+          title: "Technology & Attention",
+          prompt: "Give your unfiltered view on whether instant access helps or weakens deep focus."
+        },
+        {
+          title: "Habit & Decisive Action",
+          prompt: "Argue a clear position on why small daily habits beat sporadic bursts of effort."
+        }
+      ],
+      analysis: [
+        {
+          title: "Contrast & Concession Analysis",
+          prompt: "Break down the tension between practical convenience and cultural identity, then state your counter-claim."
+        },
+        {
+          title: "Claim, Evidence & Assumption",
+          prompt: "Analyze a strong statement on modern communication: identify its core claim, hidden assumption, and rebuttal."
+        },
+        {
+          title: "Synthesize & Reframe",
+          prompt: "Summarize a complex idea in two plain sentences, then reframe it with a concrete real-world example."
+        }
+      ]
+    };
+
+    let mode = "topic";
+    let ended = false;
+    let muted = false;
+    let seconds = 0;
+    let transcript = "";
+
+    const headingEl = document.getElementById("session-heading");
+    const timerEl = document.getElementById("session-timer");
+    const promptEl = document.getElementById("prompt-text");
+    const selectEl = document.getElementById("prompt-select");
+    const orbEl = document.getElementById("session-orb");
+    const muteBtn = document.getElementById("mute-btn");
+    const muteLabel = document.getElementById("mute-label");
+    const analyzeBtn = document.getElementById("analyze-btn");
+    const endBtn = document.getElementById("end-btn");
+    const endLabel = document.getElementById("end-label");
+    const drawerEl = document.getElementById("analysis-drawer");
+    const transcriptEl = document.getElementById("transcript-output");
+    const analysisEl = document.getElementById("analysis-output");
+
+    function formatTime(totalSec) {
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    function populatePrompts() {
+      const list = PROMPTS[mode];
+      selectEl.innerHTML = list
+        .map((item, idx) => `<option value="${idx}">${item.title}</option>`)
+        .join("");
+      syncPrompt();
+    }
+
+    function syncPrompt() {
+      const item = PROMPTS[mode][Number(selectEl.value) || 0] || PROMPTS[mode][0];
+      headingEl.textContent = mode === "analysis" ? "Analysis" : "Topic";
+      promptEl.textContent = item.prompt;
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = "en-US";
+      recognition.onresult = (event) => {
+        let combined = "";
+        for (let i = 0; i < event.results.length; i += 1) {
+          combined += event.results[i][0].transcript + " ";
+        }
+        transcript = combined.trim();
+        if (transcript) {
+          transcriptEl.textContent = transcript;
+        }
+      };
+    }
+
+    function syncMicState() {
+      const shouldListen = !ended && !muted;
+      orbEl.classList.toggle("muted", muted || ended);
+      orbEl.classList.toggle("active", shouldListen);
+      muteBtn.setAttribute("aria-pressed", String(muted));
+      muteLabel.textContent = muted ? "Unmute" : "Mute";
+      if (!recognition) return;
+      try {
+        if (shouldListen) recognition.start();
+        else recognition.stop();
+      } catch (_) {
+        // Ignore duplicate start/stop state transitions
+      }
+    }
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        populatePrompts();
+      });
+    });
+
+    selectEl.addEventListener("change", syncPrompt);
+
+    muteBtn.addEventListener("click", () => {
+      if (ended) return;
+      muted = !muted;
+      syncMicState();
+    });
+
+    analyzeBtn.addEventListener("click", () => {
+      const isOpen = drawerEl.classList.toggle("open");
+      analyzeBtn.setAttribute("aria-pressed", String(isOpen));
+      const words = transcript ? transcript.split(/\s+/).filter(Boolean).length : 0;
+      const wpm = seconds > 0 && words > 0 ? Math.round((words / seconds) * 60) : 0;
+      analysisEl.textContent = words > 0
+        ? `Captured ${words} words in ${formatTime(seconds)}${wpm ? ` (~${wpm} WPM)` : ""}. Focus: ${mode === "analysis" ? "claim, evidence, and contrast" : "clear stance and flow"}.`
+        : SpeechRec
+          ? "Microphone ready. Speak your response or analysis to capture a live word count and pace."
+          : "Live browser speech recognition isn't available here—use this space to structure your spoken points and analysis.";
+    });
+
+    endBtn.addEventListener("click", () => {
+      ended = !ended;
+      endLabel.textContent = ended ? "Restart" : "End session";
+      if (!ended) {
+        seconds = 0;
+        timerEl.textContent = "00:00";
+        muted = false;
+      }
+      syncMicState();
+    });
+
+    setInterval(() => {
+      if (ended || muted) return;
+      seconds += 1;
+      timerEl.textContent = formatTime(seconds);
+    }, 1000);
+
+    populatePrompts();
+    syncMicState();
+  </script>
+</body>
+</html>

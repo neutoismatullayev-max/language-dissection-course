@@ -64,16 +64,17 @@
       const current = articles.find((a) => a.id === activeId) || articles[0];
       if (!current) return;
 
-      const paragraphs = String(current.body_text || "")
-        .split(/\n\s*\n/)
-        .map((p) => p.trim())
-        .filter(Boolean);
+      const rawText = String(current.body_text ?? current.body ?? "").trim();
+      const splitChunks = rawText.includes("\n\n") || /\r?\n\s*\r?\n/.test(rawText)
+        ? rawText.split(/\r?\n\s*\r?\n/)
+        : rawText.split(/\r?\n/);
+      const paragraphs = splitChunks.map((p) => p.trim()).filter(Boolean);
 
       const pageUrl = encodeURIComponent(window.location.href);
       const shareTitle = encodeURIComponent(current.title || "Article Study");
 
       host.innerHTML = `
-        <section style="max-width:1100px;margin:24px auto 32px;padding:0 16px;">
+        <section style="max-width:1100px;margin:24px auto 32px;padding:0 16px 88px;">
           <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;box-shadow:0 4px 16px rgba(15,23,42,0.04);">
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -115,8 +116,17 @@
                   </div>
                 ` : ""}
 
-                <div style="display:grid;gap:14px;font-size:0.96rem;line-height:1.72;color:#1e293b;">
-                  ${paragraphs.map((p) => `<p style="margin:0;">${p}</p>`).join("")}
+                <div style="margin-top:6px;">
+                  <div style="font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;">
+                    Article
+                  </div>
+                  <div style="display:grid;gap:14px;font-size:0.98rem;line-height:1.75;color:#1e293b;">
+                    ${
+                      paragraphs.length
+                        ? paragraphs.map((p) => `<p style="margin:0;">${p}</p>`).join("")
+                        : `<p style="margin:0;color:#64748b;font-style:italic;">No article body text saved yet. Click "Edit Current" to add the full passage.</p>`
+                    }
+                  </div>
                 </div>
               </div>
 
@@ -163,44 +173,104 @@
         });
       });
 
+
+      function openArticleEditor(mode, initial = {}) {
+        return new Promise((resolve) => {
+          const existing = document.getElementById("art-composer-backdrop");
+          if (existing) existing.remove();
+
+          const backdrop = document.createElement("div");
+          backdrop.id = "art-composer-backdrop";
+          backdrop.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,0.52);backdrop-filter:blur(8px);";
+
+          const esc = (v) => String(v ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/"/g, "&quot;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+
+          backdrop.innerHTML = `
+            <form id="art-composer-form" style="width:100%;max-width:680px;max-height:90vh;overflow:auto;background:rgba(255,255,255,0.96);color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(15,23,42,0.28);display:grid;gap:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <h2 style="margin:0;font-size:1.15rem;">${mode === "edit" ? "Edit Article" : "Publish New Article"}</h2>
+                <button type="button" id="art-modal-close" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">✕</button>
+              </div>
+              <div id="art-modal-err" style="display:none;padding:8px 12px;border-radius:8px;background:#fef2f2;color:#b91c1c;font-size:0.84rem;"></div>
+              <label style="display:grid;gap:5px;font-size:0.84rem;font-weight:600;">
+                Title *
+                <input name="title" type="text" value="${esc(initial.title || "")}" placeholder="Enter article title" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.92rem;font-weight:400;" />
+              </label>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+                <label style="display:grid;gap:5px;font-size:0.84rem;font-weight:600;">
+                  Category
+                  <input name="category" type="text" value="${esc(initial.category || "Study Techniques")}" placeholder="Study Techniques" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;font-weight:400;" />
+                </label>
+                <label style="display:grid;gap:5px;font-size:0.84rem;font-weight:600;">
+                  Hero Image URL
+                  <input name="hero_image_url" type="text" value="${esc(initial.hero_image_url ?? "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80")}" placeholder="https://..." style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;font-weight:400;" />
+                </label>
+              </div>
+              <label style="display:grid;gap:5px;font-size:0.84rem;font-weight:600;">
+                Study Instructions
+                <textarea name="instructions" rows="2" placeholder="How should learners approach this passage?" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;font-weight:400;resize:vertical;">${esc(initial.instructions || "")}</textarea>
+              </label>
+              <label style="display:grid;gap:5px;font-size:0.84rem;font-weight:600;">
+                Article Body * (separate paragraphs with a blank line)
+                <textarea name="body_text" rows="9" placeholder="Paste or write the full article text here..." style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.92rem;line-height:1.55;font-weight:400;resize:vertical;">${esc(initial.body_text || "")}</textarea>
+              </label>
+              <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:4px;">
+                <button type="button" id="art-modal-cancel" style="padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600;">Cancel</button>
+                <button type="submit" style="padding:8px 16px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;font-weight:600;">${mode === "edit" ? "Save Changes" : "Publish Article"}</button>
+              </div>
+            </form>
+          `;
+
+          document.body.appendChild(backdrop);
+          const form = backdrop.querySelector("#art-composer-form");
+          const errBox = backdrop.querySelector("#art-modal-err");
+          const titleInput = form.elements.title;
+          const bodyInput = form.elements.body_text;
+
+          const cleanup = (val) => {
+            document.removeEventListener("keydown", onKey);
+            backdrop.remove();
+            resolve(val);
+          };
+          const onKey = (e) => {
+            if (e.key === "Escape") cleanup(null);
+          };
+          document.addEventListener("keydown", onKey);
+          backdrop.querySelector("#art-modal-close").addEventListener("click", () => cleanup(null));
+          backdrop.querySelector("#art-modal-cancel").addEventListener("click", () => cleanup(null));
+          backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) cleanup(null);
+          });
+
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const title = String(form.elements.title.value || "").trim();
+            const category = String(form.elements.category.value || "").trim() || "Study Techniques";
+            const hero_image_url = String(form.elements.hero_image_url.value || "").trim();
+            const instructions = String(form.elements.instructions.value || "").trim();
+            const body_text = String(form.elements.body_text.value || "").trim();
+            if (!title || !body_text) {
+              errBox.textContent = "Title and article body are both required.";
+              errBox.style.display = "block";
+              return;
+            }
+            cleanup({ title, category, hero_image_url, instructions, body_text });
+          });
+
+          setTimeout(() => titleInput.focus(), 30);
+        });
+      }
+
       host.querySelector("#art-add").addEventListener("click", async () => {
-        const ask = async (label, defVal = "") => {
-          if (typeof window.glassPrompt === "function") {
-            return await window.glassPrompt(label, defVal);
-          }
-          return prompt(label, defVal);
-        };
-        const rawTitle = await ask("Article title:");
-        if (rawTitle === null) return;
-        const title = String(rawTitle).trim();
-        if (!title) {
-          statusMsg = "Please enter an article title before saving.";
-          render();
-          return;
-        }
-        const rawCategory = await ask("Category badge:", "Study Techniques");
-        if (rawCategory === null) return;
-        const category = String(rawCategory).trim() || "Study Techniques";
-
-        const rawHero = await ask("Hero image URL:", "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80");
-        if (rawHero === null) return;
-        const hero_image_url = String(rawHero).trim();
-
-        const rawInstructions = await ask("Study instructions:", "");
-        if (rawInstructions === null) return;
-        const instructions = String(rawInstructions).trim();
-
-        const rawBody = await ask("Article body (separate paragraphs with blank lines):");
-        if (rawBody === null) return;
-        const body_text = String(rawBody).trim();
-        if (!body_text) {
-          statusMsg = "Please enter the article body text before saving.";
-          render();
-          return;
-        }
+        const payload = await openArticleEditor("create");
+        if (!payload) return;
         try {
           statusMsg = "";
-          const out = await apiCall("/api/study-articles", "POST", { title, category, hero_image_url, instructions, body_text });
+          const out = await apiCall("/api/study-articles", "POST", payload);
           if (out.article) activeId = out.article.id;
           await refresh();
         } catch (err) {
@@ -210,19 +280,11 @@
       });
 
       host.querySelector("#art-edit").addEventListener("click", async () => {
-        const title = prompt("Article title:", current.title);
-        if (title === null) return;
-        const category = prompt("Category badge:", current.category || "Study Techniques");
-        if (category === null) return;
-        const hero_image_url = prompt("Hero image URL:", current.hero_image_url || "");
-        if (hero_image_url === null) return;
-        const instructions = prompt("Study instructions:", current.instructions || "");
-        if (instructions === null) return;
-        const body_text = prompt("Article body:", current.body_text || "");
-        if (body_text === null) return;
+        const payload = await openArticleEditor("edit", current);
+        if (!payload) return;
         try {
           statusMsg = "";
-          await apiCall("/api/study-articles/" + current.id, "PUT", { title, category, hero_image_url, instructions, body_text });
+          await apiCall("/api/study-articles/" + current.id, "PUT", payload);
           await refresh();
         } catch (err) {
           statusMsg = err.message;

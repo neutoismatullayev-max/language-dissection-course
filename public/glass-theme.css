@@ -1,7 +1,10 @@
 button,
-.btn,
-[role="button"] {
+.btn {
   border-radius: 999px;
+}
+
+[role="button"] {
+  border-radius: 14px;
   background: linear-gradient(165deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
