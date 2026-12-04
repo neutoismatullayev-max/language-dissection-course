@@ -262,7 +262,7 @@
   <main class="stage">
     <h1 id="session-heading" class="speaker-title">Topic</h1>
     <div id="session-timer" class="timer">00:00</div>
-    <div id="session-status" class="status-pill">Listening</div>
+    <div id="session-status" class="status-pill">Connecting...</div>
     <p id="prompt-text" class="prompt-line"></p>
 
     <div class="orb-wrap">
@@ -331,7 +331,7 @@
     let orbState = "listening";
     let seconds = 0;
     let notesEntries = [
-      "**Mentor ready:** Speak naturally—when you jump in, I will stop immediately. Use **bold**, *italics*, or __underlined key phrases__ in your notes."
+      "**Live WebRTC voice:** Speak naturally—when you jump in, I stop immediately. Use **bold**, *italics*, or __underlined key phrases__ in notes."
     ];
     let pc = null;
     let localStream = null;
@@ -413,16 +413,18 @@
       });
     }
 
-    function setOrbState(nextState) {
+    function setOrbState(nextState, customLabel) {
       orbState = nextState;
       orbEl.classList.remove("listening", "thinking", "speaking", "muted");
       if (ended || muted) {
         orbEl.classList.add("muted");
-        statusEl.textContent = ended ? "Session ended" : "Muted";
+        statusEl.textContent = customLabel || (ended ? "Session ended" : "Muted");
         return;
       }
       orbEl.classList.add(nextState);
-      if (nextState === "speaking") {
+      if (customLabel) {
+        statusEl.textContent = customLabel;
+      } else if (nextState === "speaking") {
         statusEl.textContent = "Partner speaking (speak to interrupt)";
       } else if (nextState === "thinking") {
         statusEl.textContent = "Thinking...";
@@ -502,7 +504,8 @@
         const clean = msg.transcript.trim();
         addNoteEntry(`*Partner:* __${mode === "analysis" ? "Analysis note" : "Response"}__ — ${clean}`);
       } else if (msg.type === "error" && msg.error?.message) {
-        analysisEl.textContent = `Realtime notice: ${msg.error.message}`;
+        drawerEl.classList.add("open");
+        analysisEl.innerHTML = formatRichInline(`**Error:** ${msg.error.message}`);
       }
     }
 
@@ -511,7 +514,7 @@
       connecting = true;
       cleanupRealtime();
       allowPartnerAudio();
-      setOrbState("listening");
+      setOrbState("listening", "Connecting...");
 
       try {
         const activePrompt = getActivePrompt();
@@ -526,13 +529,18 @@
         });
         const sessionData = await sessionRes.json().catch(() => ({}));
         if (!sessionRes.ok || !sessionData.client_secret) {
-          analysisEl.textContent = sessionData.error || "Configure OPENAI_API_KEY in .env or Render to enable live voice.";
+          const msg = sessionData.error || "Could not create Realtime session.";
+          setOrbState("muted", "Session error");
+          drawerEl.classList.add("open");
+          analysisEl.innerHTML = formatRichInline(`**Session error:** ${msg}`);
           connecting = false;
           return;
         }
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          analysisEl.textContent = "Microphone access requires HTTPS or localhost in a WebRTC-capable browser.";
+          setOrbState("muted", "Mic unavailable");
+          drawerEl.classList.add("open");
+          analysisEl.innerHTML = formatRichInline("**Error:** Microphone requires HTTPS or localhost.");
           connecting = false;
           return;
         }
@@ -543,6 +551,7 @@
         pc.ontrack = (event) => {
           if (partnerAudioEl && event.streams && event.streams[0]) {
             partnerAudioEl.srcObject = event.streams[0];
+            partnerAudioEl.play().catch(() => {});
           }
         };
 
@@ -568,7 +577,9 @@
 
         if (!sdpRes.ok) {
           const errText = await sdpRes.text().catch(() => "");
-          analysisEl.textContent = `WebRTC connection failed (${sdpRes.status}): ${errText || "check model/voice settings"}`;
+          setOrbState("muted", "Connection failed");
+          drawerEl.classList.add("open");
+          analysisEl.innerHTML = formatRichInline(`**WebRTC error (${sdpRes.status}):** ${errText || "check model/voice"}`);
           cleanupRealtime();
           connecting = false;
           return;
@@ -576,11 +587,14 @@
 
         const answerSdp = await sdpRes.text();
         await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
+        setOrbState("listening");
         analysisEl.innerHTML = formatRichInline(
           `Connected (${sessionData.model || "realtime"}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
         );
       } catch (err) {
-        analysisEl.textContent = `Voice setup notice: ${err.message || "could not start microphone session."}`;
+        setOrbState("muted", "Mic / connection error");
+        drawerEl.classList.add("open");
+        analysisEl.innerHTML = formatRichInline(`**Notice:** ${err.message || "could not start voice session."}`);
         cleanupRealtime();
       } finally {
         connecting = false;
