@@ -165,9 +165,9 @@
       });
 
       host.querySelector("#spk-add-topic").addEventListener("click", async () => {
-        const title = await glassPrompt("New Speaking Topic title (Part " + state.part + "):");
+        const title = prompt("New Speaking Topic title (Part " + state.part + "):");
         if (!title) return;
-        const description = await glassPrompt("Short description (optional):") || "";
+        const description = prompt("Short description (optional):") || "";
         try {
           state.statusMsg = "";
           await apiCall("/api/speaking/topics", "POST", { part: state.part, title, description });
@@ -191,9 +191,9 @@
           const id = Number(btn.getAttribute("data-edit-topic"));
           const current = state.topics.find((x) => x.id === id);
           if (!current) return;
-          const title = await glassPrompt("Topic title:", current.title);
+          const title = prompt("Topic title:", current.title);
           if (title === null) return;
-          const status = await glassPrompt("Status (e.g. Not Started, In Progress, Completed):", current.status || "Not Started");
+          const status = prompt("Status (e.g. Not Started, In Progress, Completed):", current.status || "Not Started");
           if (status === null) return;
           try {
             state.statusMsg = "";
@@ -224,12 +224,12 @@
       host.querySelectorAll("[data-add-sample]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const topicId = Number(btn.getAttribute("data-add-sample"));
-          const title = await glassPrompt("Response title:", "Firdavs's Response");
+          const title = prompt("Response title:", "Firdavs's Response");
           if (!title) return;
-          const prompt_text = await glassPrompt("Speaking question / prompt:") || "";
-          const sample_response = await glassPrompt("Firdavs's response / transcript:") || "";
-          const teacher_note = await glassPrompt("Coaching / band note:") || "";
-          const audio_url = await glassPrompt("Recorded audio URL (optional):") || "";
+          const prompt_text = prompt("Speaking question / prompt:") || "";
+          const sample_response = prompt("Firdavs's response / transcript:") || "";
+          const teacher_note = prompt("Coaching / band note:") || "";
+          const audio_url = prompt("Recorded audio URL (optional):") || "";
           try {
             state.statusMsg = "";
             state.expandedId = topicId;
@@ -255,13 +255,13 @@
           const topic = state.topics.find((t) => t.id === topicId);
           const cur = (topic && topic.samples || []).find((s) => s.id === sampleId);
           if (!cur) return;
-          const title = await glassPrompt("Sample title:", cur.title);
+          const title = prompt("Sample title:", cur.title);
           if (title === null) return;
-          const sample_response = await glassPrompt("Firdavs's response:", cur.sample_response || "");
+          const sample_response = prompt("Firdavs's response:", cur.sample_response || "");
           if (sample_response === null) return;
-          const teacher_note = await glassPrompt("Coaching note:", cur.teacher_note || "");
+          const teacher_note = prompt("Coaching note:", cur.teacher_note || "");
           if (teacher_note === null) return;
-          const audio_url = await glassPrompt("Recorded audio URL (optional):", cur.audio_url || "");
+          const audio_url = prompt("Recorded audio URL (optional):", cur.audio_url || "");
           if (audio_url === null) return;
           try {
             state.statusMsg = "";

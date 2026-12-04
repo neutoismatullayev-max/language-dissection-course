@@ -164,12 +164,40 @@
       });
 
       host.querySelector("#art-add").addEventListener("click", async () => {
-        const title = await glassPrompt("Article title:");
-        if (!title) return;
-        const category = await glassPrompt("Category badge:", "Study Techniques") || "Study Techniques";
-        const hero_image_url = await glassPrompt("Hero image URL:", "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80") || "";
-        const instructions = await glassPrompt("Study instructions:") || "";
-        const body_text = await glassPrompt("Article body (separate paragraphs with blank lines):") || "";
+        const ask = async (label, defVal = "") => {
+          if (typeof window.glassPrompt === "function") {
+            return await window.glassPrompt(label, defVal);
+          }
+          return prompt(label, defVal);
+        };
+        const rawTitle = await ask("Article title:");
+        if (rawTitle === null) return;
+        const title = String(rawTitle).trim();
+        if (!title) {
+          statusMsg = "Please enter an article title before saving.";
+          render();
+          return;
+        }
+        const rawCategory = await ask("Category badge:", "Study Techniques");
+        if (rawCategory === null) return;
+        const category = String(rawCategory).trim() || "Study Techniques";
+
+        const rawHero = await ask("Hero image URL:", "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80");
+        if (rawHero === null) return;
+        const hero_image_url = String(rawHero).trim();
+
+        const rawInstructions = await ask("Study instructions:", "");
+        if (rawInstructions === null) return;
+        const instructions = String(rawInstructions).trim();
+
+        const rawBody = await ask("Article body (separate paragraphs with blank lines):");
+        if (rawBody === null) return;
+        const body_text = String(rawBody).trim();
+        if (!body_text) {
+          statusMsg = "Please enter the article body text before saving.";
+          render();
+          return;
+        }
         try {
           statusMsg = "";
           const out = await apiCall("/api/study-articles", "POST", { title, category, hero_image_url, instructions, body_text });
@@ -182,15 +210,15 @@
       });
 
       host.querySelector("#art-edit").addEventListener("click", async () => {
-        const title = await glassPrompt("Article title:", current.title);
+        const title = prompt("Article title:", current.title);
         if (title === null) return;
-        const category = await glassPrompt("Category badge:", current.category || "Study Techniques");
+        const category = prompt("Category badge:", current.category || "Study Techniques");
         if (category === null) return;
-        const hero_image_url = await glassPrompt("Hero image URL:", current.hero_image_url || "");
+        const hero_image_url = prompt("Hero image URL:", current.hero_image_url || "");
         if (hero_image_url === null) return;
-        const instructions = await glassPrompt("Study instructions:", current.instructions || "");
+        const instructions = prompt("Study instructions:", current.instructions || "");
         if (instructions === null) return;
-        const body_text = await glassPrompt("Article body:", current.body_text || "");
+        const body_text = prompt("Article body:", current.body_text || "");
         if (body_text === null) return;
         try {
           statusMsg = "";
