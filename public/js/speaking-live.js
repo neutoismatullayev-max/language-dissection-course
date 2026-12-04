@@ -1,5 +1,17 @@
 import { GoogleGenAI } from 'https://esm.sh/@google/genai';
 
+const LIVE_MODEL = 'gemini-4-live';
+
+const LIVE_COACH_INSTRUCTIONS = `
+You are a warm, sharp, natural English speaking partner on a live voice call.
+Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
+Follow this rhythm on every turn:
+1. React briefly to what the user meant so the conversation stays human.
+2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
+3. Give one concrete next action—such as repeating the upgraded phrase smoothly, pausing slightly before key words, or answering the next prompt with a specific structure.
+Never use bullet points, markdown symbols, asterisks, or emojis.
+`;
+
 const host =
   document.getElementById('speaking-live-coach-root') ||
   (() => {
@@ -18,14 +30,15 @@ const host =
 
 host.innerHTML = `
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-    <h3 style="margin:0;">Live Speaking Partner (Gemini Live)</h3>
+    <h3 style="margin:0;">Live Speaking Partner</h3>
     <span id="live-quota-badge" style="font-size:0.9rem;color:#475569;">3 sessions/day (3 min max)</span>
   </div>
   <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
     <button id="live-call-btn" type="button" style="padding:10px 16px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Start Speaking Session</button>
     <span id="live-timer" style="font-variant-numeric:tabular-nums;font-weight:600;">03:00</span>
+    <span id="live-status" style="font-size:0.875rem;color:#64748b;"></span>
   </div>
-  <div id="live-transcript-box" style="margin-top:14px;max-height:240px;overflow-y:auto;padding:10px;background:#f8fafc;border-radius:8px;"></div>
+  <div id="live-transcript-box" style="margin-top:14px;min-height:96px;max-height:260px;overflow-y:auto;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;"></div>
   <div id="live-feedback-box" style="margin-top:14px;padding:12px;background:#f1f5f9;border-radius:8px;" hidden>
     <h4 style="margin:0 0 8px 0;">Post-Session Coaching Summary</h4>
     <p style="margin:4px 0;"><strong>Main Pattern to Fix:</strong> <span id="fb-pattern"></span></p>
@@ -37,16 +50,28 @@ host.innerHTML = `
 const callBtn = host.querySelector('#live-call-btn');
 const quotaBadge = host.querySelector('#live-quota-badge');
 const timerEl = host.querySelector('#live-timer');
+const statusEl = host.querySelector('#live-status');
 const logBox = host.querySelector('#live-transcript-box');
 const feedbackBox = host.querySelector('#live-feedback-box');
 
 let session = null;
 let audioCtx = null;
 let micStream = null;
+let micSource = null;
 let processor = null;
+let silentGain = null;
 let nextPlayTime = 0;
+let activeSources = new Set();
 let timerId = null;
 let transcript = [];
+let activeSpeaker = null;
+let activeText = '';
+let activeLineEl = null;
+let isEnding = false;
+
+function setStatus(msg) {
+  statusEl.textContent = msg || '';
+}
 
 function getAuthHeaders() {
   const token =
@@ -59,23 +84,79 @@ function getAuthHeaders() {
   return headers;
 }
 
-function addLine(speaker, text) {
-  if (!text?.trim()) return;
-  transcript.push({ speaker, text: text.trim() });
-  const p = document.createElement('p');
-  p.style.margin = '4px 0';
-  p.innerHTML = `<strong>${speaker}:</strong> ${text.trim()}`;
-  logBox.appendChild(p);
+function flushActiveTurn() {
+  const cleaned = activeText.replace(/\s+/g, ' ').trim();
+  if (activeSpeaker && cleaned) {
+    transcript.push({ speaker: activeSpeaker, text: cleaned });
+    if (activeLineEl) {
+      activeLineEl.innerHTML = `<strong>${activeSpeaker}:</strong> ${cleaned}`;
+    }
+  } else if (activeLineEl && !cleaned) {
+    activeLineEl.remove();
+  }
+  activeSpeaker = null;
+  activeText = '';
+  activeLineEl = null;
+}
+
+function appendLiveTranscript(speaker, chunkText) {
+  if (!chunkText) return;
+
+  if (activeSpeaker && activeSpeaker !== speaker) {
+    flushActiveTurn();
+  }
+
+  if (!activeSpeaker) {
+    activeSpeaker = speaker;
+    activeText = '';
+    activeLineEl = document.createElement('p');
+    activeLineEl.style.margin = '6px 0';
+    activeLineEl.innerHTML = `<strong>${speaker}:</strong> `;
+    logBox.appendChild(activeLineEl);
+  }
+
+  const needsSpace =
+    activeText.length > 0 &&
+    !activeText.endsWith(' ') &&
+    !chunkText.startsWith(' ') &&
+    !/^[.,!?;:'")\]}]/.test(chunkText);
+
+  activeText += (needsSpace ? ' ' : '') + chunkText;
+  const displayText = activeText.replace(/\s+/g, ' ').trimStart();
+  activeLineEl.innerHTML = `<strong>${speaker}:</strong> ${displayText}`;
   logBox.scrollTop = logBox.scrollHeight;
 }
 
+function clearScheduledAudio() {
+  for (const src of activeSources) {
+    try {
+      src.stop();
+    } catch {}
+    try {
+      src.disconnect();
+    } catch {}
+  }
+  activeSources.clear();
+  if (audioCtx) {
+    nextPlayTime = audioCtx.currentTime;
+  } else {
+    nextPlayTime = 0;
+  }
+}
+
 function playPcm24k(base64Data) {
-  if (!audioCtx) return;
+  if (!audioCtx || !base64Data) return;
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+
   const raw = atob(base64Data);
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
 
-  const int16 = new Int16Array(bytes.buffer);
+  const int16 = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+  if (int16.length === 0) return;
+
   const float32 = new Float32Array(int16.length);
   for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
 
@@ -85,29 +166,75 @@ function playPcm24k(base64Data) {
   const src = audioCtx.createBufferSource();
   src.buffer = audioBuffer;
   src.connect(audioCtx.destination);
+  activeSources.add(src);
+  src.onended = () => {
+    activeSources.delete(src);
+  };
 
-  const startAt = Math.max(audioCtx.currentTime, nextPlayTime);
+  const now = audioCtx.currentTime;
+  const startAt = Math.max(now + 0.02, nextPlayTime);
   src.start(startAt);
   nextPlayTime = startAt + audioBuffer.duration;
 }
 
+function downsampleTo16k(float32Array, inputSampleRate) {
+  if (inputSampleRate === 16000) return float32Array;
+  const ratio = inputSampleRate / 16000;
+  const newLength = Math.round(float32Array.length / ratio);
+  const result = new Float32Array(newLength);
+  for (let i = 0; i < newLength; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(float32Array.length, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    let count = 0;
+    for (let j = start; j < end; j++) {
+      sum += float32Array[j];
+      count++;
+    }
+    result[i] = count > 0 ? sum / count : float32Array[start] || 0;
+  }
+  return result;
+}
+
+function float32ToBase64Pcm16(samples) {
+  const pcm16 = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    pcm16[i] = clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7fff);
+  }
+  const bytes = new Uint8Array(pcm16.buffer);
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
 async function fetchPostCallFeedback() {
-  if (transcript.length < 2) return;
+  flushActiveTurn();
+  if (transcript.length === 0) return;
   try {
+    setStatus('Generating session summary...');
     const res = await fetch('/api/speaking/feedback', {
       method: 'POST',
       credentials: 'include',
       headers: getAuthHeaders(),
       body: JSON.stringify({ transcript }),
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      setStatus('');
+      return;
+    }
     const data = await res.json();
     host.querySelector('#fb-pattern').textContent = data.topPattern || '';
     host.querySelector('#fb-upgrade').textContent = data.naturalUpgrade || '';
     host.querySelector('#fb-drill').textContent = data.practiceDrill || '';
     feedbackBox.hidden = false;
+    setStatus('');
   } catch (err) {
     console.error('Feedback error:', err);
+    setStatus('');
   }
 }
 
@@ -120,110 +247,221 @@ function startTimer(expiresAtIso) {
     const secs = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0');
     timerEl.textContent = `${mins}:${secs}`;
     if (remaining === 0) endSession();
-  }, 500);
+  }, 250);
 }
 
 async function startSession() {
+  if (isEnding) return;
   callBtn.disabled = true;
   callBtn.textContent = 'Connecting...';
+  setStatus('Requesting session token...');
   feedbackBox.hidden = true;
   transcript = [];
+  activeSpeaker = null;
+  activeText = '';
+  activeLineEl = null;
   logBox.innerHTML = '';
   nextPlayTime = 0;
 
-  const tokenRes = await fetch('/api/speaking/live-token', {
-    method: 'POST',
-    credentials: 'include',
-    headers: getAuthHeaders(),
-  });
-  const tokenData = await tokenRes.json();
-
-  if (!tokenRes.ok) {
-    alert(tokenData.error || 'Could not start session.');
-    callBtn.disabled = false;
-    callBtn.textContent = 'Start Speaking Session';
-    return;
-  }
-
-  quotaBadge.textContent = `${tokenData.remainingSessions} sessions left today`;
-  audioCtx = new AudioContext({ sampleRate: 16000 });
-  micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-
-  const ai = new GoogleGenAI({
-    apiKey: tokenData.token,
-    httpOptions: { apiVersion: 'v1beta' },
-  });
-
-  session = await ai.live.connect({
-    model: 'gemini-4-live',
-    callbacks: {
-      onopen: () => {
-        callBtn.disabled = false;
-        callBtn.textContent = 'End Session';
-        startTimer(tokenData.expiresAt);
-      },
-      onmessage: (msg) => {
-        if (msg.serverContent?.interrupted && audioCtx) {
-          nextPlayTime = audioCtx.currentTime;
-        }
-        const parts = msg.serverContent?.modelTurn?.parts || [];
-        for (const part of parts) {
-          if (part.inlineData?.data) {
-            playPcm24k(part.inlineData.data);
-          }
-        }
-        if (msg.serverContent?.inputTranscription?.text) {
-          addLine('You', msg.serverContent.inputTranscription.text);
-        }
-        if (msg.serverContent?.outputTranscription?.text) {
-          addLine('Coach', msg.serverContent.outputTranscription.text);
-        }
-      },
-      onclose: () => endSession(),
-      onerror: (err) => {
-        console.error('Live session error:', err);
-        endSession();
-      },
-    },
-  });
-
-  const micSource = audioCtx.createMediaStreamSource(micStream);
-  processor = audioCtx.createScriptProcessor(2048, 1, 1);
-  processor.onaudioprocess = (event) => {
-    if (!session) return;
-    const samples = event.inputBuffer.getChannelData(0);
-    const pcm16 = new Int16Array(samples.length);
-    for (let i = 0; i < samples.length; i++) {
-      const clamped = Math.max(-1, Math.min(1, samples[i]));
-      pcm16[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') {
+      await audioCtx.resume();
     }
-    const bytes = new Uint8Array(pcm16.buffer);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    session.sendRealtimeInput({
-      media: { data: btoa(binary), mimeType: 'audio/pcm;rate=16000' },
-    });
-  };
 
-  micSource.connect(processor);
-  processor.connect(audioCtx.destination);
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+
+    const tokenRes = await fetch('/api/speaking/live-token', {
+      method: 'POST',
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    });
+    const tokenData = await tokenRes.json();
+
+    if (!tokenRes.ok) {
+      alert(tokenData.error || 'Could not start session.');
+      await endSession({ skipFeedback: true });
+      return;
+    }
+
+    if (typeof tokenData.remainingSessions === 'number') {
+      quotaBadge.textContent = `${tokenData.remainingSessions} sessions left today`;
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey: tokenData.token,
+      httpOptions: { apiVersion: 'v1beta' },
+    });
+
+    session = await ai.live.connect({
+      model: LIVE_MODEL,
+      config: {
+        responseModalities: ['AUDIO'],
+        systemInstruction: {
+          parts: [{ text: LIVE_COACH_INSTRUCTIONS }],
+        },
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName: 'Aoede',
+            },
+          },
+        },
+        inputAudioTranscription: {},
+        outputAudioTranscription: {},
+      },
+      callbacks: {
+        onopen: () => {
+          callBtn.disabled = false;
+          callBtn.textContent = 'End Session';
+          setStatus('Live — speak naturally');
+          startTimer(tokenData.expiresAt);
+          try {
+            session.sendClientContent({
+              turns: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: 'Greet me briefly as my English speaking partner and ask a quick warm-up question so I can start speaking.',
+                    },
+                  ],
+                },
+              ],
+              turnComplete: true,
+            });
+          } catch (err) {
+            console.error('Initial prompt error:', err);
+          }
+        },
+        onmessage: (msg) => {
+          const sc = msg?.serverContent;
+          if (!sc) return;
+
+          if (sc.interrupted) {
+            clearScheduledAudio();
+            if (activeSpeaker === 'Coach') {
+              flushActiveTurn();
+            }
+          }
+
+          if (sc.inputTranscription?.text) {
+            appendLiveTranscript('You', sc.inputTranscription.text);
+          }
+
+          const parts = sc.modelTurn?.parts || [];
+          for (const part of parts) {
+            if (part.inlineData?.data && String(part.inlineData.mimeType || 'audio/pcm').startsWith('audio/')) {
+              playPcm24k(part.inlineData.data);
+            }
+          }
+
+          if (sc.outputTranscription?.text) {
+            appendLiveTranscript('Coach', sc.outputTranscription.text);
+          }
+
+          if (sc.turnComplete) {
+            flushActiveTurn();
+          }
+        },
+        onclose: () => {
+          endSession();
+        },
+        onerror: (err) => {
+          console.error('Live session error:', err);
+          endSession();
+        },
+      },
+    });
+
+    const inputRate = audioCtx.sampleRate || 48000;
+    micSource = audioCtx.createMediaStreamSource(micStream);
+    processor = audioCtx.createScriptProcessor(4096, 1, 1);
+    silentGain = audioCtx.createGain();
+    silentGain.gain.value = 0;
+
+    processor.onaudioprocess = (event) => {
+      if (!session || isEnding) return;
+      const rawChannel = event.inputBuffer.getChannelData(0);
+      const pcm16k = downsampleTo16k(rawChannel, inputRate);
+      if (pcm16k.length === 0) return;
+
+      const base64Pcm = float32ToBase64Pcm16(pcm16k);
+      try {
+        session.sendRealtimeInput({
+          media: { data: base64Pcm, mimeType: 'audio/pcm;rate=16000' },
+        });
+      } catch (err) {
+        console.error('sendRealtimeInput error:', err);
+      }
+    };
+
+    micSource.connect(processor);
+    processor.connect(silentGain);
+    silentGain.connect(audioCtx.destination);
+  } catch (err) {
+    console.error('Failed to start speaking session:', err);
+    setStatus('Could not start microphone or live connection.');
+    await endSession({ skipFeedback: true });
+  }
 }
 
-async function endSession() {
-  if (!session && !micStream && !audioCtx) return;
+async function endSession(options = {}) {
+  if (isEnding) return;
+  isEnding = true;
+
   clearInterval(timerId);
   timerId = null;
 
-  if (processor) { processor.disconnect(); processor = null; }
-  if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
-  if (session) { const s = session; session = null; try { s.close(); } catch {} }
-  if (audioCtx) { const ctx = audioCtx; audioCtx = null; try { await ctx.close(); } catch {} }
+  const currentSession = session;
+  session = null;
+
+  clearScheduledAudio();
+
+  if (processor) {
+    try { processor.onaudioprocess = null; } catch {}
+    try { processor.disconnect(); } catch {}
+    processor = null;
+  }
+  if (micSource) {
+    try { micSource.disconnect(); } catch {}
+    micSource = null;
+  }
+  if (silentGain) {
+    try { silentGain.disconnect(); } catch {}
+    silentGain = null;
+  }
+  if (micStream) {
+    try { micStream.getTracks().forEach((t) => t.stop()); } catch {}
+    micStream = null;
+  }
+  if (currentSession) {
+    try { currentSession.close(); } catch {}
+  }
+  if (audioCtx) {
+    const ctx = audioCtx;
+    audioCtx = null;
+    try { await ctx.close(); } catch {}
+  }
 
   callBtn.disabled = false;
   callBtn.textContent = 'Start Speaking Session';
   timerEl.textContent = '03:00';
 
-  await fetchPostCallFeedback();
+  if (!options.skipFeedback) {
+    await fetchPostCallFeedback();
+  } else {
+    setStatus('');
+  }
+
+  isEnding = false;
 }
 
 callBtn.addEventListener('click', () => (session ? endSession() : startSession()));
