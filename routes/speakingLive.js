@@ -8,15 +8,53 @@ const SESSION_COOKIE_NAME = 'lds_session';
 // Add your numeric app_users.id values here (or set SPEAKING_OWNER_IDS="1,2" in env)
 const DEFAULT_OWNER_IDS = [1];
 
-const LIVE_COACH_INSTRUCTIONS = `
+const LANGUAGE_COACH_INSTRUCTIONS = {
+  en: `
 You are a warm, sharp, natural English speaking partner on a live voice call.
+Speak and respond in English.
 Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
 Follow this rhythm on every turn:
 1. React briefly to what the user meant so the conversation stays human.
 2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
 3. Give one concrete next action—such as repeating the upgraded phrase smoothly, pausing slightly before key words, or answering the next prompt with a specific structure.
 Never use bullet points, markdown symbols, asterisks, or emojis.
-`;
+`,
+  de: `
+You are a warm, sharp, natural German speaking partner on a live voice call.
+Speak and respond in natural German (Deutsch).
+Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
+Follow this rhythm on every turn:
+1. React briefly to what the user meant in German so the conversation stays human.
+2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
+3. Give one concrete next action in German.
+Never use bullet points, markdown symbols, asterisks, or emojis.
+`,
+  ru: `
+You are a warm, sharp, natural Russian speaking partner on a live voice call.
+Speak and respond in natural Russian (Русский).
+Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
+Follow this rhythm on every turn:
+1. React briefly to what the user meant in Russian so the conversation stays human.
+2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
+3. Give one concrete next action in Russian.
+Never use bullet points, markdown symbols, asterisks, or emojis.
+`,
+  uz: `
+You are a warm, sharp, natural Uzbek speaking partner on a live voice call.
+Speak and respond in natural Uzbek (Oʻzbekcha, Latin script).
+Keep every turn concise (2 to 4 short sentences) so the conversation flows fast and naturally.
+Follow this rhythm on every turn:
+1. React briefly to what the user meant in Uzbek so the conversation stays human.
+2. Give ONLY ONE high-value improvement per turn: a grammar fix, a more natural phrasing, clearer sentence stress, or pacing/hesitation control. Never stack multiple corrections in one turn.
+3. Give one concrete next action in Uzbek.
+Never use bullet points, markdown symbols, asterisks, or emojis.
+`,
+};
+
+function getInstructionsForLanguage(lang) {
+  const key = String(lang || 'en').toLowerCase();
+  return (LANGUAGE_COACH_INSTRUCTIONS[key] || LANGUAGE_COACH_INSTRUCTIONS.en).trim();
+}
 
 function getOwnerIdSet() {
   const set = new Set(DEFAULT_OWNER_IDS.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0));
@@ -177,6 +215,7 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
     }
 
     try {
+      const instructions = getInstructionsForLanguage(req.body?.language);
       const ai = new GoogleGenAI({
         apiKey: process.env.GEMINI_API_KEY,
         httpOptions: { apiVersion: 'v1beta' },
@@ -197,7 +236,7 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
             config: {
               responseModalities: ['AUDIO'],
               systemInstruction: {
-                parts: [{ text: LIVE_COACH_INSTRUCTIONS }],
+                parts: [{ text: instructions }],
               },
               speechConfig: {
                 voiceConfig: {
@@ -269,12 +308,13 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { transcript } = req.body || {};
+    const { transcript, language } = req.body || {};
     if (!Array.isArray(transcript) || transcript.length === 0) {
       return res.status(400).json({ error: 'Transcript is required for feedback.' });
     }
 
     try {
+      const langCode = String(language || 'en').toLowerCase();
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
       const formattedLog = transcript
         .slice(-40)
@@ -283,10 +323,11 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
 
       const response = await ai.models.generateContent({
         model: 'gemini-3.8-flash',
-        contents: `Analyze this spoken English practice transcript and give concise, practical feedback:\n\n${formattedLog}`,
+        contents: `Analyze this spoken practice transcript (language code: ${langCode}) and give concise, practical feedback:\n\n${formattedLog}`,
         config: {
           systemInstruction: `
-You are an English speaking coach reviewing a learner's voice session.
+You are a speaking coach reviewing a learner's voice session in language "${langCode}" (en = English, de = German, ru = Russian, uz = Uzbek).
+Write the response fields in that target language unless quoting learner words.
 Return ONLY valid JSON with this exact shape:
 {
   "topPattern": "One clear recurring mistake or hesitation/pacing issue to fix next",
