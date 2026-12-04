@@ -840,7 +840,7 @@
           });
           document.querySelectorAll('.isf-mod-reply').forEach((b) => {
             b.onclick = async () => {
-              const reply = prompt('Enter reply for student:');
+              const reply = await glassPrompt('Enter reply for student:');
               if (reply === null) return;
               await fetch(`/api/feedback/${b.dataset.id}`, {
                 method: 'PATCH',

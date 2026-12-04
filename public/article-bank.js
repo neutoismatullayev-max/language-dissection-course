@@ -164,12 +164,12 @@
       });
 
       host.querySelector("#art-add").addEventListener("click", async () => {
-        const title = prompt("Article title:");
+        const title = await glassPrompt("Article title:");
         if (!title) return;
-        const category = prompt("Category badge:", "Study Techniques") || "Study Techniques";
-        const hero_image_url = prompt("Hero image URL:", "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80") || "";
-        const instructions = prompt("Study instructions:") || "";
-        const body_text = prompt("Article body (separate paragraphs with blank lines):") || "";
+        const category = await glassPrompt("Category badge:", "Study Techniques") || "Study Techniques";
+        const hero_image_url = await glassPrompt("Hero image URL:", "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80") || "";
+        const instructions = await glassPrompt("Study instructions:") || "";
+        const body_text = await glassPrompt("Article body (separate paragraphs with blank lines):") || "";
         try {
           statusMsg = "";
           const out = await apiCall("/api/study-articles", "POST", { title, category, hero_image_url, instructions, body_text });
@@ -182,15 +182,15 @@
       });
 
       host.querySelector("#art-edit").addEventListener("click", async () => {
-        const title = prompt("Article title:", current.title);
+        const title = await glassPrompt("Article title:", current.title);
         if (title === null) return;
-        const category = prompt("Category badge:", current.category || "Study Techniques");
+        const category = await glassPrompt("Category badge:", current.category || "Study Techniques");
         if (category === null) return;
-        const hero_image_url = prompt("Hero image URL:", current.hero_image_url || "");
+        const hero_image_url = await glassPrompt("Hero image URL:", current.hero_image_url || "");
         if (hero_image_url === null) return;
-        const instructions = prompt("Study instructions:", current.instructions || "");
+        const instructions = await glassPrompt("Study instructions:", current.instructions || "");
         if (instructions === null) return;
-        const body_text = prompt("Article body:", current.body_text || "");
+        const body_text = await glassPrompt("Article body:", current.body_text || "");
         if (body_text === null) return;
         try {
           statusMsg = "";
