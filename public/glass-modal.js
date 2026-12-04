@@ -174,25 +174,3 @@
     });
   };
 })();
-
-(function mountAmbientRibbons() {
-  if (document.querySelector(".isf-ambient-ribbons")) return;
-  const layer = document.createElement("div");
-  layer.className = "isf-ambient-ribbons";
-  layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = `
-    <div class="isf-ribbon isf-ribbon-1"></div>
-    <div class="isf-ribbon isf-ribbon-2"></div>
-    <div class="isf-ribbon isf-ribbon-3"></div>
-  `;
-  function attach() {
-    if (document.body && !document.querySelector(".isf-ambient-ribbons")) {
-      document.body.prepend(layer);
-    }
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", attach, { once: true });
-  } else {
-    attach();
-  }
-})();

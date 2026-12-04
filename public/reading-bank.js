@@ -137,10 +137,10 @@
       });
 
       host.querySelector("#rdg-add").addEventListener("click", async () => {
-        const title = await glassPrompt("Reading passage title:");
+        const title = prompt("Reading passage title:");
         if (!title) return;
-        const instructions = await glassPrompt("Study instructions:") || "";
-        const passage_body = await glassPrompt("Passage text:") || "";
+        const instructions = prompt("Study instructions:") || "";
+        const passage_body = prompt("Passage text:") || "";
         try {
           statusMsg = "";
           await apiCall("/api/reading", "POST", { title, instructions, passage_body, questions_json: [] });
@@ -164,11 +164,11 @@
           const id = Number(btn.getAttribute("data-edit-rdg"));
           const cur = passages.find((x) => x.id === id);
           if (!cur) return;
-          const title = await glassPrompt("Title:", cur.title);
+          const title = prompt("Title:", cur.title);
           if (title === null) return;
-          const instructions = await glassPrompt("Study instructions:", cur.instructions || "");
+          const instructions = prompt("Study instructions:", cur.instructions || "");
           if (instructions === null) return;
-          const passage_body = await glassPrompt("Passage text:", cur.passage_body || "");
+          const passage_body = prompt("Passage text:", cur.passage_body || "");
           if (passage_body === null) return;
           try {
             statusMsg = "";

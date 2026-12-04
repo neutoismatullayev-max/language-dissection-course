@@ -157,12 +157,12 @@
       });
 
       host.querySelector("#wrt-add").addEventListener("click", async () => {
-        const title = await glassPrompt("Writing prompt title:");
+        const title = prompt("Writing prompt title:");
         if (!title) return;
-        const task_type = await glassPrompt("Task type (e.g. Task 1, Task 2):", "Task 2") || "Task 2";
-        const instructions = await glassPrompt("Task instructions:") || "";
-        const prompt_text = await glassPrompt("Prompt question:") || "";
-        const sample_response = await glassPrompt("Model response excerpt:") || "";
+        const task_type = prompt("Task type (e.g. Task 1, Task 2):", "Task 2") || "Task 2";
+        const instructions = prompt("Task instructions:") || "";
+        const prompt_text = prompt("Prompt question:") || "";
+        const sample_response = prompt("Model response excerpt:") || "";
         try {
           statusMsg = "";
           await apiCall("/api/writing", "POST", { task_type, title, instructions, prompt_text, sample_response, rubric_json: [] });
@@ -178,13 +178,13 @@
           const id = Number(btn.getAttribute("data-edit-wrt"));
           const cur = prompts.find((x) => x.id === id);
           if (!cur) return;
-          const title = await glassPrompt("Title:", cur.title);
+          const title = prompt("Title:", cur.title);
           if (title === null) return;
-          const instructions = await glassPrompt("Task instructions:", cur.instructions || "");
+          const instructions = prompt("Task instructions:", cur.instructions || "");
           if (instructions === null) return;
-          const prompt_text = await glassPrompt("Prompt question:", cur.prompt_text || "");
+          const prompt_text = prompt("Prompt question:", cur.prompt_text || "");
           if (prompt_text === null) return;
-          const sample_response = await glassPrompt("Model response excerpt:", cur.sample_response || "");
+          const sample_response = prompt("Model response excerpt:", cur.sample_response || "");
           if (sample_response === null) return;
           try {
             statusMsg = "";
