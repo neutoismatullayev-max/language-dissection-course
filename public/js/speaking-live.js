@@ -1,6 +1,7 @@
 import { GoogleGenAI } from 'https://esm.sh/@google/genai@3.7.0';
 
 const LIVE_MODEL = 'gemini-4-live';
+const DEFAULT_DAILY_SECONDS = 15 * 60;
 
 const LIVE_COACH_INSTRUCTIONS = `
 You are a warm, sharp, natural English speaking partner on a live voice call.
@@ -31,11 +32,11 @@ const host =
 host.innerHTML = `
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
     <h3 style="margin:0;">Live Speaking Partner</h3>
-    <span id="live-quota-badge" style="font-size:0.9rem;color:#475569;">3 sessions/day (3 min max)</span>
+    <span id="live-quota-badge" style="font-size:0.9rem;color:#475569;">15 min/day</span>
   </div>
   <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
     <button id="live-call-btn" type="button" style="padding:10px 16px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Start Speaking Session</button>
-    <span id="live-timer" style="font-variant-numeric:tabular-nums;font-weight:600;">03:00</span>
+    <span id="live-timer" style="font-variant-numeric:tabular-nums;font-weight:600;">15:00</span>
     <span id="live-status" style="font-size:0.875rem;color:#475569;"></span>
   </div>
   <div id="live-transcript-box" style="margin-top:14px;min-height:96px;max-height:260px;overflow-y:auto;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;"></div>
@@ -68,6 +69,22 @@ let activeSpeaker = null;
 let activeText = '';
 let activeLineEl = null;
 let isEnding = false;
+let isOwnerUser = false;
+let dailyRemainingSeconds = DEFAULT_DAILY_SECONDS;
+let sessionStartedAtMs = null;
+
+function formatClock(totalSeconds) {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+  const secs = String(safe % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function formatRemainingBadge(seconds, owner) {
+  if (owner) return 'Unlimited (Owner)';
+  const mins = Math.ceil(Math.max(0, seconds) / 60);
+  return `${mins} min/day left`;
+}
 
 function setStatus(msg, isError = false) {
   statusEl.textContent = msg || '';
@@ -83,6 +100,26 @@ function getAuthHeaders() {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
+}
+
+async function syncInitialUsage() {
+  try {
+    const res = await fetch('/api/speaking/usage', {
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    isOwnerUser = Boolean(data.isOwner);
+    if (isOwnerUser) {
+      quotaBadge.textContent = formatRemainingBadge(0, true);
+      timerEl.textContent = '15:00';
+    } else if (typeof data.remainingSeconds === 'number') {
+      dailyRemainingSeconds = data.remainingSeconds;
+      quotaBadge.textContent = formatRemainingBadge(dailyRemainingSeconds, false);
+      timerEl.textContent = formatClock(dailyRemainingSeconds);
+    }
+  } catch {}
 }
 
 function flushActiveTurn() {
@@ -202,6 +239,27 @@ function float32ToBase64Pcm16(samples) {
   return btoa(binary);
 }
 
+async function recordUsedTime(secondsUsed) {
+  if (isOwnerUser || secondsUsed <= 0) return;
+  try {
+    const res = await fetch('/api/speaking/usage', {
+      method: 'POST',
+      credentials: 'include',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ secondsUsed }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (typeof data.remainingSeconds === 'number') {
+      dailyRemainingSeconds = data.remainingSeconds;
+      quotaBadge.textContent = formatRemainingBadge(dailyRemainingSeconds, false);
+      timerEl.textContent = formatClock(dailyRemainingSeconds);
+    }
+  } catch (err) {
+    console.error('Usage sync error:', err);
+  }
+}
+
 async function fetchPostCallFeedback() {
   flushActiveTurn();
   if (transcript.length === 0) return;
@@ -229,15 +287,19 @@ async function fetchPostCallFeedback() {
   }
 }
 
-function startTimer(expiresAtIso) {
+function startCountdown(expiresAtIso, startingRemainingSec) {
   const endTime = new Date(expiresAtIso).getTime();
+  sessionStartedAtMs = Date.now();
   clearInterval(timerId);
   timerId = setInterval(() => {
-    const remaining = Math.max(0, endTime - Date.now());
-    const mins = String(Math.floor(remaining / 60000)).padStart(2, '0');
-    const secs = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0');
-    timerEl.textContent = `${mins}:${secs}`;
-    if (remaining === 0) endSession();
+    const remainingSec = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+    timerEl.textContent = formatClock(isOwnerUser ? remainingSec : Math.min(startingRemainingSec, remainingSec));
+    if (!isOwnerUser) {
+      quotaBadge.textContent = formatRemainingBadge(remainingSec, false);
+    }
+    if (remainingSec === 0) {
+      endSession();
+    }
   }, 250);
 }
 
@@ -253,6 +315,7 @@ async function startSession() {
   activeLineEl = null;
   logBox.innerHTML = '';
   nextPlayTime = 0;
+  sessionStartedAtMs = null;
 
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -284,8 +347,12 @@ async function startSession() {
       return;
     }
 
-    if (typeof tokenData.remainingSessions === 'number') {
-      quotaBadge.textContent = `${tokenData.remainingSessions} sessions left today`;
+    isOwnerUser = Boolean(tokenData.isOwner);
+    if (isOwnerUser) {
+      quotaBadge.textContent = formatRemainingBadge(0, true);
+    } else if (typeof tokenData.remainingSeconds === 'number') {
+      dailyRemainingSeconds = tokenData.remainingSeconds;
+      quotaBadge.textContent = formatRemainingBadge(dailyRemainingSeconds, false);
     }
 
     const ai = new GoogleGenAI({
@@ -315,7 +382,7 @@ async function startSession() {
           callBtn.disabled = false;
           callBtn.textContent = 'End Session';
           setStatus('Connected — waiting for coach...');
-          startTimer(tokenData.expiresAt);
+          startCountdown(tokenData.expiresAt, dailyRemainingSeconds);
           try {
             session.sendClientContent({
               turns: [
@@ -336,7 +403,6 @@ async function startSession() {
           }
         },
         onmessage: (msg) => {
-          console.debug('Live msg keys:', Object.keys(msg || {}), msg);
           const sc = msg?.serverContent;
           if (!sc) return;
 
@@ -426,6 +492,11 @@ async function endSession(options = {}) {
   clearInterval(timerId);
   timerId = null;
 
+  const elapsedSec = sessionStartedAtMs
+    ? Math.max(1, Math.round((Date.now() - sessionStartedAtMs) / 1000))
+    : 0;
+  sessionStartedAtMs = null;
+
   const currentSession = session;
   session = null;
 
@@ -459,7 +530,11 @@ async function endSession(options = {}) {
 
   callBtn.disabled = false;
   callBtn.textContent = 'Start Speaking Session';
-  timerEl.textContent = '03:00';
+  timerEl.textContent = isOwnerUser ? '15:00' : formatClock(dailyRemainingSeconds);
+
+  if (elapsedSec > 0 && !isOwnerUser) {
+    await recordUsedTime(elapsedSec);
+  }
 
   if (!options.skipFeedback) {
     await fetchPostCallFeedback();
@@ -471,3 +546,4 @@ async function endSession(options = {}) {
 }
 
 callBtn.addEventListener('click', () => (session ? endSession() : startSession()));
+syncInitialUsage();

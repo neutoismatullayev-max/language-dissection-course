@@ -2,14 +2,11 @@ const express = require('express');
 const crypto = require('crypto');
 const { GoogleGenAI } = require('@google/genai');
 
-const DAILY_SESSION_LIMIT = 50;
-const SESSION_DURATION_MS = 3 * 60 * 1000;
+const DAILY_LIMIT_SECONDS = 15 * 60; // 15 minutes per day
 const SESSION_COOKIE_NAME = 'lds_session';
 
-// Add your email address(es) in lowercase to bypass the daily session limit
-const EXEMPT_EMAILS = new Set([
-  'your-email@example.com',
-]);
+// Add your numeric app_users.id values here (or set SPEAKING_OWNER_IDS="1,2" in env)
+const DEFAULT_OWNER_IDS = [1];
 
 const LIVE_COACH_INSTRUCTIONS = `
 You are a warm, sharp, natural English speaking partner on a live voice call.
@@ -20,6 +17,16 @@ Follow this rhythm on every turn:
 3. Give one concrete next action—such as repeating the upgraded phrase smoothly, pausing slightly before key words, or answering the next prompt with a specific structure.
 Never use bullet points, markdown symbols, asterisks, or emojis.
 `;
+
+function getOwnerIdSet() {
+  const set = new Set(DEFAULT_OWNER_IDS.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0));
+  const rawEnv = process.env.SPEAKING_OWNER_IDS || '';
+  for (const part of String(rawEnv).split(',')) {
+    const id = Number(part.trim());
+    if (Number.isInteger(id) && id > 0) set.add(id);
+  }
+  return set;
+}
 
 function parseCookieHeader(cookieHeader = '') {
   const out = {};
@@ -35,8 +42,8 @@ function parseCookieHeader(cookieHeader = '') {
 function createCookieUserResolver(sessionSecret) {
   const secretKey = sessionSecret || process.env.SESSION_SECRET || '';
   return function resolveUserId(req) {
-    if (req.authUser?.id) return req.authUser.id;
-    if (req.user?.id) return req.user.id;
+    if (req.authUser?.id) return Number(req.authUser.id);
+    if (req.user?.id) return Number(req.user.id);
     if (!secretKey) return null;
 
     const cookies = parseCookieHeader(req.headers?.cookie || '');
@@ -60,7 +67,7 @@ function createCookieUserResolver(sessionSecret) {
     try {
       const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
       if (parsed && typeof parsed.userId === 'number' && (!parsed.exp || Date.now() < parsed.exp)) {
-        return parsed.userId;
+        return Number(parsed.userId);
       }
     } catch {
       return null;
@@ -72,43 +79,50 @@ function createCookieUserResolver(sessionSecret) {
 function createSpeakingLiveRouter({ getPool, sessionSecret }) {
   const router = express.Router();
   const resolveUserId = createCookieUserResolver(sessionSecret);
+  const ownerIds = getOwnerIdSet();
   let tableReady = false;
 
-  async function ensureQuotaTable(pool) {
+  async function ensureTimeQuotaTable(pool) {
     if (tableReady || !pool) return;
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS speaking_live_sessions (
+      CREATE TABLE IF NOT EXISTS speaking_live_time_usage (
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
         usage_date DATE NOT NULL DEFAULT CURRENT_DATE,
-        sessions_used INTEGER NOT NULL DEFAULT 0,
+        seconds_used INTEGER NOT NULL DEFAULT 0,
         UNIQUE(user_id, usage_date)
       )
     `);
     tableReady = true;
   }
 
-  async function isExemptUser(pool, req, userId) {
-    const directEmail =
-      req.authUser?.email ||
-      req.user?.email ||
-      '';
-    if (directEmail && EXEMPT_EMAILS.has(String(directEmail).toLowerCase())) {
-      return true;
-    }
-    try {
-      const result = await pool.query('SELECT email FROM app_users WHERE id = $1 LIMIT 1', [userId]);
-      const dbEmail = result.rows?.[0]?.email;
-      return Boolean(dbEmail && EXEMPT_EMAILS.has(String(dbEmail).toLowerCase()));
-    } catch {
-      return false;
-    }
+  async function getRemainingSeconds(pool, userId) {
+    const res = await pool.query(
+      `SELECT seconds_used FROM speaking_live_time_usage WHERE user_id = $1 AND usage_date = CURRENT_DATE`,
+      [userId]
+    );
+    const used = Number(res.rows?.[0]?.seconds_used || 0);
+    return Math.max(0, DAILY_LIMIT_SECONDS - used);
   }
 
-  router.post('/api/speaking/live-token', express.json(), async (req, res) => {
+  router.get('/api/speaking/usage', async (req, res) => {
     const userId = resolveUserId(req);
     if (!userId) {
-      return res.status(401).json({ error: 'Please sign in to start a live speaking session.' });
+      return res.json({
+        authenticated: false,
+        isOwner: false,
+        dailyLimitSeconds: DAILY_LIMIT_SECONDS,
+        remainingSeconds: DAILY_LIMIT_SECONDS,
+      });
+    }
+
+    if (ownerIds.has(userId)) {
+      return res.json({
+        authenticated: true,
+        isOwner: true,
+        dailyLimitSeconds: DAILY_LIMIT_SECONDS,
+        remainingSeconds: null,
+      });
     }
 
     const pool = getPool();
@@ -117,49 +131,61 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
     }
 
     try {
-      await ensureQuotaTable(pool);
-      const exempt = await isExemptUser(pool, req, userId);
+      await ensureTimeQuotaTable(pool);
+      const remainingSeconds = await getRemainingSeconds(pool, userId);
+      return res.json({
+        authenticated: true,
+        isOwner: false,
+        dailyLimitSeconds: DAILY_LIMIT_SECONDS,
+        remainingSeconds,
+      });
+    } catch (err) {
+      console.error('Failed to fetch speaking usage:', err);
+      return res.status(500).json({ error: 'Could not check speaking usage.' });
+    }
+  });
 
-      let remainingSessions = DAILY_SESSION_LIMIT;
+  router.post('/api/speaking/live-token', express.json(), async (req, res) => {
+    const userId = resolveUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: 'Please sign in to start a live speaking session.' });
+    }
 
-      if (exempt) {
-        await pool.query(
-          `INSERT INTO speaking_live_sessions (user_id, usage_date, sessions_used)
-           VALUES ($1, CURRENT_DATE, 1)
-           ON CONFLICT (user_id, usage_date)
-           DO UPDATE SET sessions_used = speaking_live_sessions.sessions_used + 1`,
-          [userId]
-        );
-        remainingSessions = 999;
-      } else {
-        const quotaResult = await pool.query(
-          `INSERT INTO speaking_live_sessions (user_id, usage_date, sessions_used)
-           VALUES ($1, CURRENT_DATE, 1)
-           ON CONFLICT (user_id, usage_date)
-           DO UPDATE SET sessions_used = speaking_live_sessions.sessions_used + 1
-           WHERE speaking_live_sessions.sessions_used < $2
-           RETURNING sessions_used`,
-          [userId, DAILY_SESSION_LIMIT]
-        );
+    const isOwner = ownerIds.has(userId);
+    let remainingSeconds = null;
 
-        if (quotaResult.rowCount === 0) {
-          return res.status(429).json({
-            error: `Daily limit of ${DAILY_SESSION_LIMIT} live sessions reached. Come back tomorrow!`,
-            remainingSessions: 0,
-          });
-        }
-
-        remainingSessions = Math.max(0, DAILY_SESSION_LIMIT - quotaResult.rows[0].sessions_used);
+    if (!isOwner) {
+      const pool = getPool();
+      if (!pool) {
+        return res.status(503).json({ error: 'Database unavailable for speaking quota.' });
       }
 
+      try {
+        await ensureTimeQuotaTable(pool);
+        remainingSeconds = await getRemainingSeconds(pool, userId);
+        if (remainingSeconds <= 0) {
+          return res.status(429).json({
+            error: 'Daily limit of 15 minutes reached. Come back tomorrow!',
+            remainingSeconds: 0,
+            isOwner: false,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to read speaking usage:', err);
+        return res.status(500).json({ error: 'Could not check speaking quota.' });
+      }
+    }
+
+    try {
       const ai = new GoogleGenAI({
         apiKey: process.env.GEMINI_API_KEY,
         httpOptions: { apiVersion: 'v1beta' },
       });
 
+      const allowedMs = isOwner ? 15 * 60 * 1000 : remainingSeconds * 1000;
       const now = Date.now();
       const newSessionExpireTime = new Date(now + 60 * 1000).toISOString();
-      const expireTime = new Date(now + SESSION_DURATION_MS).toISOString();
+      const expireTime = new Date(now + allowedMs).toISOString();
 
       const tokenResponse = await ai.authTokens.create({
         config: {
@@ -191,11 +217,49 @@ function createSpeakingLiveRouter({ getPool, sessionSecret }) {
       return res.json({
         token: tokenResponse.name,
         expiresAt: expireTime,
-        remainingSessions,
+        remainingSeconds,
+        isOwner,
       });
     } catch (err) {
       console.error('Failed to create ephemeral token:', err);
       return res.status(500).json({ error: 'Could not start live speaking session.' });
+    }
+  });
+
+  router.post('/api/speaking/usage', express.json(), async (req, res) => {
+    const userId = resolveUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (ownerIds.has(userId)) {
+      return res.json({ isOwner: true, remainingSeconds: null });
+    }
+
+    const pool = getPool();
+    if (!pool) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+
+    const rawSeconds = Number(req.body?.secondsUsed ?? 0);
+    const secondsToAdd = Math.max(0, Math.min(DAILY_LIMIT_SECONDS, Math.round(rawSeconds)));
+
+    try {
+      await ensureTimeQuotaTable(pool);
+      if (secondsToAdd > 0) {
+        await pool.query(
+          `INSERT INTO speaking_live_time_usage (user_id, usage_date, seconds_used)
+           VALUES ($1, CURRENT_DATE, $2)
+           ON CONFLICT (user_id, usage_date)
+           DO UPDATE SET seconds_used = LEAST($3, speaking_live_time_usage.seconds_used + $2)`,
+          [userId, secondsToAdd, DAILY_LIMIT_SECONDS]
+        );
+      }
+      const remainingSeconds = await getRemainingSeconds(pool, userId);
+      return res.json({ isOwner: false, remainingSeconds });
+    } catch (err) {
+      console.error('Failed to record speaking usage:', err);
+      return res.status(500).json({ error: 'Could not save speaking time.' });
     }
   });
 
