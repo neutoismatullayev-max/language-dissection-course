@@ -37,7 +37,6 @@
       justify-content: space-between;
       gap: 12px;
       padding: 16px 24px;
-      border-bottom: 1px solid transparent;
       flex-wrap: wrap;
     }
 
@@ -120,6 +119,12 @@
       letter-spacing: 0.04em;
     }
 
+    .status-pill {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
     .prompt-line {
       margin: 14px auto 0;
       max-width: 540px;
@@ -129,7 +134,7 @@
     }
 
     .orb-wrap {
-      margin: 44px 0 48px;
+      margin: 40px 0 44px;
       display: grid;
       place-items: center;
     }
@@ -139,13 +144,23 @@
       height: 156px;
       border-radius: 999px;
       background: var(--orb);
-      transition: transform 0.28s ease, opacity 0.25s ease, box-shadow 0.28s ease;
+      transition: transform 0.24s ease, opacity 0.24s ease, box-shadow 0.24s ease;
       box-shadow: 0 12px 32px rgba(17, 17, 17, 0.12);
     }
 
-    .orb.active {
-      transform: scale(1.06);
-      box-shadow: 0 0 0 14px rgba(17, 17, 17, 0.05), 0 16px 36px rgba(17, 17, 17, 0.18);
+    .orb.listening {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 12px rgba(17, 17, 17, 0.05), 0 16px 36px rgba(17, 17, 17, 0.16);
+    }
+
+    .orb.thinking {
+      transform: scale(0.99);
+      box-shadow: 0 0 0 18px rgba(17, 17, 17, 0.03), 0 12px 28px rgba(17, 17, 17, 0.14);
+    }
+
+    .orb.speaking {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 20px rgba(17, 17, 17, 0.07), 0 18px 40px rgba(17, 17, 17, 0.2);
     }
 
     .orb.muted {
@@ -191,7 +206,7 @@
 
     .drawer {
       width: 100%;
-      max-width: 620px;
+      max-width: 640px;
       margin-top: 24px;
       padding: 16px 18px;
       border: 1px solid var(--line);
@@ -199,7 +214,7 @@
       background: var(--surface);
       text-align: left;
       font-size: 0.88rem;
-      line-height: 1.6;
+      line-height: 1.65;
       color: var(--ink);
       display: none;
     }
@@ -214,8 +229,19 @@
       font-weight: 600;
     }
 
+    .note-line {
+      margin: 6px 0;
+    }
+
+    .note-underline {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
     .drawer-meta {
-      margin-top: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
       font-size: 0.8rem;
       color: var(--muted);
     }
@@ -236,10 +262,11 @@
   <main class="stage">
     <h1 id="session-heading" class="speaker-title">Topic</h1>
     <div id="session-timer" class="timer">00:00</div>
+    <div id="session-status" class="status-pill">Listening</div>
     <p id="prompt-text" class="prompt-line"></p>
 
     <div class="orb-wrap">
-      <div id="session-orb" class="orb active" aria-hidden="true"></div>
+      <div id="session-orb" class="orb listening" aria-hidden="true"></div>
     </div>
 
     <div class="dock" role="group" aria-label="Session controls">
@@ -259,9 +286,11 @@
 
     <section id="analysis-drawer" class="drawer" aria-live="polite">
       <h2>Speaking &amp; Analysis Notes</h2>
-      <div id="transcript-output">No spoken lines captured yet. Speak aloud or click Analyze to review your prompt framing.</div>
+      <div id="transcript-output"></div>
       <div id="analysis-output" class="drawer-meta"></div>
     </section>
+
+    <audio id="partner-audio" autoplay playsinline></audio>
   </main>
 
   <script>
@@ -299,11 +328,19 @@
     let mode = "topic";
     let ended = false;
     let muted = false;
+    let orbState = "listening";
     let seconds = 0;
-    let transcript = "";
+    let notesEntries = [
+      "**Mentor ready:** Speak naturally—when you jump in, I will stop immediately. Use **bold**, *italics*, or __underlined key phrases__ in your notes."
+    ];
+    let pc = null;
+    let localStream = null;
+    let dataChannel = null;
+    let connecting = false;
 
     const headingEl = document.getElementById("session-heading");
     const timerEl = document.getElementById("session-timer");
+    const statusEl = document.getElementById("session-status");
     const promptEl = document.getElementById("prompt-text");
     const selectEl = document.getElementById("prompt-select");
     const orbEl = document.getElementById("session-orb");
@@ -315,11 +352,50 @@
     const drawerEl = document.getElementById("analysis-drawer");
     const transcriptEl = document.getElementById("transcript-output");
     const analysisEl = document.getElementById("analysis-output");
+    const partnerAudioEl = document.getElementById("partner-audio");
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatRichInline(raw) {
+      let html = escapeHtml(raw);
+      html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/__([^_]+)__/g, '<span class="note-underline">$1</span>');
+      html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      return html;
+    }
+
+    function renderNotes() {
+      transcriptEl.innerHTML = notesEntries
+        .map((line) => `<p class="note-line">${formatRichInline(line)}</p>`)
+        .join("");
+    }
+
+    function addNoteEntry(line) {
+      if (!line || !line.trim()) return;
+      notesEntries.push(line.trim());
+      renderNotes();
+    }
 
     function formatTime(totalSec) {
       const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
       const secs = String(totalSec % 60).padStart(2, "0");
       return `${mins}:${secs}`;
+    }
+
+    function getActivePrompt() {
+      return PROMPTS[mode][Number(selectEl.value) || 0] || PROMPTS[mode][0];
+    }
+
+    function syncPrompt() {
+      const item = getActivePrompt();
+      headingEl.textContent = mode === "analysis" ? "Analysis" : "Topic";
+      promptEl.textContent = item.prompt;
     }
 
     function populatePrompts() {
@@ -330,43 +406,184 @@
       syncPrompt();
     }
 
-    function syncPrompt() {
-      const item = PROMPTS[mode][Number(selectEl.value) || 0] || PROMPTS[mode][0];
-      headingEl.textContent = mode === "analysis" ? "Analysis" : "Topic";
-      promptEl.textContent = item.prompt;
+    function setMicEnabled(enabled) {
+      if (!localStream) return;
+      localStream.getAudioTracks().forEach((track) => {
+        track.enabled = enabled;
+      });
     }
 
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    if (SpeechRec) {
-      recognition = new SpeechRec();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = "en-US";
-      recognition.onresult = (event) => {
-        let combined = "";
-        for (let i = 0; i < event.results.length; i += 1) {
-          combined += event.results[i][0].transcript + " ";
-        }
-        transcript = combined.trim();
-        if (transcript) {
-          transcriptEl.textContent = transcript;
-        }
-      };
+    function setOrbState(nextState) {
+      orbState = nextState;
+      orbEl.classList.remove("listening", "thinking", "speaking", "muted");
+      if (ended || muted) {
+        orbEl.classList.add("muted");
+        statusEl.textContent = ended ? "Session ended" : "Muted";
+        return;
+      }
+      orbEl.classList.add(nextState);
+      if (nextState === "speaking") {
+        statusEl.textContent = "Partner speaking (speak to interrupt)";
+      } else if (nextState === "thinking") {
+        statusEl.textContent = "Thinking...";
+      } else {
+        statusEl.textContent = "Listening";
+      }
     }
 
-    function syncMicState() {
-      const shouldListen = !ended && !muted;
-      orbEl.classList.toggle("muted", muted || ended);
-      orbEl.classList.toggle("active", shouldListen);
+    function stopPartnerAudioImmediate() {
+      if (partnerAudioEl) {
+        partnerAudioEl.muted = true;
+      }
+      if (dataChannel && dataChannel.readyState === "open") {
+        try {
+          dataChannel.send(JSON.stringify({ type: "response.cancel" }));
+        } catch (_) {}
+      }
+    }
+
+    function allowPartnerAudio() {
+      if (partnerAudioEl) {
+        partnerAudioEl.muted = false;
+      }
+    }
+
+    function syncVisualState() {
       muteBtn.setAttribute("aria-pressed", String(muted));
       muteLabel.textContent = muted ? "Unmute" : "Mute";
-      if (!recognition) return;
+      setMicEnabled(!ended && !muted);
+      setOrbState(muted || ended ? "muted" : orbState);
+    }
+
+    function cleanupRealtime() {
+      if (dataChannel) {
+        try { dataChannel.close(); } catch (_) {}
+        dataChannel = null;
+      }
+      if (pc) {
+        try { pc.close(); } catch (_) {}
+        pc = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((track) => {
+          try { track.stop(); } catch (_) {}
+        });
+        localStream = null;
+      }
+      if (partnerAudioEl) {
+        partnerAudioEl.srcObject = null;
+      }
+    }
+
+    function handleRealtimeEvent(rawEvent) {
+      let msg;
       try {
-        if (shouldListen) recognition.start();
-        else recognition.stop();
+        msg = JSON.parse(rawEvent.data);
       } catch (_) {
-        // Ignore duplicate start/stop state transitions
+        return;
+      }
+      if (!msg || typeof msg.type !== "string") return;
+
+      if (msg.type === "input_audio_buffer.speech_started") {
+        stopPartnerAudioImmediate();
+        setOrbState("listening");
+      } else if (msg.type === "input_audio_buffer.speech_stopped") {
+        if (!muted && !ended) setOrbState("thinking");
+      } else if (msg.type === "output_audio_buffer.started" || msg.type === "response.audio.delta") {
+        if (!muted && !ended) {
+          allowPartnerAudio();
+          setOrbState("speaking");
+        }
+      } else if (msg.type === "output_audio_buffer.stopped" || msg.type === "response.done") {
+        if (!muted && !ended) setOrbState("listening");
+      } else if (msg.type === "conversation.item.input_audio_transcription.completed" && msg.transcript) {
+        addNoteEntry(`**You:** ${msg.transcript.trim()}`);
+      } else if (msg.type === "response.audio_transcript.done" && msg.transcript) {
+        const clean = msg.transcript.trim();
+        addNoteEntry(`*Partner:* __${mode === "analysis" ? "Analysis note" : "Response"}__ — ${clean}`);
+      } else if (msg.type === "error" && msg.error?.message) {
+        analysisEl.textContent = `Realtime notice: ${msg.error.message}`;
+      }
+    }
+
+    async function startRealtimeSession() {
+      if (ended || connecting) return;
+      connecting = true;
+      cleanupRealtime();
+      allowPartnerAudio();
+      setOrbState("listening");
+
+      try {
+        const activePrompt = getActivePrompt();
+        const sessionRes = await fetch("/api/speaking-practice/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode,
+            title: activePrompt.title,
+            prompt: activePrompt.prompt
+          })
+        });
+        const sessionData = await sessionRes.json().catch(() => ({}));
+        if (!sessionRes.ok || !sessionData.client_secret) {
+          analysisEl.textContent = sessionData.error || "Configure OPENAI_API_KEY in .env or Render to enable live voice.";
+          connecting = false;
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          analysisEl.textContent = "Microphone access requires HTTPS or localhost in a WebRTC-capable browser.";
+          connecting = false;
+          return;
+        }
+
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        pc = new RTCPeerConnection();
+
+        pc.ontrack = (event) => {
+          if (partnerAudioEl && event.streams && event.streams[0]) {
+            partnerAudioEl.srcObject = event.streams[0];
+          }
+        };
+
+        localStream.getTracks().forEach((track) => {
+          track.enabled = !muted;
+          pc.addTrack(track, localStream);
+        });
+
+        dataChannel = pc.createDataChannel("oai-events");
+        dataChannel.addEventListener("message", handleRealtimeEvent);
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        const sdpRes = await fetch("https://api.openai.com/v1/realtime/calls", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sessionData.client_secret}`,
+            "Content-Type": "application/sdp"
+          },
+          body: offer.sdp
+        });
+
+        if (!sdpRes.ok) {
+          const errText = await sdpRes.text().catch(() => "");
+          analysisEl.textContent = `WebRTC connection failed (${sdpRes.status}): ${errText || "check model/voice settings"}`;
+          cleanupRealtime();
+          connecting = false;
+          return;
+        }
+
+        const answerSdp = await sdpRes.text();
+        await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
+        analysisEl.innerHTML = formatRichInline(
+          `Connected (${sessionData.model || "realtime"}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
+        );
+      } catch (err) {
+        analysisEl.textContent = `Voice setup notice: ${err.message || "could not start microphone session."}`;
+        cleanupRealtime();
+      } finally {
+        connecting = false;
       }
     }
 
@@ -376,39 +593,47 @@
         btn.classList.add("active");
         mode = btn.dataset.mode;
         populatePrompts();
+        if (!ended) startRealtimeSession();
       });
     });
 
-    selectEl.addEventListener("change", syncPrompt);
+    selectEl.addEventListener("change", () => {
+      syncPrompt();
+      if (!ended) startRealtimeSession();
+    });
 
     muteBtn.addEventListener("click", () => {
       if (ended) return;
       muted = !muted;
-      syncMicState();
+      syncVisualState();
     });
 
     analyzeBtn.addEventListener("click", () => {
       const isOpen = drawerEl.classList.toggle("open");
       analyzeBtn.setAttribute("aria-pressed", String(isOpen));
-      const words = transcript ? transcript.split(/\s+/).filter(Boolean).length : 0;
-      const wpm = seconds > 0 && words > 0 ? Math.round((words / seconds) * 60) : 0;
-      analysisEl.textContent = words > 0
-        ? `Captured ${words} words in ${formatTime(seconds)}${wpm ? ` (~${wpm} WPM)` : ""}. Focus: ${mode === "analysis" ? "claim, evidence, and contrast" : "clear stance and flow"}.`
-        : SpeechRec
-          ? "Microphone ready. Speak your response or analysis to capture a live word count and pace."
-          : "Live browser speech recognition isn't available here—use this space to structure your spoken points and analysis.";
+      const activePrompt = getActivePrompt();
+      analysisEl.innerHTML = formatRichInline(
+        `**Elapsed:** ${formatTime(seconds)} · **Focus:** *${activePrompt.title}* · __Key check:__ state your core claim, add a concrete example, and test a counter-argument.`
+      );
     });
 
     endBtn.addEventListener("click", () => {
       ended = !ended;
       endLabel.textContent = ended ? "Restart" : "End session";
-      if (!ended) {
+      if (ended) {
+        muted = true;
+        cleanupRealtime();
+        syncVisualState();
+      } else {
         seconds = 0;
         timerEl.textContent = "00:00";
         muted = false;
+        syncVisualState();
+        startRealtimeSession();
       }
-      syncMicState();
     });
+
+    window.addEventListener("beforeunload", cleanupRealtime);
 
     setInterval(() => {
       if (ended || muted) return;
@@ -416,8 +641,10 @@
       timerEl.textContent = formatTime(seconds);
     }, 1000);
 
+    renderNotes();
     populatePrompts();
-    syncMicState();
+    syncVisualState();
+    startRealtimeSession();
   </script>
 </body>
 </html>

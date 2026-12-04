@@ -2090,6 +2090,74 @@ app.post('/api/feedback', (req, res) => {
   return res.status(201).json({ comment });
 });
 
+app.post('/api/speaking-practice/session', async (req, res) => {
+  try {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: 'OPENAI_API_KEY is not configured on the server.' });
+    }
+
+    const mode = req.body?.mode === 'analysis' ? 'analysis' : 'topic';
+    const promptTitle = String(req.body?.title || '').trim().slice(0, 140);
+    const promptText = String(req.body?.prompt || '').trim().slice(0, 600);
+    const model = String(process.env.OPENAI_REALTIME_MODEL || 'gpt-realtime-2.1-mini').trim();
+    const voice = String(process.env.OPENAI_REALTIME_VOICE || 'marin').trim();
+
+    const instructions =
+      mode === 'analysis'
+        ? `You are a sharp, calm speaking and argument analysis mentor. Speak naturally like a real native conversation partner—concise, unhurried, and insightful—with zero robotic filler or bulleted lists out loud. Stop immediately if the user starts speaking. Help them sharpen their core claim, evidence, contrast/concession, and phrasing. Current focus: ${promptTitle || 'Analysis'} — ${promptText}`
+        : `You are a grounded, natural native-sounding conversation partner helping the user speak English smoothly and expressively. Listen closely to what they actually say, respond in short natural turns like a real person, never read markdown symbols out loud, and stop immediately whenever they jump in. Current topic: ${promptTitle || 'Topic Speaking'} — ${promptText}`;
+
+    const upstream = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        expires_after: { anchor: 'created_at', seconds: 120 },
+        session: {
+          type: 'realtime',
+          model,
+          voice,
+          instructions,
+          audio: {
+            input: {
+              transcription: {
+                model: 'gpt-4o-mini-transcribe',
+              },
+              turn_detection: {
+                type: 'semantic_vad',
+                eagerness: 'medium',
+                create_response: true,
+                interrupt_response: true,
+              },
+            },
+          },
+        },
+      }),
+    });
+
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      return res.status(upstream.status).json({
+        error: data?.error?.message || 'Failed to create OpenAI Realtime client secret.',
+      });
+    }
+
+    return res.json({
+      client_secret: data?.client_secret?.value || data?.value || null,
+      expires_at: data?.client_secret?.expires_at || data?.expires_at || null,
+      model,
+      voice,
+      mode,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Realtime session error.' });
+  }
+});
+
+
 app.patch('/api/feedback/:id', (req, res) => {
   if (!isAuthorizedEditor(req)) {
     return res.status(403).json({ error: 'Exclusive editor access required.' });
