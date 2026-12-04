@@ -81,6 +81,23 @@ host.innerHTML = `
       <span id="live-quota-badge" style="font-size:0.9rem;color:#475569;">15 min/day</span>
     </div>
   </div>
+
+  <div id="live-auth-bar" style="margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;flex-direction:column;gap:8px;">
+    <div id="live-auth-signed-out" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:0.875rem;font-weight:600;color:#0f172a;">Create an account or log in to start speaking</span>
+      <input id="auth-name-input" type="text" placeholder="Name (for sign up)" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.875rem;min-width:140px;" />
+      <input id="auth-email-input" type="email" placeholder="Email" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.875rem;min-width:180px;" />
+      <input id="auth-password-input" type="password" placeholder="Password (min 6 chars)" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.875rem;min-width:160px;" />
+      <button id="auth-signup-btn" type="button" style="padding:7px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;font-size:0.875rem;cursor:pointer;">Sign Up</button>
+      <button id="auth-login-btn" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #0f172a;background:#fff;color:#0f172a;font-size:0.875rem;cursor:pointer;">Log In</button>
+    </div>
+    <div id="live-auth-signed-in" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <span id="auth-user-label" style="font-size:0.875rem;color:#0f172a;font-weight:500;"></span>
+      <button id="auth-logout-btn" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:0.875rem;cursor:pointer;">Log Out</button>
+    </div>
+    <div id="auth-message" style="font-size:0.82rem;color:#475569;min-height:16px;"></div>
+  </div>
+
   <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
     <button id="live-call-btn" type="button" style="padding:10px 16px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Start Speaking Session</button>
     <span id="live-timer" style="font-variant-numeric:tabular-nums;font-weight:600;">15:00</span>
@@ -105,6 +122,17 @@ const statusEl = host.querySelector('#live-status');
 const logBox = host.querySelector('#live-transcript-box');
 const feedbackBox = host.querySelector('#live-feedback-box');
 
+const signedOutBox = host.querySelector('#live-auth-signed-out');
+const signedInBox = host.querySelector('#live-auth-signed-in');
+const authUserLabel = host.querySelector('#auth-user-label');
+const authMsgEl = host.querySelector('#auth-message');
+const nameInput = host.querySelector('#auth-name-input');
+const emailInput = host.querySelector('#auth-email-input');
+const passwordInput = host.querySelector('#auth-password-input');
+const signupBtn = host.querySelector('#auth-signup-btn');
+const loginBtn = host.querySelector('#auth-login-btn');
+const logoutBtn = host.querySelector('#auth-logout-btn');
+
 let session = null;
 let isSessionOpen = false;
 let audioCtx = null;
@@ -124,6 +152,7 @@ let activeText = '';
 let activeLineEl = null;
 let isEnding = false;
 let isOwnerUser = false;
+let isAuthenticated = false;
 let dailyRemainingSeconds = DEFAULT_DAILY_SECONDS;
 let sessionStartedAtMs = null;
 let lastVoiceDetectedAt = 0;
@@ -149,6 +178,26 @@ function formatRemainingBadge(seconds, owner) {
 function setStatus(msg, isError = false) {
   statusEl.textContent = msg || '';
   statusEl.style.color = isError ? '#b91c1c' : '#475569';
+}
+
+function setAuthMessage(msg, isError = false) {
+  if (!authMsgEl) return;
+  authMsgEl.textContent = msg || '';
+  authMsgEl.style.color = isError ? '#b91c1c' : '#15803d';
+}
+
+function renderAuthState(user) {
+  isAuthenticated = Boolean(user);
+  if (isAuthenticated) {
+    signedOutBox.style.display = 'none';
+    signedInBox.style.display = 'flex';
+    const labelName = user.name ? `${user.name} (${user.email})` : user.email;
+    authUserLabel.textContent = `Signed in as ${labelName}`;
+  } else {
+    signedOutBox.style.display = 'flex';
+    signedInBox.style.display = 'none';
+    authUserLabel.textContent = '';
+  }
 }
 
 function setMicMeter(active) {
@@ -181,7 +230,18 @@ function getAuthHeaders() {
   return headers;
 }
 
-async function syncInitialUsage() {
+async function syncCurrentUserAndUsage() {
+  try {
+    const meRes = await fetch('/api/me', {
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    });
+    if (meRes.ok) {
+      const meData = await meRes.json();
+      renderAuthState(meData.authenticated ? meData.user : null);
+    }
+  } catch {}
+
   try {
     const res = await fetch('/api/speaking/usage', {
       credentials: 'include',
@@ -199,6 +259,56 @@ async function syncInitialUsage() {
       timerEl.textContent = formatClock(dailyRemainingSeconds);
     }
   } catch {}
+}
+
+async function handleAuthSubmit(mode) {
+  const name = nameInput?.value?.trim() || '';
+  const email = emailInput?.value?.trim() || '';
+  const password = passwordInput?.value || '';
+
+  if (!email || !password) {
+    setAuthMessage('Please enter your email and password.', true);
+    return;
+  }
+
+  const endpoint = mode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+  try {
+    setAuthMessage(mode === 'signup' ? 'Creating account...' : 'Logging in...', false);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setAuthMessage(data.error || 'Authentication failed.', true);
+      return;
+    }
+    passwordInput.value = '';
+    setAuthMessage(mode === 'signup' ? 'Account created! You can start speaking now.' : 'Logged in!', false);
+    renderAuthState(data.user);
+    await syncCurrentUserAndUsage();
+    applySiteLanguage(getSelectedLanguage());
+  } catch (err) {
+    setAuthMessage(err?.message || 'Could not reach authentication server.', true);
+  }
+}
+
+async function handleLogout() {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch {}
+  renderAuthState(null);
+  isOwnerUser = false;
+  dailyRemainingSeconds = DEFAULT_DAILY_SECONDS;
+  quotaBadge.textContent = formatRemainingBadge(dailyRemainingSeconds, false);
+  timerEl.textContent = formatClock(dailyRemainingSeconds);
+  setAuthMessage('Logged out.', false);
+  applySiteLanguage(getSelectedLanguage());
 }
 
 function commitActiveTurn() {
@@ -412,6 +522,12 @@ function startCountdown(expiresAtIso, startingRemainingSec) {
 
 async function startSession() {
   if (isEnding) return;
+  if (!isAuthenticated) {
+    setAuthMessage('Please sign up or log in above before starting a live session.', true);
+    emailInput?.focus();
+    return;
+  }
+
   callBtn.disabled = true;
   if (langSelect) langSelect.disabled = true;
   callBtn.textContent = 'Connecting...';
@@ -678,10 +794,14 @@ async function endSession(options = {}) {
   isEnding = false;
 }
 
+signupBtn?.addEventListener('click', () => handleAuthSubmit('signup'));
+loginBtn?.addEventListener('click', () => handleAuthSubmit('login'));
+logoutBtn?.addEventListener('click', handleLogout);
+
 langSelect?.addEventListener('change', () => {
   applySiteLanguage(getSelectedLanguage());
 });
 
 callBtn.addEventListener('click', () => (session ? endSession() : startSession()));
 applySiteLanguage(initialLang);
-syncInitialUsage();
+syncCurrentUserAndUsage();

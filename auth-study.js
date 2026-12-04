@@ -12,6 +12,23 @@ function createAuthStudyModule({ pool, getPool, googleClientId, sessionSecret, a
   }
   const secretKey = sessionSecret || crypto.randomBytes(32).toString('hex');
 
+  
+  function hashPassword(password) {
+    const salt = crypto.randomBytes(16).toString("hex");
+    const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
+    return `${salt}:${derived}`;
+  }
+
+  function verifyPassword(password, storedHash) {
+    if (!storedHash || !storedHash.includes(":")) return false;
+    const [salt, originalHex] = storedHash.split(":");
+    if (!salt || !originalHex) return false;
+    const derivedBuf = crypto.scryptSync(String(password), salt, 64);
+    const originalBuf = Buffer.from(originalHex, "hex");
+    if (derivedBuf.length !== originalBuf.length) return false;
+    return crypto.timingSafeEqual(derivedBuf, originalBuf);
+  }
+
   function signSession(payloadObj) {
     const payloadB64 = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
     const sig = crypto
@@ -206,6 +223,111 @@ function createAuthStudyModule({ pool, getPool, googleClientId, sessionSecret, a
         return res.json({ authenticated: false, user: null });
       }
       return res.json({ authenticated: true, user: req.currentUser });
+    });
+
+    
+    app.post("/api/auth/signup", async (req, res) => {
+      try {
+        const name = String(req.body?.name || "").trim().slice(0, 80);
+        const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
+        const password = String(req.body?.password || "");
+
+        if (!email || !email.includes("@")) {
+          return res.status(400).json({ error: "Please enter a valid email address." });
+        }
+        if (password.length < 6) {
+          return res.status(400).json({ error: "Password must be at least 6 characters." });
+        }
+
+        const existing = await activePool().query(
+          "SELECT id, password_hash FROM app_users WHERE email = $1",
+          [email]
+        );
+        if (existing.rows.length > 0) {
+          return res.status(409).json({ error: "An account with this email already exists. Please log in." });
+        }
+
+        const displayName = name || email.split("@")[0];
+        const passwordHash = hashPassword(password);
+
+        const { rows } = await activePool().query(
+          `
+          INSERT INTO app_users (email, password_hash, name, created_at, last_login_at)
+          VALUES ($1, $2, $3, NOW(), NOW())
+          RETURNING id, email, name, picture, created_at, last_login_at
+          `,
+          [email, passwordHash, displayName]
+        );
+
+        const user = rows[0];
+        await activePool().query(
+          `
+          INSERT INTO student_study_state (user_id, state, updated_at)
+          VALUES ($1, '{}'::jsonb, NOW())
+          ON CONFLICT (user_id) DO NOTHING
+          `,
+          [user.id]
+        );
+
+        await logAuthEvent({
+          userId: user.id,
+          email: user.email,
+          eventType: "connected",
+          detail: "Account sign-up completed",
+          req,
+        }).catch(() => {});
+
+        setSessionCookie(res, req, user);
+        return res.status(201).json({ authenticated: true, user });
+      } catch (err) {
+        console.error("Signup failed:", err);
+        return res.status(500).json({ error: "Could not create account." });
+      }
+    });
+
+    app.post("/api/auth/login", async (req, res) => {
+      try {
+        const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 120);
+        const password = String(req.body?.password || "");
+
+        if (!email || !password) {
+          return res.status(400).json({ error: "Email and password are required." });
+        }
+
+        const { rows } = await activePool().query(
+          "SELECT id, email, password_hash, name, picture, created_at, last_login_at FROM app_users WHERE email = $1",
+          [email]
+        );
+        const user = rows[0];
+        if (!user || !verifyPassword(password, user.password_hash)) {
+          return res.status(401).json({ error: "Invalid email or password." });
+        }
+
+        await activePool().query(
+          "UPDATE app_users SET last_login_at = NOW() WHERE id = $1",
+          [user.id]
+        );
+
+        await logAuthEvent({
+          userId: user.id,
+          email: user.email,
+          eventType: "connected",
+          detail: "Account password sign-in",
+          req,
+        }).catch(() => {});
+
+        const safeUser = {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          picture: user.picture,
+        };
+        setSessionCookie(res, req, safeUser);
+        return res.json({ authenticated: true, user: safeUser });
+      } catch (err) {
+        console.error("Login failed:", err);
+        return res.status(500).json({ error: "Could not log in." });
+      }
     });
 
     app.post('/api/auth/google', async (req, res) => {
