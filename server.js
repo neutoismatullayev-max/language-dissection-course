@@ -2396,10 +2396,17 @@ app.get("/api/dictionary/audio", async (req, res) => {
 
   try {
     const { EdgeTTS } = await import("edge-tts-universal");
-    const tts = new EdgeTTS(text, voice);
-    const result = await tts.synthesize();
-    const audioBuf = Buffer.from(await result.audio.arrayBuffer());
+    const result = await Promise.race([
+      (async () => {
+        const tts = new EdgeTTS(text, voice);
+        return await tts.synthesize();
+      })(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Edge TTS timed out after 8000ms")), 8000)
+      ),
+    ]);
 
+    const audioBuf = Buffer.from(await result.audio.arrayBuffer());
     if (!audioBuf.length) {
       return res.status(502).json({ error: "Empty audio returned by Edge TTS" });
     }
@@ -2408,12 +2415,14 @@ app.get("/api/dictionary/audio", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     return res.send(audioBuf);
   } catch (err) {
-    return res.status(502).json({
+    const msg = String(err?.message || err);
+    const status = msg.includes("timed out") ? 504 : 502;
+    return res.status(status).json({
       error: "Edge TTS synthesis failed",
-      detail: String(err?.message || err).slice(0, 300),
+      detail: msg.slice(0, 300),
     });
   }
-});
+}););
 
 
 
