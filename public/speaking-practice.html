@@ -643,10 +643,11 @@
 
       renderLiveTranscriptFeed();
 
+      const delayMs = speaker === "Partner" ? 950 : 450;
       if (turnFlushTimer) clearTimeout(turnFlushTimer);
       turnFlushTimer = setTimeout(() => {
         commitActiveTurn();
-      }, 260);
+      }, delayMs);
     }
 
     function stopPartnerAudioImmediate() {
