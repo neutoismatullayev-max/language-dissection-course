@@ -561,22 +561,49 @@
 
       try {
         const activePrompt = getActivePrompt();
-        const sessionRes = await fetch("/api/speaking-practice/session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mode,
-            title: activePrompt.title,
-            prompt: activePrompt.prompt
-          })
-        });
-        const sessionData = await sessionRes.json().catch(() => ({}));
-        if (!sessionRes.ok || !sessionData.client_secret) {
-          const msg = sessionData.error || `HTTP ${sessionRes.status}: could not create Realtime session.`;
-          setOrbState("muted", "Session error", "error");
+        let sessionRes = null;
+        let sessionData = {};
+        let lastErr = "";
+
+        for (let attempt = 1; attempt <= 4; attempt++) {
+          try {
+            setOrbState(
+              "listening",
+              attempt === 1 ? "Waking server & connecting..." : `Retrying connection (${attempt}/4)...`,
+              "paused"
+            );
+            sessionRes = await fetch("/api/speaking-practice/session", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                mode,
+                title: activePrompt.title,
+                prompt: activePrompt.prompt
+              })
+            });
+            sessionData = await sessionRes.json().catch(() => ({}));
+            if (sessionRes.ok && sessionData.client_secret) {
+              lastErr = "";
+              break;
+            }
+            lastErr = sessionData.error || `HTTP ${sessionRes.status}`;
+          } catch (fetchErr) {
+            lastErr = fetchErr.message || "Server waking up";
+          }
+
+          if (attempt < 4) {
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        }
+
+        if (!sessionRes || !sessionRes.ok || !sessionData.client_secret) {
+          const msg = lastErr || "Could not create Realtime session.";
+          setOrbState("muted", "Connection paused", "error");
           drawerEl.classList.add("open");
           analyzeBtn.setAttribute("aria-pressed", "true");
-          analysisEl.innerHTML = formatRichInline(`**Session error:** ${msg}`);
+          analysisEl.innerHTML = formatRichInline(
+            `**Notice:** ${msg} — *If the server just woke up, click **End session → Restart** to retry.*`
+          );
           connecting = false;
           return;
         }
