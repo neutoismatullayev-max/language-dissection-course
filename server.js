@@ -2336,6 +2336,100 @@ Return ONLY valid JSON matching this exact structure:
   }
 });
 
+function pcmToWav(pcmBuffer, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
+  const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+  const blockAlign = (numChannels * bitsPerSample) / 8;
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(numChannels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcmBuffer.length, 40);
+  return Buffer.concat([header, pcmBuffer]);
+}
+
+app.get("/api/dictionary/audio", async (req, res) => {
+  const text = String(req.query.text || "").trim().slice(0, 400);
+  const accent = String(req.query.accent || "uk").trim().toLowerCase() === "us" ? "us" : "uk";
+  if (!text) {
+    return res.status(400).json({ error: "Missing text parameter" });
+  }
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+  }
+
+  const voiceName =
+    accent === "us"
+      ? (process.env.GEMINI_US_VOICE || "Puck")
+      : (process.env.GEMINI_UK_VOICE || "Aoede");
+
+  try {
+    const ttsModel = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts";
+    const gRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{
+              text,
+              speech_metadata: {
+                style: accent === "us"
+                  ? "Natural General American English pronunciation"
+                  : "Natural British Received Pronunciation accent"
+              }
+            }]
+          }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName }
+              }
+            }
+          }
+        })
+      }
+    );
+
+    if (!gRes.ok) {
+      const errText = await gRes.text();
+      return res.status(gRes.status).json({ error: "Gemini TTS failed", detail: errText.slice(0, 300) });
+    }
+
+    const gData = await gRes.json();
+    const parts = gData?.candidates?.[0]?.content?.parts || [];
+    const audioPart = parts.find((p) => p?.inlineData?.data);
+    const b64 = audioPart?.inlineData?.data || "";
+    const mimeType = audioPart?.inlineData?.mimeType || "audio/L16;rate=24000";
+
+    if (!b64) {
+      return res.status(502).json({ error: "No audio returned by Gemini TTS" });
+    }
+
+    const rawBuf = Buffer.from(b64, "base64");
+    const rateMatch = /rate=(\d+)/.exec(mimeType);
+    const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+    const wavBuf = mimeType.includes("wav") ? rawBuf : pcmToWav(rawBuf, sampleRate, 1, 16);
+
+    res.setHeader("Content-Type", "audio/wav");
+    res.setHeader("Cache-Control", "no-store");
+    return res.send(wavBuf);
+  } catch (err) {
+    return res.status(500).json({ error: "Error generating Gemini pronunciation audio" });
+  }
+});
+
+
 
 app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
