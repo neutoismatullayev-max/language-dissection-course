@@ -2119,9 +2119,11 @@ app.post('/api/speaking-practice/session', async (req, res) => {
         session: {
           type: 'realtime',
           model,
-          voice,
           instructions,
           audio: {
+            output: {
+              voice,
+            },
             input: {
               transcription: {
                 model: 'gpt-4o-mini-transcribe',
