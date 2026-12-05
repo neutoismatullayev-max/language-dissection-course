@@ -2137,11 +2137,13 @@ app.post('/api/speaking-practice/session', async (req, res) => {
             uses: 1,
             bidiGenerateContentSetup: {
               model: fullModel,
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: {
-                    voiceName,
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName,
+                    },
                   },
                 },
               },

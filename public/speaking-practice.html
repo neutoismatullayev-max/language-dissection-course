@@ -748,11 +748,13 @@
           const setupPayload = {
             setup: {
               model: sessionData.model,
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: {
-                    voiceName: sessionData.voiceName || "Aoede"
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: sessionData.voiceName || "Aoede"
+                    }
                   }
                 }
               },
