@@ -2263,92 +2263,77 @@ app.get("/api/dictionary", async (req, res) => {
     return res.status(400).json({ error: "Missing query parameter q" });
   }
 
-  try {
-    const apiRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(q)}`);
-    if (apiRes.ok) {
-      const raw = await apiRes.json();
-      const first = Array.isArray(raw) ? raw[0] : null;
-      if (first && Array.isArray(first.meanings) && first.meanings.length) {
-        const phonetics = Array.isArray(first.phonetics) ? first.phonetics : [];
-        const ukPhon = phonetics.find((p) => p.text && p.audio && p.audio.includes("-uk")) || phonetics.find((p) => p.text) || {};
-        const usPhon = phonetics.find((p) => p.text && p.audio && p.audio.includes("-us")) || phonetics.find((p) => p.text) || ukPhon;
-
-        const sections = first.meanings.map((m) => ({
-          pos: m.partOfSpeech || "entry",
-          senses: (m.definitions || []).slice(0, 4).map((d) => ({
-            def: d.definition,
-            example: d.example || ""
-          }))
-        }));
-
-        const syns = new Set();
-        for (const m of first.meanings) {
-          for (const s of m.synonyms || []) syns.add(s);
-          for (const d of m.definitions || []) {
-            for (const s of d.synonyms || []) syns.add(s);
-          }
-        }
-
-        return res.json({
-          word: first.word || q,
-          cefr: "B2",
-          uk: ukPhon.text || first.phonetic || `/${q}/`,
-          us: usPhon.text || first.phonetic || `/${q}/`,
-          ukAudio: ukPhon.audio || "",
-          usAudio: usPhon.audio || "",
-          sections,
-          idioms: [],
-          synonyms: [...syns].slice(0, 8)
-        });
-      }
-    }
-  } catch (_) {}
-
-  if (process.env.GEMINI_API_KEY) {
-    try {
-      const prompt = `Provide a Cambridge Dictionary style lexical entry as strict JSON for the English word or phrase "${q}".
-Return ONLY valid JSON with this exact schema:
-{
-  "word": "${q}",
-  "cefr": "B1|B2|C1|C2",
-  "uk": "/ipa/",
-  "us": "/ipa/",
-  "sections": [
-    {
-      "pos": "noun|verb|adjective|adverb|idiom",
-      "senses": [
-        { "def": "clear definition", "example": "natural example sentence" }
-      ]
-    }
-  ],
-  "idioms": ["common phrase or collocation"],
-  "synonyms": ["synonym1", "synonym2"]
-}`;
-
-      const gRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
-        }
-      );
-
-      if (gRes.ok) {
-        const gData = await gRes.json();
-        const txt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = JSON.parse(txt);
-        if (parsed && parsed.word && Array.isArray(parsed.sections)) {
-          return res.json(parsed);
-        }
-      }
-    } catch (_) {}
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
   }
 
-  return res.status(404).json({ error: "No definition found" });
+  const prompt = `Act as an advanced lexicographer formatting an ad-free Cambridge Dictionary style entry for the English lookup: "${q}".
+Handle any standard word, spoken/colloquial expression, idiom, or newly coined term/neologism with clear, accurate definitions and advanced vocabulary precision.
+Return ONLY valid JSON matching this exact structure:
+{
+  "word": "${q}",
+  "cefr": "A1|A2|B1|B2|C1|C2",
+  "uk": "/UK IPA/",
+  "us": "/US IPA/",
+  "sections": [
+    {
+      "pos": "noun [C]|adjective|verb [T]|adverb|idiom|slang|coinage",
+      "label": "optional short sense label in caps like (NOT SHARP) or (SPOKEN)",
+      "cefr": "optional sense CEFR like C2",
+      "senses": [
+        {
+          "def": "Clear definition in Cambridge style",
+          "examples": ["Natural example sentence 1", "Natural example sentence 2"]
+        }
+      ],
+      "related": ["related word or collocation"]
+    }
+  ],
+  "idioms": ["common collocation or phrase"],
+  "synonyms": ["synonym or related term"],
+  "browse": ["nearby or morphologically related word"]
+}`;
+
+  try {
+    const model = process.env.GEMINI_DICT_MODEL || "gemini-2.5-flash";
+    const gRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      }
+    );
+
+    if (!gRes.ok) {
+      const errText = await gRes.text();
+      return res.status(gRes.status).json({ error: "Gemini dictionary request failed", detail: errText.slice(0, 300) });
+    }
+
+    const gData = await gRes.json();
+    const rawJson = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parsed = JSON.parse(rawJson);
+
+    if (!parsed || !Array.isArray(parsed.sections) || !parsed.sections.length) {
+      return res.status(404).json({ error: "No definition found" });
+    }
+
+    return res.json({
+      word: parsed.word || q,
+      cefr: parsed.cefr || "C1",
+      uk: parsed.uk || `/${q}/`,
+      us: parsed.us || `/${q}/`,
+      sections: parsed.sections,
+      idioms: Array.isArray(parsed.idioms) ? parsed.idioms.slice(0, 10) : [],
+      synonyms: Array.isArray(parsed.synonyms) ? parsed.synonyms.slice(0, 12) : [],
+      browse: Array.isArray(parsed.browse) ? parsed.browse.slice(0, 10) : []
+    });
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to parse Gemini dictionary entry" });
+  }
 });
 
 
