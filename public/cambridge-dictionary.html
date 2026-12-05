@@ -393,6 +393,10 @@
       font-size: 13px;
     }
 
+    .cam-saved-word:hover {
+      text-decoration: underline;
+    }
+
     .cam-del-btn {
       background: none;
       border: none;
@@ -428,7 +432,7 @@
           id="cam-search-input"
           class="cam-search-input"
           type="search"
-          placeholder="Search any English word, idiom, or linguistics term (e.g., freak, schwa, nuance, idiom)..."
+          placeholder="Search any English word, idiom, or linguistics term (e.g., counterfeit, freak, schwa, nuance)..."
           autocomplete="off"
         />
         <button type="submit" class="cam-btn cam-btn-primary">Search</button>
@@ -437,13 +441,13 @@
       </form>
 
       <div class="cam-chips" id="cam-quick-chips">
+        <button type="button" class="cam-chip" data-word="counterfeit">counterfeit</button>
         <button type="button" class="cam-chip" data-word="freak">freak</button>
         <button type="button" class="cam-chip" data-word="schwa">schwa</button>
         <button type="button" class="cam-chip" data-word="nuance">nuance</button>
         <button type="button" class="cam-chip" data-word="collocation">collocation</button>
         <button type="button" class="cam-chip" data-word="ephemeral">ephemeral</button>
         <button type="button" class="cam-chip" data-word="eloquent">eloquent</button>
-        <button type="button" class="cam-chip" data-word="pragmatics">pragmatics</button>
         <button type="button" class="cam-chip" data-word="idiom">idiom</button>
       </div>
     </section>
@@ -463,6 +467,43 @@
   <script>
     (function initCambridgeDictionary() {
       const SEED_ENTRIES = {
+        counterfeit: {
+          word: "counterfeit",
+          cefr: "C1",
+          uk: "/ˈkaʊn.tə.fɪt/",
+          us: "/ˈkaʊn.tɚ.fɪt/",
+          sections: [
+            {
+              pos: "adjective",
+              senses: [
+                {
+                  def: "Made to look like an original of something, usually for dishonest or illegal purposes.",
+                  example: "Police seized thousands of counterfeit banknotes at the border."
+                }
+              ]
+            },
+            {
+              pos: "noun",
+              senses: [
+                {
+                  def: "Something that is forged, copied, or fake, especially money, documents, or luxury goods.",
+                  example: "Experts quickly spotted the counterfeit by examining the paper texture."
+                }
+              ]
+            },
+            {
+              pos: "verb",
+              senses: [
+                {
+                  def: "To make an imitation of something valuable with the intention to deceive.",
+                  example: "No one was allowed to counterfeit the official seal."
+                }
+              ]
+            }
+          ],
+          idioms: ["counterfeit currency", "counterfeit goods", "counterfeit money"],
+          synonyms: ["fake", "forged", "imitation", "bogus"]
+        },
         freak: {
           word: "freak",
           cefr: "B2",
@@ -516,10 +557,6 @@
                 {
                   def: "An unstressed, mid-central vowel sound (/ə/) in English, such as the first vowel sound in 'ago'.",
                   example: "Frequent schwa reduction shapes the stress-timed rhythm of spoken English."
-                },
-                {
-                  def: "The phonetic symbol /ə/ used to represent this reduced vowel in IPA transcription.",
-                  example: "Function words like 'to', 'a', and 'for' often contain a schwa in connected speech."
                 }
               ]
             }
@@ -558,10 +595,6 @@
                 {
                   def: "A group of words in a fixed order that has a meaning different from the meanings of its individual words.",
                   example: "'Break the ice' is an idiom meaning to make people feel more relaxed together."
-                },
-                {
-                  def: "A particular style or manner of expression characteristic of a person, group, or art form.",
-                  example: "The essay is written in a formal academic idiom."
                 }
               ]
             }
@@ -579,8 +612,18 @@
       const wotdBtn = document.getElementById("cam-wotd-btn");
       const saveBtn = document.getElementById("cam-save-btn");
 
-      let currentEntry = SEED_ENTRIES.freak;
+      let currentEntry = SEED_ENTRIES.counterfeit;
       let activeAudio = null;
+
+      function pickPreferredVoice(lang) {
+        if (!("speechSynthesis" in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const prefix = lang.toLowerCase().slice(0, 2);
+        const exact = voices.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase() && /natural|neural|google|daniel|serena|samantha|victoria|arthur|libby/i.test(v.name));
+        if (exact) return exact;
+        const langMatch = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
+        return langMatch || voices[0] || null;
+      }
 
       function playAudio(text, lang = "en-GB", audioUrl = "") {
         if (activeAudio) {
@@ -607,7 +650,9 @@
         try {
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = lang;
-          utter.rate = 0.96;
+          utter.rate = 0.94;
+          const v = pickPreferredVoice(lang);
+          if (v) utter.voice = v;
           window.speechSynthesis.speak(utter);
         } catch (_) {}
       }
@@ -828,7 +873,11 @@
         }
       });
 
-      renderEntry(SEED_ENTRIES.freak);
+      if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+        window.speechSynthesis.addEventListener("voiceschanged", () => {});
+      }
+
+      renderEntry(SEED_ENTRIES.counterfeit);
       renderSavedWords();
     })();
   </script>
