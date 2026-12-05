@@ -827,7 +827,7 @@ async function generateStructuredJson(prompt) {
     throw new Error('Language analysis service is not configured (missing API key).');
   }
 
-  const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'];
   let lastError = null;
 
   for (const model of models) {
@@ -865,7 +865,7 @@ async function generateFreeformReply(contents, systemInstruction) {
     throw new Error('Mentor service is not configured (missing API key).');
   }
 
-  const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'];
   let lastError = null;
 
   for (const model of models) {
@@ -1044,7 +1044,7 @@ app.post('/api/transcribe', async (req, res) => {
         ? `Primary expected language: "${language}", but switch automatically if another language is spoken.`
         : 'Detect the spoken language automatically across all languages.';
 
-    const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+    const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'];
     let lastError = null;
 
     for (const model of models) {
@@ -2104,7 +2104,7 @@ app.post('/api/speaking-practice/session', async (req, res) => {
 
     const rawModels = String(
       process.env.GEMINI_LIVE_MODEL ||
-        'gemini-3.8-live,gemini-2.5-flash-native-audio-preview-12-2025,gemini-2.5-flash-native-audio-preview-09-2025,gemini-2.0-flash-exp'
+        'gemini-3.8-live,gemini-3.5-flash-lite-native-audio-preview-12-2025,gemini-3.5-flash-lite-native-audio-preview-09-2025,gemini-2.0-flash-exp'
     )
       .split(',')
       .map((m) => m.trim())
@@ -2295,7 +2295,7 @@ Return ONLY valid JSON matching this exact structure:
 }`;
 
   try {
-    const model = process.env.GEMINI_DICT_MODEL || "gemini-2.5-flash";
+    const model = process.env.GEMINI_DICT_MODEL || "gemini-3.5-flash-lite";
     const gRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
       {
