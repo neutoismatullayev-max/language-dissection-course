@@ -515,6 +515,30 @@
     <audio id="partner-audio" autoplay playsinline></audio>
   </main>
 
+  <div id="voices-popover" role="dialog" aria-label="Voice & Session Settings">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <strong style="font-size:13px;">Voice &amp; Session Settings</strong>
+      <span id="current-voice-badge" style="font-size:11px;color:#93c5fd;">Voice: Aoede</span>
+    </div>
+    <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">
+      Analyze your session, save the transcript, or switch style and voice.
+    </div>
+    <div class="popover-actions-row">
+      <button id="analyze-btn" class="popover-action-btn" type="button" aria-pressed="false">
+        <span>&#9632;</span>
+        <span>Analyze</span>
+      </button>
+      <button id="download-transcript-btn" class="popover-action-btn" type="button">
+        <span>&#11015;</span>
+        <span>Transcript</span>
+      </button>
+    </div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Conversational style</div>
+    <div id="vibe-row" class="vibe-row"></div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Voice</div>
+    <div id="voices-grid" class="voice-grid"></div>
+  </div>
+
   <script>
     const PROMPTS = {
       topic: [
@@ -1396,16 +1420,46 @@
       const voicesBtn = document.getElementById("voices-btn");
       const voicesPopover = document.getElementById("voices-popover");
       const voicesGrid = document.getElementById("voices-grid");
+      const vibeRow = document.getElementById("vibe-row");
       const currentVoiceBadge = document.getElementById("current-voice-badge");
       if (!voicesBtn || !voicesPopover || !voicesGrid) return;
 
-      const STORAGE_KEY = "gemini_live_selected_voice";
-      let selectedVoice = localStorage.getItem(STORAGE_KEY) || "Aoede";
+      const VOICE_KEY = "gemini_live_selected_voice";
+      const VIBE_KEY = "gemini_live_selected_vibe";
+      let selectedVoice = localStorage.getItem(VOICE_KEY) || "Aoede";
+      let selectedVibe = localStorage.getItem(VIBE_KEY) || "human";
       window.selectedGeminiLiveVoice = selectedVoice;
+      window.selectedGeminiLiveVibe = selectedVibe;
+
+      const VIBES = [
+        ["human", "Natural Human"],
+        ["casual", "Casual Friend"],
+        ["sharp", "Sharp Debate"],
+        ["warm", "Warm Coach"]
+      ];
 
       function updateBadge() {
         if (currentVoiceBadge) {
           currentVoiceBadge.textContent = `Voice: ${selectedVoice}`;
+        }
+      }
+
+      function renderVibes() {
+        if (!vibeRow) return;
+        vibeRow.innerHTML = "";
+        for (const [key, label] of VIBES) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "vibe-chip" + (key === selectedVibe ? " active" : "");
+          chip.textContent = label;
+          chip.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            selectedVibe = key;
+            localStorage.setItem(VIBE_KEY, selectedVibe);
+            window.selectedGeminiLiveVibe = selectedVibe;
+            renderVibes();
+          });
+          vibeRow.appendChild(chip);
         }
       }
 
@@ -1416,42 +1470,12 @@
           btn.type = "button";
           btn.className = "voice-option-btn" + (name === selectedVoice ? " active" : "");
           btn.innerHTML = `<span>${name}</span><span class="voice-option-meta">${desc}</span>`;
-          btn.addEventListener("click", async () => {
+          btn.addEventListener("click", async (ev) => {
+            ev.stopPropagation();
             selectedVoice = name;
-            localStorage.setItem(STORAGE_KEY, selectedVoice);
+            localStorage.setItem(VOICE_KEY, selectedVoice);
             window.selectedGeminiLiveVoice = selectedVoice;
             updateBadge();
-
-      const vibeRow = document.getElementById("vibe-row");
-      const VIBES = [
-        ["human", "Natural Human"],
-        ["casual", "Casual Friend"],
-        ["sharp", "Sharp Debate"],
-        ["warm", "Warm Coach"]
-      ];
-      const VIBE_KEY = "gemini_live_selected_vibe";
-      let selectedVibe = localStorage.getItem(VIBE_KEY) || "human";
-      window.selectedGeminiLiveVibe = selectedVibe;
-
-      function renderVibes() {
-        if (!vibeRow) return;
-        vibeRow.innerHTML = "";
-        for (const [key, label] of VIBES) {
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "vibe-chip" + (key === selectedVibe ? " active" : "");
-          chip.textContent = label;
-          chip.addEventListener("click", () => {
-            selectedVibe = key;
-            localStorage.setItem(VIBE_KEY, selectedVibe);
-            window.selectedGeminiLiveVibe = selectedVibe;
-            renderVibes();
-          });
-          vibeRow.appendChild(chip);
-        }
-      }
-      renderVibes();
-
             renderVoicesGrid();
             voicesPopover.classList.remove("open");
             voicesBtn.setAttribute("aria-expanded", "false");
@@ -1467,6 +1491,7 @@
       }
 
       updateBadge();
+      renderVibes();
       renderVoicesGrid();
 
       voicesBtn.addEventListener("click", (ev) => {
@@ -1579,29 +1604,7 @@
   </script>
   <script src="/ambient-bg.js" defer></script>
 
-  <div id="voices-popover" role="dialog" aria-label="Session & Voice Settings">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <strong style="font-size:13px;">Voice &amp; Session Settings</strong>
-      <span id="current-voice-badge" style="font-size:11px;color:#93c5fd;">Voice: Aoede</span>
-    </div>
-    <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">
-      Analyze your session, save the transcript, or switch style and voice.
-    </div>
-    <div class="popover-actions-row">
-      <button id="analyze-btn" class="popover-action-btn" type="button" aria-pressed="false">
-        <span>&#9632;</span>
-        <span>Analyze</span>
-      </button>
-      <button id="download-transcript-btn" class="popover-action-btn" type="button">
-        <span>&#11015;</span>
-        <span>Transcript</span>
-      </button>
-    </div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Conversational style</div>
-    <div id="vibe-row" class="vibe-row"></div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Voice</div>
-    <div id="voices-grid" class="voice-grid"></div>
-  </div>
+  
 
 </body>
 </html>
