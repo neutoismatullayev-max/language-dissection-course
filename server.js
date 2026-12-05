@@ -2100,8 +2100,18 @@ app.post('/api/speaking-practice/session', async (req, res) => {
     const mode = req.body?.mode === 'analysis' ? 'analysis' : 'topic';
     const promptTitle = String(req.body?.title || '').trim().slice(0, 140);
     const promptText = String(req.body?.prompt || '').trim().slice(0, 600);
-    const model = String(process.env.GEMINI_LIVE_MODEL || 'gemini-3.8-live').trim();
+    const requestedModel = String(req.body?.model || '').trim();
     const voiceName = String(process.env.GEMINI_LIVE_VOICE || 'Aoede').trim();
+
+    const modelList = requestedModel
+      ? [requestedModel]
+      : String(
+          process.env.GEMINI_LIVE_MODEL ||
+            'gemini-4-live,gemini-3.8-live,gemini-live-2.5-flash-native-audio'
+        )
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean);
 
     const systemInstructionText =
       mode === 'analysis'
@@ -2111,18 +2121,22 @@ app.post('/api/speaking-practice/session', async (req, res) => {
     const expireTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     const newSessionExpireTime = new Date(Date.now() + 2 * 60 * 1000).toISOString();
 
-    const tokenRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/auth_tokens?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          expireTime,
-          newSessionExpireTime,
-          uses: 1,
-          bidiGenerateContentSetup: {
-            model: model.startsWith('models/') ? model : `models/${model}`,
-            generationConfig: {
+    let lastError = 'Failed to create Gemini Live session.';
+    for (const rawModel of modelList) {
+      const fullModel = rawModel.startsWith('models/') ? rawModel : `models/${rawModel}`;
+
+      // Try ephemeral token first if supported by the project/key
+      const tokenRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/auth_tokens?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            expireTime,
+            newSessionExpireTime,
+            uses: 1,
+            bidiGenerateContentSetup: {
+              model: fullModel,
               responseModalities: ['AUDIO'],
               speechConfig: {
                 voiceConfig: {
@@ -2131,37 +2145,52 @@ app.post('/api/speaking-practice/session', async (req, res) => {
                   },
                 },
               },
+              systemInstruction: {
+                parts: [{ text: systemInstructionText }],
+              },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
             },
-            systemInstruction: {
-              parts: [{ text: systemInstructionText }],
-            },
-            inputAudioTranscription: {},
-            outputAudioTranscription: {},
-          },
-        }),
+          }),
+        }
+      );
+
+      const tokenData = await tokenRes.json().catch(() => ({}));
+      const tokenValue = tokenData?.name || tokenData?.token || null;
+
+      if (tokenRes.ok && tokenValue) {
+        return res.json({
+          provider: 'gemini-live',
+          authType: 'token',
+          token: tokenValue,
+          models: modelList,
+          model: fullModel,
+          voiceName,
+          systemInstructionText,
+          mode,
+        });
       }
-    );
 
-    const tokenData = await tokenRes.json().catch(() => ({}));
-    if (!tokenRes.ok) {
-      return res.status(tokenRes.status).json({
-        error: tokenData?.error?.message || 'Failed to create Gemini Live ephemeral token.',
-      });
+      if (tokenData?.error?.message) {
+        lastError = tokenData.error.message;
+      }
+
+      // Fallback to direct API key session payload if auth_tokens endpoint is not enabled
+      if (tokenRes.status === 404 || tokenRes.status === 400 || tokenRes.status === 403) {
+        return res.json({
+          provider: 'gemini-live',
+          authType: 'apiKey',
+          apiKey,
+          models: modelList,
+          model: fullModel,
+          voiceName,
+          systemInstructionText,
+          mode,
+        });
+      }
     }
 
-    const tokenValue = tokenData?.name || tokenData?.token || null;
-    if (!tokenValue) {
-      return res.status(502).json({ error: 'Gemini auth_tokens response missing token.' });
-    }
-
-    return res.json({
-      provider: 'gemini-live',
-      token: tokenValue,
-      model: model.startsWith('models/') ? model : `models/${model}`,
-      voiceName,
-      systemInstructionText,
-      mode,
-    });
+    return res.status(400).json({ error: lastError });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Gemini Live session error.' });
   }

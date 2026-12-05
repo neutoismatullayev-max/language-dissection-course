@@ -528,6 +528,7 @@
     let nextPlayTime = 0;
     let activeAudioSources = [];
     let liveTranscriptLines = [];
+    let setupReady = false;
 
     function appendTranscriptLine(speaker, text) {
       const clean = String(text || "").trim();
@@ -557,6 +558,7 @@
     }
 
     function cleanupRealtime() {
+      setupReady = false;
       stopPartnerAudioImmediate();
       if (liveWs) {
         try { liveWs.close(); } catch (_) {}
@@ -623,13 +625,43 @@
       };
     }
 
-    function handleGeminiServerMessage(rawEventData) {
+    function handleGeminiServerMessage(rawEventData, activePrompt, modelLabel) {
       let msg = null;
       try {
         msg = JSON.parse(rawEventData);
       } catch (_) {
         return;
       }
+
+      if (msg && Object.prototype.hasOwnProperty.call(msg, "setupComplete")) {
+        setupReady = true;
+        if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+          liveWs.send(JSON.stringify({
+            clientContent: {
+              turns: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: `Greet briefly in one natural sentence and invite me to speak on: ${activePrompt.prompt}`
+                    }
+                  ]
+                }
+              ],
+              turnComplete: true
+            }
+          }));
+        }
+        if (!muted && !ended) {
+          setOrbState("listening", "Mic listening · Partner ready");
+          addNoteEntry(`__Connected:__ Gemini Live active for *${activePrompt.title}* (${mode === "analysis" ? "Analysis" : "Topic Speaking"}).`);
+          analysisEl.innerHTML = formatRichInline(
+            `Connected (${modelLabel}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
+          );
+        }
+        return;
+      }
+
       const sc = msg?.serverContent;
       if (!sc) return;
 
@@ -669,6 +701,112 @@
       }
     }
 
+    async function fetchSessionForModel(activePrompt, modelCandidate) {
+      let sessionRes = null;
+      let sessionData = {};
+      let lastErr = "";
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          sessionRes = await fetch("/api/speaking-practice/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode,
+              title: activePrompt.title,
+              prompt: activePrompt.prompt,
+              model: modelCandidate || undefined
+            })
+          });
+          sessionData = await sessionRes.json().catch(() => ({}));
+          if (sessionRes.ok && (sessionData.token || sessionData.apiKey)) {
+            return { ok: true, data: sessionData };
+          }
+          lastErr = sessionData.error || `HTTP ${sessionRes.status}`;
+        } catch (fetchErr) {
+          lastErr = fetchErr.message || "Server waking up";
+        }
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+      }
+      return { ok: false, error: lastErr || "Could not create Gemini Live session." };
+    }
+
+    function openLiveSocketWithConfig(sessionData, activePrompt, onPolicyClose) {
+      return new Promise((resolve) => {
+        setupReady = false;
+        const authQuery = sessionData.authType === "token" && sessionData.token
+          ? `access_token=${encodeURIComponent(sessionData.token)}`
+          : `key=${encodeURIComponent(sessionData.apiKey || "")}`;
+        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?${authQuery}`;
+        const ws = new WebSocket(wsUrl);
+        liveWs = ws;
+        let settled = false;
+
+        ws.addEventListener("open", () => {
+          const setupPayload = {
+            setup: {
+              model: sessionData.model,
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: sessionData.voiceName || "Aoede"
+                  }
+                }
+              },
+              systemInstruction: {
+                parts: [{ text: sessionData.systemInstructionText || "" }]
+              },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {}
+            }
+          };
+          ws.send(JSON.stringify(setupPayload));
+          if (!settled) {
+            settled = true;
+            resolve({ connected: true, ws });
+          }
+        });
+
+        ws.addEventListener("message", (ev) => {
+          if (typeof ev.data === "string") {
+            handleGeminiServerMessage(ev.data, activePrompt, sessionData.model);
+          } else if (ev.data && typeof ev.data.text === "function") {
+            ev.data.text().then((txt) => handleGeminiServerMessage(txt, activePrompt, sessionData.model)).catch(() => {});
+          }
+        });
+
+        ws.addEventListener("error", () => {
+          if (!settled) {
+            settled = true;
+            resolve({ connected: false, policyClose: false, reason: "WebSocket error" });
+          }
+        });
+
+        ws.addEventListener("close", (ev) => {
+          const reasonText = ev.reason ? ` — ${ev.reason}` : "";
+          if (!settled) {
+            settled = true;
+            resolve({
+              connected: false,
+              policyClose: ev.code === 1008,
+              reason: `${ev.code || "closed"}${reasonText}`
+            });
+            return;
+          }
+          if (!ended && !connecting) {
+            if (ev.code === 1008 && typeof onPolicyClose === "function") {
+              onPolicyClose(ev.reason || "Model/setup rejected");
+            } else {
+              setOrbState("muted", `Disconnected (${ev.code || "closed"}${reasonText})`, "error");
+            }
+          }
+        });
+      });
+    }
+
     async function startRealtimeSession() {
       if (ended || connecting) return;
       connecting = true;
@@ -677,48 +815,13 @@
 
       try {
         const activePrompt = getActivePrompt();
-        let sessionRes = null;
-        let sessionData = {};
-        let lastErr = "";
-
-        for (let attempt = 1; attempt <= 4; attempt++) {
-          try {
-            setOrbState(
-              "listening",
-              attempt === 1 ? "Waking server & connecting..." : `Retrying connection (${attempt}/4)...`,
-              "paused"
-            );
-            sessionRes = await fetch("/api/speaking-practice/session", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                mode,
-                title: activePrompt.title,
-                prompt: activePrompt.prompt
-              })
-            });
-            sessionData = await sessionRes.json().catch(() => ({}));
-            if (sessionRes.ok && sessionData.token) {
-              lastErr = "";
-              break;
-            }
-            lastErr = sessionData.error || `HTTP ${sessionRes.status}`;
-          } catch (fetchErr) {
-            lastErr = fetchErr.message || "Server waking up";
-          }
-
-          if (attempt < 4) {
-            await new Promise((r) => setTimeout(r, 1500));
-          }
-        }
-
-        if (!sessionRes || !sessionRes.ok || !sessionData.token) {
-          const msg = lastErr || "Could not create Gemini Live session.";
+        const initial = await fetchSessionForModel(activePrompt, "");
+        if (!initial.ok) {
           setOrbState("muted", "Connection paused", "error");
           drawerEl.classList.add("open");
           analyzeBtn.setAttribute("aria-pressed", "true");
           analysisEl.innerHTML = formatRichInline(
-            `**Notice:** ${msg} — *Check \`GEMINI_API_KEY\` on Render or click **End session → Restart**.*`
+            `**Notice:** ${initial.error} — *Check \`GEMINI_API_KEY\` on Render or click **End session → Restart**.*`
           );
           connecting = false;
           return;
@@ -747,90 +850,49 @@
         micSource = audioCtx.createMediaStreamSource(localStream);
         micProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
 
-        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?access_token=${encodeURIComponent(sessionData.token)}`;
-        liveWs = new WebSocket(wsUrl);
+        const candidates = Array.isArray(initial.data.models) && initial.data.models.length
+          ? initial.data.models
+          : [initial.data.model];
 
-        liveWs.addEventListener("open", () => {
-          const setupPayload = {
-            setup: {
-              model: sessionData.model || "models/gemini-3.8-live",
-              generationConfig: {
-                responseModalities: ["AUDIO"],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: {
-                      voiceName: sessionData.voiceName || "Aoede"
-                    }
-                  }
-                }
-              },
-              systemInstruction: {
-                parts: [{ text: sessionData.systemInstructionText || "" }]
-              },
-              inputAudioTranscription: {},
-              outputAudioTranscription: {}
-            }
-          };
-          liveWs.send(JSON.stringify(setupPayload));
+        let activeSessionData = initial.data;
+        let sockResult = await openLiveSocketWithConfig(activeSessionData, activePrompt, null);
+
+        for (let idx = 1; idx < candidates.length && !sockResult.connected; idx++) {
+          const nextAttempt = await fetchSessionForModel(activePrompt, candidates[idx]);
+          if (nextAttempt.ok) {
+            activeSessionData = nextAttempt.data;
+            sockResult = await openLiveSocketWithConfig(activeSessionData, activePrompt, null);
+          }
+        }
+
+        if (!sockResult.connected) {
+          setOrbState("muted", `Disconnected (${sockResult.reason})`, "error");
+          drawerEl.classList.add("open");
+          analyzeBtn.setAttribute("aria-pressed", "true");
+          analysisEl.innerHTML = formatRichInline(
+            `**Live connection failed:** ${sockResult.reason} — *Try **End session → Restart** or verify Live API access on your Gemini key.*`
+          );
+          cleanupRealtime();
+          connecting = false;
+          return;
+        }
+
+        micSource.connect(micProcessor);
+        micProcessor.connect(audioCtx.destination);
+
+        micProcessor.onaudioprocess = (e) => {
+          if (ended || muted || !setupReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+          const inputData = e.inputBuffer.getChannelData(0);
+          const b64 = float32ToPcm16Base64(inputData);
           liveWs.send(JSON.stringify({
-            clientContent: {
-              turns: [
-                {
-                  role: "user",
-                  parts: [
-                    {
-                      text: `Greet briefly in one natural sentence and invite me to speak on: ${activePrompt.prompt}`
-                    }
-                  ]
-                }
-              ],
-              turnComplete: true
+            realtimeInput: {
+              audio: {
+                mimeType: "audio/pcm;rate=16000",
+                data: b64
+              }
             }
           }));
-
-          micSource.connect(micProcessor);
-          micProcessor.connect(audioCtx.destination);
-
-          micProcessor.onaudioprocess = (e) => {
-            if (ended || muted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
-            const inputData = e.inputBuffer.getChannelData(0);
-            const b64 = float32ToPcm16Base64(inputData);
-            liveWs.send(JSON.stringify({
-              realtimeInput: {
-                audio: {
-                  mimeType: "audio/pcm;rate=16000",
-                  data: b64
-                }
-              }
-            }));
-          };
-
-          if (!muted && !ended) {
-            setOrbState("listening", "Mic listening · Partner ready");
-            addNoteEntry(`__Connected:__ Gemini Live active for *${activePrompt.title}* (${mode === "analysis" ? "Analysis" : "Topic Speaking"}).`);
-            analysisEl.innerHTML = formatRichInline(
-              `Connected (${sessionData.model || "gemini-3.8-live"}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
-            );
-          }
-        });
-
-        liveWs.addEventListener("message", (ev) => {
-          if (typeof ev.data === "string") {
-            handleGeminiServerMessage(ev.data);
-          } else if (ev.data && typeof ev.data.text === "function") {
-            ev.data.text().then(handleGeminiServerMessage).catch(() => {});
-          }
-        });
-
-        liveWs.addEventListener("error", () => {
-          setOrbState("muted", "Live socket error", "error");
-        });
-
-        liveWs.addEventListener("close", (ev) => {
-          if (!ended && !connecting) {
-            setOrbState("muted", `Disconnected (${ev.code || "closed"})`, "error");
-          }
-        });
+        };
       } catch (err) {
         setOrbState("muted", "Session error", "error");
         drawerEl.classList.add("open");
