@@ -736,10 +736,7 @@
     function openLiveSocketWithConfig(sessionData, activePrompt, onPolicyClose) {
       return new Promise((resolve) => {
         setupReady = false;
-        const authQuery = sessionData.authType === "token" && sessionData.token
-          ? `access_token=${encodeURIComponent(sessionData.token)}`
-          : `key=${encodeURIComponent(sessionData.apiKey || "")}`;
-        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?${authQuery}`;
+        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(sessionData.apiKey || "")}`;
         const ws = new WebSocket(wsUrl);
         liveWs = ws;
         let settled = false;

@@ -2100,99 +2100,32 @@ app.post('/api/speaking-practice/session', async (req, res) => {
     const mode = req.body?.mode === 'analysis' ? 'analysis' : 'topic';
     const promptTitle = String(req.body?.title || '').trim().slice(0, 140);
     const promptText = String(req.body?.prompt || '').trim().slice(0, 600);
-    const requestedModel = String(req.body?.model || '').trim();
     const voiceName = String(process.env.GEMINI_LIVE_VOICE || 'Aoede').trim();
 
-    const modelList = requestedModel
-      ? [requestedModel]
-      : String(
-          process.env.GEMINI_LIVE_MODEL ||
-            'gemini-4-live,gemini-3.8-live,gemini-live-2.5-flash-native-audio'
-        )
-          .split(',')
-          .map((m) => m.trim())
-          .filter(Boolean);
+    const rawModels = String(
+      process.env.GEMINI_LIVE_MODEL ||
+        'gemini-3.8-live,gemini-2.5-flash-native-audio-preview-12-2025,gemini-2.5-flash-native-audio-preview-09-2025,gemini-2.0-flash-exp'
+    )
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean);
+
+    const models = rawModels.map((m) => (m.startsWith('models/') ? m : `models/${m}`));
 
     const systemInstructionText =
       mode === 'analysis'
         ? `You are a sharp, calm speaking and argument analysis mentor. Speak naturally like a real native conversation partner—concise, unhurried, and insightful—with zero robotic filler or bulleted lists out loud. Stop immediately if the user starts speaking. Help them sharpen their core claim, evidence, contrast/concession, and phrasing. Current focus: ${promptTitle || 'Analysis'} — ${promptText}`
         : `You are a grounded, natural native-sounding conversation partner helping the user speak English smoothly and expressively. Listen closely to what they actually say, respond in short natural turns like a real person, never read markdown symbols out loud, and stop immediately whenever they jump in. Current topic: ${promptTitle || 'Topic Speaking'} — ${promptText}`;
 
-    const expireTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
-    const newSessionExpireTime = new Date(Date.now() + 2 * 60 * 1000).toISOString();
-
-    let lastError = 'Failed to create Gemini Live session.';
-    for (const rawModel of modelList) {
-      const fullModel = rawModel.startsWith('models/') ? rawModel : `models/${rawModel}`;
-
-      // Try ephemeral token first if supported by the project/key
-      const tokenRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/auth_tokens?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            expireTime,
-            newSessionExpireTime,
-            uses: 1,
-            bidiGenerateContentSetup: {
-              model: fullModel,
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: {
-                      voiceName,
-                    },
-                  },
-                },
-              },
-              systemInstruction: {
-                parts: [{ text: systemInstructionText }],
-              },
-              inputAudioTranscription: {},
-              outputAudioTranscription: {},
-            },
-          }),
-        }
-      );
-
-      const tokenData = await tokenRes.json().catch(() => ({}));
-      const tokenValue = tokenData?.name || tokenData?.token || null;
-
-      if (tokenRes.ok && tokenValue) {
-        return res.json({
-          provider: 'gemini-live',
-          authType: 'token',
-          token: tokenValue,
-          models: modelList,
-          model: fullModel,
-          voiceName,
-          systemInstructionText,
-          mode,
-        });
-      }
-
-      if (tokenData?.error?.message) {
-        lastError = tokenData.error.message;
-      }
-
-      // Fallback to direct API key session payload if auth_tokens endpoint is not enabled
-      if (tokenRes.status === 404 || tokenRes.status === 400 || tokenRes.status === 403) {
-        return res.json({
-          provider: 'gemini-live',
-          authType: 'apiKey',
-          apiKey,
-          models: modelList,
-          model: fullModel,
-          voiceName,
-          systemInstructionText,
-          mode,
-        });
-      }
-    }
-
-    return res.status(400).json({ error: lastError });
+    return res.json({
+      provider: 'gemini-live',
+      apiKey,
+      models,
+      model: models[0] || 'models/gemini-3.8-live',
+      voiceName,
+      systemInstructionText,
+      mode,
+    });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Gemini Live session error.' });
   }
