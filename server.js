@@ -2380,14 +2380,13 @@ app.get("/api/dictionary/audio", async (req, res) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{
-            parts: [{
-              text,
-              speech_metadata: {
-                style: accent === "us"
-                  ? "Natural General American English pronunciation"
-                  : "Natural British Received Pronunciation accent"
-              }
-            }]
+            role: "user",
+            parts: [{ text }],
+            speech_metadata: {
+              style: accent === "us"
+                ? "Natural General American English pronunciation"
+                : "Natural British Received Pronunciation accent"
+            }
           }],
           generationConfig: {
             responseModalities: ["AUDIO"],
