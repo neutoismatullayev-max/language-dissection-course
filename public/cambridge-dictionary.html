@@ -796,11 +796,6 @@ function renderEntry(entry) {
         const q = String(rawQuery || "").trim().toLowerCase();
         if (!q) return;
 
-        if (SEED_ENTRIES[q]) {
-          renderEntry(SEED_ENTRIES[q]);
-          return;
-        }
-
         entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Looking up <strong>${escapeHtml(q)}</strong>...</p>`;
 
         try {
@@ -813,6 +808,11 @@ function renderEntry(entry) {
             }
           }
         } catch (_) {}
+
+        if (SEED_ENTRIES[q]) {
+          renderEntry(SEED_ENTRIES[q]);
+          return;
+        }
 
         renderEntry({
           word: q,
