@@ -188,8 +188,8 @@
         <button type="button" id="isf-pm-photo-clear" style="margin-left:auto; padding:3px 8px; font-size:11px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a; cursor:pointer;">Remove</button>
       </div>
       <form class="isf-pm-form" id="isf-pm-form">
-        <input id="isf-pm-photo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />
-        <button type="button" id="isf-pm-photo-btn" title="Attach photo" style="padding:0 10px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; cursor:pointer; font-size:12px; font-weight:600;">Photo</button>
+        <input id="isf-pm-photo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json" style="display:none;" />
+        <button type="button" id="isf-pm-photo-btn" title="Attach photo or text file (or paste/drop)" style="padding:0 10px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; cursor:pointer; font-size:12px; font-weight:600;">Attach</button>
         <input class="isf-pm-input" id="isf-pm-input" type="text" placeholder="Ask ${escapeHtml(label)}..." autocomplete="off" />
         <button class="isf-pm-send" type="submit">Ask</button>
       </form>
@@ -275,8 +275,9 @@
 
     function clearPhotoAttachment() {
       pendingPhoto = null;
+      pendingFileText = "";
       if (photoInputEl) photoInputEl.value = "";
-      if (photoThumbEl) photoThumbEl.src = "";
+      if (photoThumbEl) { photoThumbEl.src = ""; photoThumbEl.style.display = "block"; }
       if (photoNameEl) photoNameEl.textContent = "";
       if (photoBarEl) photoBarEl.style.display = "none";
     }
@@ -312,22 +313,77 @@
       });
     }
 
+    // isf-pm-paste-drop-ready
+    let pendingFileText = "";
+
+    async function handleIncomingFile(file) {
+      if (!file) return;
+      const mime = String(file.type || "").toLowerCase();
+      const name = String(file.name || "pasted-file");
+      if (mime.startsWith("image/") || /.(png|jpe?g|webp|gif)$/i.test(name)) {
+        const compressed = await compressImageFile(file);
+        pendingFileText = "";
+        pendingPhoto = { name, dataUrl: compressed.dataUrl, mimeType: compressed.mimeType };
+        photoThumbEl.src = pendingPhoto.dataUrl;
+        photoThumbEl.style.display = "block";
+        photoNameEl.textContent = name;
+        photoBarEl.style.display = "flex";
+        return;
+      }
+      if (mime.startsWith("text/") || /.(txt|md|csv|json)$/i.test(name)) {
+        const rawText = await file.text();
+        pendingPhoto = null;
+        pendingFileText = rawText.slice(0, 6000);
+        photoThumbEl.src = "";
+        photoThumbEl.style.display = "none";
+        photoNameEl.textContent = `File: ${name} (${pendingFileText.length} chars)`;
+        photoBarEl.style.display = "flex";
+        return;
+      }
+      refreshQuotaLabel("Use PNG/JPEG/WebP image or TXT/MD/CSV/JSON file.");
+    }
+
     if (photoBtnEl && photoInputEl) {
       photoBtnEl.addEventListener("click", () => photoInputEl.click());
       photoInputEl.addEventListener("change", async () => {
         const file = photoInputEl.files && photoInputEl.files[0];
         if (!file) return;
         try {
-          const compressed = await compressImageFile(file);
-          pendingPhoto = { name: file.name, dataUrl: compressed.dataUrl, mimeType: compressed.mimeType };
-          photoThumbEl.src = pendingPhoto.dataUrl;
-          photoNameEl.textContent = file.name;
-          photoBarEl.style.display = "flex";
+          await handleIncomingFile(file);
         } catch (err) {
-          refreshQuotaLabel(err.message || "Photo error");
+          refreshQuotaLabel(err.message || "Attachment error");
         }
       });
     }
+
+    drawer.addEventListener("paste", async (e) => {
+      const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+      const fileItem = items.find((it) => it.kind === "file");
+      if (!fileItem) return;
+      const file = fileItem.getAsFile();
+      if (!file) return;
+      e.preventDefault();
+      try {
+        await handleIncomingFile(file);
+      } catch (err) {
+        refreshQuotaLabel(err.message || "Paste error");
+      }
+    });
+
+    drawer.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+
+    drawer.addEventListener("drop", async (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      e.preventDefault();
+      try {
+        await handleIncomingFile(file);
+      } catch (err) {
+        refreshQuotaLabel(err.message || "Drop error");
+      }
+    });
 
     if (photoClearEl) {
       photoClearEl.addEventListener("click", clearPhotoAttachment);
@@ -381,7 +437,8 @@
     async function sendPrompt(text) {
       const clean = String(text || "").trim();
       const photoToSend = pendingPhoto;
-      if (!clean && !photoToSend) return;
+      const fileTextToSend = pendingFileText;
+      if (!clean && !photoToSend && !fileTextToSend) return;
 
       const email = resolveDeviceEmail();
       if (photoToSend && window.DeviceAccess) {
@@ -394,13 +451,16 @@
 
       inputEl.value = "";
       clearPhotoAttachment();
-      const displayText = clean || "[Photo attached for analysis]";
+      const displayText = clean || (photoToSend ? "[Photo attached for examiner analysis]" : "[File attached for examiner analysis]");
       appendBubble("user", displayText, false, photoToSend ? photoToSend.dataUrl : "");
       const thinkingEl = appendBubble("mentor", photoToSend ? "Analyzing photo..." : "Thinking...", false);
 
       try {
+        const combinedMessage = fileTextToSend
+          ? `${clean || "Strictly analyze this attached file using examiner criteria, diagnose my level, give a much stronger natural/advanced upgrade, and give a step-by-step pipeline."}\n\nAttached file content:\n"""\n${fileTextToSend}\n"""`
+          : clean;
         const payload = {
-          message: clean,
+          message: combinedMessage,
           history,
           sampleText: String(getContext() || "").slice(0, 3500),
           mode,

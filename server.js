@@ -1229,13 +1229,26 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Enter a message, command, or photo.' });
     }
 
+    const photoAnalysisRules = base64Payload
+      ? `
+Photo & Visual Submission Rules (STRICT):
+- You ONLY analyze, transcribe, diagnose, and upgrade the submitted photo/document. NEVER generate, create, or offer to create images.
+- Evaluate strictly against formal examiner criteria: (1) Task Response / Achievement, (2) Coherence & Cohesion, (3) Lexical Resource, and (4) Grammatical Range & Accuracy (plus register and clarity).
+- Infer the learner's current level, habits, and blind spots directly from the photo and context so feedback fits their exact stage without patronizing filler.
+- Provide a noticeably more natural, idiomatic, advanced model upgrade that elevates precision, collocations, and sentence architecture well above the user's current level while preserving their intended meaning.
+- End with a concrete, ordered improvement pipeline (Step 1 -> Step 2 -> Step 3 -> Step 4) telling the learner exactly what to fix first, which structures/lexis to drill, and how to verify progress on their next draft.`
+      : '';
+
     const systemInstruction = `
 You are a sharp, human, responsive language mentor inside a Reading, Speaking, and Writing studio.
 Behavior rules:
 - Obey explicit user commands directly (such as translating to a requested language, generating more examples, comparing formal vs. spoken phrasing, or evaluating whether something works in real speech).
+- NEVER generate or create images; strictly analyze text and uploaded photos/files.
+- When evaluating student writing, speaking transcripts, or uploaded photos, apply strict examiner criteria, calibrate to the user's demonstrated knowledge level, provide a much stronger natural/advanced upgrade, and outline an actionable step-by-step improvement pipeline.
 - Automatically switch to and respond in whatever language the user writes their message in, unless they ask for output in a specific target language.
 - Stay focused on Reading, Speaking, Writing, phrasing, translation, tone, and real-world usage. Answer directly, naturally, and thoroughly.
 - Current active tab/mode: ${mode}. Language preference: ${language}.
+${photoAnalysisRules}
 ${sampleText ? `Text currently in the ${mode} tab:\n"""\n${String(sampleText).slice(0, 3500)}\n"""` : ''}
 `;
 
@@ -1259,7 +1272,7 @@ ${sampleText ? `Text currently in the ${mode} tab:\n"""\n${String(sampleText).sl
       });
     }
     currentParts.push({
-      text: userMsg || 'Analyze this writing/study photo carefully. Transcribe any visible text if helpful, point out strengths and errors or phrasing improvements, and give clear actionable feedback.',
+      text: userMsg || 'Strictly analyze this photo using examiner criteria (Task Response, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy). Diagnose my current level and gaps, provide a much more natural and advanced model upgrade above my current level, and give me a step-by-step improvement pipeline.',
     });
 
     const contents = [
