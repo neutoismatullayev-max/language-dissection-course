@@ -317,6 +317,63 @@
       z-index: 1;
     }
 
+  
+    #voices-popover {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(440px, calc(100vw - 28px));
+      max-height: 340px;
+      overflow-y: auto;
+      background: rgba(17, 24, 39, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 2500;
+      display: none;
+    }
+    #voices-popover.open {
+      display: block;
+    }
+    .voice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .voice-option-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      cursor: pointer;
+      font-size: 12px;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .voice-option-btn:hover {
+      border-color: rgba(96, 165, 250, 0.8);
+      background: rgba(51, 65, 85, 0.95);
+    }
+    .voice-option-btn.active {
+      border-color: #60a5fa;
+      background: rgba(37, 99, 235, 0.35);
+    }
+    .voice-option-meta {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
   </style>
 </head>
 <canvas id="ambient-canvas" aria-hidden="true"></canvas>
@@ -351,7 +408,11 @@
         <span id="mute-label">Mute</span>
       </button>
       <button type="button" id="download-transcript-btn" class="dock-btn"><span>&#11015;</span><span>Transcript</span></button>
-        <button id="analyze-btn" class="dock-btn" aria-pressed="false">
+        <button id="voices-btn" class="dock-btn" type="button" aria-haspopup="true" aria-expanded="false">
+        <span>🎙️</span>
+        <span id="voices-label">Voices</span>
+      </button>
+      <button id="analyze-btn" class="dock-btn" aria-pressed="false">
         <span>&#9632;</span>
         <span>Analyze</span>
       </button>
@@ -900,7 +961,7 @@
                 speechConfig: {
                   voiceConfig: {
                     prebuiltVoiceConfig: {
-                      voiceName: sessionData.voiceName || "Aoede"
+                      voiceName: window.selectedGeminiLiveVoice || sessionData.voiceName || "Aoede"
                     }
                   }
                 }
@@ -1131,6 +1192,100 @@
     renderNotes();
     populatePrompts();
     syncVisualState();
+    
+    (function setupGeminiVoicesPicker() {
+      const GEMINI_LIVE_VOICES = [
+        ["Aoede", "Female · Breezy"],
+        ["Puck", "Male · Upbeat"],
+        ["Charon", "Male · Informative"],
+        ["Kore", "Female · Firm"],
+        ["Fenrir", "Male · Excitable"],
+        ["Sulafat", "Female · Warm"],
+        ["Zephyr", "Female · Bright"],
+        ["Leda", "Female · Youthful"],
+        ["Achernar", "Female · Soft"],
+        ["Achird", "Male · Friendly"],
+        ["Algenib", "Male · Gravelly"],
+        ["Algieba", "Male · Smooth"],
+        ["Alnilam", "Male · Firm"],
+        ["Autonoe", "Female · Bright"],
+        ["Callirrhoe", "Female · Easy-going"],
+        ["Despina", "Female · Smooth"],
+        ["Enceladus", "Male · Breathy"],
+        ["Erinome", "Female · Clear"],
+        ["Gacrux", "Female · Mature"],
+        ["Iapetus", "Male · Clear"],
+        ["Laomedeia", "Female · Upbeat"],
+        ["Orus", "Male · Firm"],
+        ["Pulcherrima", "Female · Forward"],
+        ["Rasalgethi", "Male · Informative"],
+        ["Sadachbia", "Male · Lively"],
+        ["Sadaltager", "Male · Knowledgeable"],
+        ["Schedar", "Male · Even"],
+        ["Umbriel", "Male · Easy-going"],
+        ["Vindemiatrix", "Female · Gentle"],
+        ["Zubenelgenubi", "Male · Casual"]
+      ];
+
+      const voicesBtn = document.getElementById("voices-btn");
+      const voicesPopover = document.getElementById("voices-popover");
+      const voicesGrid = document.getElementById("voices-grid");
+      const currentVoiceBadge = document.getElementById("current-voice-badge");
+      if (!voicesBtn || !voicesPopover || !voicesGrid) return;
+
+      const STORAGE_KEY = "gemini_live_selected_voice";
+      let selectedVoice = localStorage.getItem(STORAGE_KEY) || "Aoede";
+      window.selectedGeminiLiveVoice = selectedVoice;
+
+      function updateBadge() {
+        if (currentVoiceBadge) {
+          currentVoiceBadge.textContent = `Voice: ${selectedVoice}`;
+        }
+      }
+
+      function renderVoicesGrid() {
+        voicesGrid.innerHTML = "";
+        for (const [name, desc] of GEMINI_LIVE_VOICES) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "voice-option-btn" + (name === selectedVoice ? " active" : "");
+          btn.innerHTML = `<span>${name}</span><span class="voice-option-meta">${desc}</span>`;
+          btn.addEventListener("click", async () => {
+            selectedVoice = name;
+            localStorage.setItem(STORAGE_KEY, selectedVoice);
+            window.selectedGeminiLiveVoice = selectedVoice;
+            updateBadge();
+            renderVoicesGrid();
+            voicesPopover.classList.remove("open");
+            voicesBtn.setAttribute("aria-expanded", "false");
+
+            if (!ended && typeof cleanupRealtime === "function" && typeof startRealtimeSession === "function") {
+              cleanupRealtime();
+              connecting = false;
+              await startRealtimeSession();
+            }
+          });
+          voicesGrid.appendChild(btn);
+        }
+      }
+
+      updateBadge();
+      renderVoicesGrid();
+
+      voicesBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const isOpen = voicesPopover.classList.toggle("open");
+        voicesBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      document.addEventListener("click", (ev) => {
+        if (!voicesPopover.contains(ev.target) && !voicesBtn.contains(ev.target)) {
+          voicesPopover.classList.remove("open");
+          voicesBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    })();
+
     startRealtimeSession();
 
     (function initAmbientRibbonsAndBubbles() {
@@ -1226,5 +1381,17 @@
 
   </script>
   <script src="/ambient-bg.js" defer></script>
+
+  <div id="voices-popover" role="dialog" aria-label="Choose Gemini Live Voice">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <strong style="font-size:13px;">Gemini Live Voices</strong>
+      <span id="current-voice-badge" style="font-size:11px;color:#93c5fd;">Voice: Aoede</span>
+    </div>
+    <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">
+      Pick a voice and reconnect immediately with your chosen partner tone.
+    </div>
+    <div id="voices-grid" class="voice-grid"></div>
+  </div>
+
 </body>
 </html>
