@@ -200,6 +200,14 @@
           <button type="button" id="isf-pm-code-btn" style="padding:3px 8px; font-size:11px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; cursor:pointer; font-weight:600;">Unlock</button>
         </div>
       </div>
+      <!-- isf-pm-bank-v1 -->
+      <div id="isf-pm-bank-bar" style="padding:6px 14px 10px; background:#f8fafc; border-top:1px solid #e2e8f0; font-size:11px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <button type="button" id="isf-pm-bank-toggle" style="padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a; font-size:11px; font-weight:600; cursor:pointer;">Phrase & Mistake Bank (<span id="isf-pm-bank-count">0</span>)</button>
+          <button type="button" id="isf-pm-bank-save-last" style="padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a; font-size:11px; cursor:pointer;">+ Save Last Reply</button>
+        </div>
+        <div id="isf-pm-bank-list" style="display:none; margin-top:8px; max-height:140px; overflow-y:auto; display:none; flex-direction:column; gap:6px;"></div>
+      </div>
     `;
 
     document.body.appendChild(btn);
@@ -409,6 +417,89 @@
 
     refreshQuotaLabel();
 
+    const bankToggleEl = drawer.querySelector("#isf-pm-bank-toggle");
+    const bankSaveLastEl = drawer.querySelector("#isf-pm-bank-save-last");
+    const bankCountEl = drawer.querySelector("#isf-pm-bank-count");
+    const bankListEl = drawer.querySelector("#isf-pm-bank-list");
+    let lastMentorReplyText = "";
+
+    function bankStorageKey() {
+      return "ldc_phrase_bank_v1:" + resolveDeviceEmail();
+    }
+
+    function readBankItems() {
+      try {
+        const raw = window.localStorage.getItem(bankStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function writeBankItems(items) {
+      try {
+        window.localStorage.setItem(bankStorageKey(), JSON.stringify(items.slice(0, 60)));
+      } catch (_) {}
+    }
+
+    function renderBankList() {
+      const items = readBankItems();
+      if (bankCountEl) bankCountEl.textContent = String(items.length);
+      if (!bankListEl) return;
+      bankListEl.innerHTML = "";
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.style.color = "#64748b";
+        empty.textContent = "No saved phrases or mistakes yet. Click '+ Save Last Reply' to store key takeaways.";
+        bankListEl.appendChild(empty);
+        return;
+      }
+      items.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.style.cssText = "padding:6px 8px; border-radius:6px; background:#ffffff; border:1px solid #e2e8f0; display:flex; justify-content:space-between; gap:8px; align-items:flex-start;";
+        const txt = document.createElement("div");
+        txt.style.cssText = "color:#0f172a; white-space:pre-wrap; word-break:break-word; flex:1;";
+        txt.textContent = item.text || "";
+        const del = document.createElement("button");
+        del.type = "button";
+        del.textContent = "×";
+        del.title = "Remove item";
+        del.style.cssText = "border:none; background:transparent; color:#64748b; cursor:pointer; font-size:13px; line-height:1; padding:0 2px;";
+        del.addEventListener("click", () => {
+          const next = readBankItems().filter((_, i) => i !== idx);
+          writeBankItems(next);
+          renderBankList();
+        });
+        row.appendChild(txt);
+        row.appendChild(del);
+        bankListEl.appendChild(row);
+      });
+    }
+
+    if (bankToggleEl && bankListEl) {
+      bankToggleEl.addEventListener("click", () => {
+        const isOpen = bankListEl.style.display === "flex";
+        bankListEl.style.display = isOpen ? "none" : "flex";
+        renderBankList();
+      });
+    }
+
+    if (bankSaveLastEl) {
+      bankSaveLastEl.addEventListener("click", () => {
+        const sourceText = String(lastMentorReplyText || inputEl.value || "").trim();
+        if (!sourceText) return;
+        const snippet = sourceText.length > 360 ? sourceText.slice(0, 360) + "…" : sourceText;
+        const items = readBankItems();
+        items.unshift({ text: snippet, savedAt: new Date().toISOString() });
+        writeBankItems(items);
+        renderBankList();
+        if (bankListEl) bankListEl.style.display = "flex";
+      });
+    }
+
+    renderBankList();
+
     function setOpen(open) {
       drawer.classList.toggle("open", Boolean(open));
       if (open) {
@@ -490,6 +581,7 @@
           refreshQuotaLabel();
         }
         const reply = String(data.reply || "").trim();
+        if (reply) lastMentorReplyText = reply;
         thinkingEl.innerHTML = formatReply(reply);
         history.push({ role: "user", text: displayText }, { role: "model", text: reply });
       } catch (err) {
