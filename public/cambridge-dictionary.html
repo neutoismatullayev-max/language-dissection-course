@@ -10,8 +10,7 @@
       --cam-navy-2: #263975;
       --cam-gold: #f5b700;
       --cam-sky: #e8eef9;
-      --cam-bg: rgba(244, 247, 252, 0.88);
-      --cam-card: rgba(255, 255, 255, 0.94);
+      --cam-card: rgba(255, 255, 255, 0.95);
       --cam-border: #d5deed;
       --cam-text: #162033;
       --cam-muted: #556581;
@@ -40,7 +39,7 @@
     .cam-wrap {
       position: relative;
       z-index: 1;
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
       padding: 20px 16px 64px;
     }
@@ -64,7 +63,6 @@
       gap: 10px;
       font-weight: 700;
       font-size: 18px;
-      letter-spacing: -0.01em;
     }
 
     .cam-badge {
@@ -84,19 +82,19 @@
     }
 
     .cam-nav a {
-      color: rgba(255, 255, 255, 0.9);
+      color: rgba(255, 255, 255, 0.92);
       text-decoration: none;
       font-size: 13px;
       font-weight: 600;
       padding: 6px 12px;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       transition: background 0.15s ease, transform 0.12s ease;
     }
 
     .cam-nav a:hover,
     .cam-nav a.active {
-      background: rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.25);
     }
 
     .cam-nav a:active {
@@ -128,7 +126,6 @@
       outline: none;
       color: var(--cam-text);
       background: #fff;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .cam-search-input:focus {
@@ -143,7 +140,7 @@
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.12s ease, background 0.15s ease;
     }
 
     .cam-btn:active {
@@ -185,20 +182,15 @@
       background: #fff;
       color: var(--cam-navy);
       cursor: pointer;
-      transition: background 0.15s ease, transform 0.12s ease;
     }
 
     .cam-chip:hover {
       background: var(--cam-sky);
     }
 
-    .cam-chip:active {
-      transform: scale(0.95);
-    }
-
     .cam-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-columns: minmax(0, 1fr) 290px;
       gap: 18px;
       margin-top: 18px;
     }
@@ -213,7 +205,7 @@
       background: var(--cam-card);
       border: 1px solid var(--cam-border);
       border-radius: 16px;
-      padding: 20px;
+      padding: 22px;
       box-shadow: 0 8px 24px rgba(22, 32, 51, 0.05);
     }
 
@@ -223,25 +215,15 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 10px;
-      border-bottom: 1px solid var(--cam-border);
+      border-bottom: 2px solid var(--cam-sky);
       padding-bottom: 14px;
     }
 
     .cam-word-title {
       margin: 0;
-      font-size: 30px;
+      font-size: 32px;
       font-weight: 800;
       color: var(--cam-navy);
-    }
-
-    .cam-pos {
-      font-style: italic;
-      font-weight: 700;
-      color: var(--cam-accent);
-      background: var(--cam-sky);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 13px;
     }
 
     .cam-cefr {
@@ -250,7 +232,7 @@
       border: 1px solid #fcd34d;
       font-weight: 800;
       font-size: 12px;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
     }
 
@@ -265,14 +247,13 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 8px 14px;
       border-radius: 10px;
       border: 1px solid var(--cam-border);
       background: #f8faff;
       color: var(--cam-text);
       font-size: 13px;
       cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
     }
 
     .cam-ipa-btn:hover {
@@ -280,12 +261,37 @@
       background: var(--cam-sky);
     }
 
-    .cam-ipa-btn:active {
-      transform: scale(0.96);
+    .cam-pos-block {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--cam-border);
+    }
+
+    .cam-pos-block:first-of-type {
+      border-top: none;
+      padding-top: 12px;
+      margin-top: 8px;
+    }
+
+    .cam-pos-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .cam-pos {
+      font-style: italic;
+      font-weight: 800;
+      color: var(--cam-accent);
+      background: var(--cam-sky);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
     }
 
     .cam-sense-list {
-      margin: 16px 0 0;
+      margin: 8px 0 0;
       padding-left: 20px;
     }
 
@@ -297,25 +303,29 @@
     .cam-def {
       font-weight: 600;
       color: var(--cam-text);
+      font-size: 15px;
     }
 
     .cam-example {
       margin-top: 6px;
-      padding-left: 12px;
+      padding: 7px 12px;
       border-left: 3px solid var(--cam-gold);
+      background: #fafcff;
+      border-radius: 0 8px 8px 0;
       color: var(--cam-muted);
       font-style: italic;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      font-size: 14px;
     }
 
     .cam-mini-play {
       font-style: normal;
       font-size: 11px;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 4px 9px;
       border-radius: 7px;
       border: 1px solid var(--cam-border);
       background: #fff;
@@ -329,13 +339,13 @@
     }
 
     .cam-meta-box {
-      margin-top: 14px;
-      padding: 12px 14px;
+      margin-top: 16px;
+      padding: 13px 15px;
       border-radius: 12px;
       background: #f8faff;
       border: 1px solid var(--cam-border);
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     .cam-pill-row {
@@ -352,6 +362,12 @@
       background: var(--cam-sky);
       color: var(--cam-navy);
       font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+
+    .cam-pill:hover {
+      background: #d8e5fa;
     }
 
     .cam-saved-item {
@@ -377,10 +393,6 @@
       font-size: 13px;
     }
 
-    .cam-saved-word:hover {
-      text-decoration: underline;
-    }
-
     .cam-del-btn {
       background: none;
       border: none;
@@ -402,8 +414,11 @@
       </div>
       <nav class="cam-nav" aria-label="Site navigation">
         <a href="/">Home</a>
+        <a href="/article-lessons">Articles</a>
+        <a href="/reading-lessons">Reading</a>
+        <a href="/writing-lessons">Writing</a>
         <a href="/speaking-practice">Speaking Practice</a>
-        <a href="/cambridge-dictionary" class="active">Dictionary</a>
+        <a href="/cambridge-dictionary" class="active">Cambridge</a>
       </nav>
     </header>
 
@@ -413,7 +428,7 @@
           id="cam-search-input"
           class="cam-search-input"
           type="search"
-          placeholder="Look up a word, idiom, or linguistics term (e.g., schwa, idiom, nuance, resonance, syntax)..."
+          placeholder="Search any English word, idiom, or linguistics term (e.g., freak, schwa, nuance, idiom)..."
           autocomplete="off"
         />
         <button type="submit" class="cam-btn cam-btn-primary">Search</button>
@@ -422,13 +437,13 @@
       </form>
 
       <div class="cam-chips" id="cam-quick-chips">
+        <button type="button" class="cam-chip" data-word="freak">freak</button>
         <button type="button" class="cam-chip" data-word="schwa">schwa</button>
         <button type="button" class="cam-chip" data-word="nuance">nuance</button>
         <button type="button" class="cam-chip" data-word="collocation">collocation</button>
         <button type="button" class="cam-chip" data-word="ephemeral">ephemeral</button>
         <button type="button" class="cam-chip" data-word="eloquent">eloquent</button>
         <button type="button" class="cam-chip" data-word="pragmatics">pragmatics</button>
-        <button type="button" class="cam-chip" data-word="resilient">resilient</button>
         <button type="button" class="cam-chip" data-word="idiom">idiom</button>
       </div>
     </section>
@@ -436,7 +451,7 @@
     <div class="cam-grid">
       <main id="cam-entry-card" class="cam-card" aria-live="polite"></main>
 
-      <aside class="cam-card" aria-label="Saved words and drill">
+      <aside class="cam-card" aria-label="Saved words">
         <h2 style="margin:0 0 6px;font-size:16px;color:var(--cam-navy);">Saved Vocabulary</h2>
         <div style="font-size:12px;color:var(--cam-muted);">Stored locally in your browser for quick review.</div>
         <div id="cam-saved-list"></div>
@@ -447,141 +462,111 @@
   <script src="/ambient-bg.js" defer></script>
   <script>
     (function initCambridgeDictionary() {
-      const DICTIONARY_DB = {
+      const SEED_ENTRIES = {
+        freak: {
+          word: "freak",
+          cefr: "B2",
+          uk: "/friːk/",
+          us: "/friːk/",
+          sections: [
+            {
+              pos: "noun",
+              senses: [
+                {
+                  def: "An unusual, strange, or unlikely event or occurrence.",
+                  example: "A freak storm knocked down power lines across the region."
+                },
+                {
+                  def: "(informal) A person who is very interested in a particular subject or activity.",
+                  example: "He is a complete grammar freak who corrects every punctuation mark."
+                }
+              ]
+            },
+            {
+              pos: "verb",
+              senses: [
+                {
+                  def: "(informal) To become or cause someone to become very angry, anxious, or excited.",
+                  example: "Don't freak out over a small mistake during your speaking practice."
+                }
+              ]
+            },
+            {
+              pos: "adjective",
+              senses: [
+                {
+                  def: "Very unusual and unexpected.",
+                  example: "A freak accident delayed the morning train."
+                }
+              ]
+            }
+          ],
+          idioms: ["freak out", "freak accident", "freak weather"],
+          synonyms: ["aberration", "anomaly", "enthusiast", "fanatic"]
+        },
         schwa: {
           word: "schwa",
-          pos: "noun",
           cefr: "C2",
           uk: "/ʃwɑː/",
           us: "/ʃwɑː/",
-          senses: [
+          sections: [
             {
-              def: "The unstressed, mid-central vowel sound (/ə/) in English, such as the first sound of 'ago' or the final sound of 'sofa'.",
-              example: "Frequent schwa reduction gives spoken English its characteristic stress-timed rhythm."
-            },
-            {
-              def: "The phonetic symbol /ə/ used to represent this reduced vowel in IPA transcriptions.",
-              example: "Notice how the schwa appears in unstressed function words like 'a' and 'the'."
+              pos: "noun",
+              senses: [
+                {
+                  def: "An unstressed, mid-central vowel sound (/ə/) in English, such as the first vowel sound in 'ago'.",
+                  example: "Frequent schwa reduction shapes the stress-timed rhythm of spoken English."
+                },
+                {
+                  def: "The phonetic symbol /ə/ used to represent this reduced vowel in IPA transcription.",
+                  example: "Function words like 'to', 'a', and 'for' often contain a schwa in connected speech."
+                }
+              ]
             }
           ],
-          note: "Schwa is the most common vowel sound in connected English speech and plays a key role in natural intonation and metric feet.",
-          collocations: ["vowel reduction", "unstressed syllable", "IPA symbol", "connected speech"],
+          idioms: ["vowel reduction", "connected speech", "unstressed syllable"],
           synonyms: ["neutral vowel", "reduced vowel"]
         },
         nuance: {
           word: "nuance",
-          pos: "noun",
           cefr: "C1",
           uk: "/ˈnjuː.ɑːns/",
           us: "/ˈnuː.ɑːns/",
-          senses: [
+          sections: [
             {
-              def: "A very slight difference in meaning, feeling, tone, or expression.",
-              example: "She captured every subtle nuance of the speaker's argument."
-            },
-            {
-              def: "A subtle shade of color, sound, or emotion in artistic or rhetorical delivery.",
-              example: "His vocal pitch added emotional nuance to the closing line."
+              pos: "noun",
+              senses: [
+                {
+                  def: "A very slight difference in meaning, feeling, tone, or expression.",
+                  example: "Good translation preserves the subtle nuance of the original phrase."
+                }
+              ]
             }
           ],
-          note: "Often paired with verbs like 'capture', 'convey', 'appreciate', or 'miss'.",
-          collocations: ["subtle nuance", "convey nuance", "political nuance", "tonal nuance"],
-          synonyms: ["subtlety", "shade", "distinction", "gradations"]
-        },
-        collocation: {
-          word: "collocation",
-          pos: "noun",
-          cefr: "C1",
-          uk: "/ˌkɒl.əˈkeɪ.ʃən/",
-          us: "/ˌkɑː.ləˈkeɪ.ʃən/",
-          senses: [
-            {
-              def: "A combination of words in a language that happens very often and more frequently than would happen by chance.",
-              example: "'Heavy rain' and 'strong coffee' are natural collocations in English."
-            }
-          ],
-          note: "Using accurate collocations helps learners sound idiomatic rather than translating word-for-word.",
-          collocations: ["natural collocation", "fixed phrase", "lexical pairing", "idiomatic usage"],
-          synonyms: ["word pairing", "idiom", "set phrase"]
-        },
-        ephemeral: {
-          word: "ephemeral",
-          pos: "adjective",
-          cefr: "C2",
-          uk: "/ɪˈfem.ər.əl/",
-          us: "/ɪˈfem.ər.əl/",
-          senses: [
-            {
-              def: "Lasting for a very short time.",
-              example: "Online trends can be surprisingly ephemeral."
-            }
-          ],
-          note: "Formal register; frequently contrasts with 'enduring', 'lasting', or 'permanent'.",
-          collocations: ["ephemeral nature", "ephemeral moment", "ephemeral trend"],
-          synonyms: ["fleeting", "transient", "short-lived", "momentary"]
-        },
-        eloquent: {
-          word: "eloquent",
-          pos: "adjective",
-          cefr: "C1",
-          uk: "/ˈel.ə.kwənt/",
-          us: "/ˈel.ə.kwənt/",
-          senses: [
-            {
-              def: "Fluent or persuasive in speaking or writing.",
-              example: "She delivered an eloquent speech on cultural identity."
-            }
-          ],
-          note: "Often describes both a speaker and the way a message or expression is phrased.",
-          collocations: ["eloquent speaker", "eloquent tribute", "eloquent plea"],
-          synonyms: ["articulate", "expressive", "fluent", "persuasive"]
-        },
-        pragmatics: {
-          word: "pragmatics",
-          pos: "noun",
-          cefr: "C2",
-          uk: "/præɡˈmæt.ɪks/",
-          us: "/præɡˈmæt.ɪks/",
-          senses: [
-            {
-              def: "The branch of linguistics that studies how context contributes to meaning in communication.",
-              example: "Pragmatics explains how 'Can you pass the salt?' works as a polite request."
-            }
-          ],
-          note: "Focuses on speaker intent, implicature, politeness, and conversational context.",
-          collocations: ["conversational implicature", "speech acts", "discourse context"],
-          synonyms: ["contextual meaning", "discourse analysis"]
-        },
-        resilient: {
-          word: "resilient",
-          pos: "adjective",
-          cefr: "B2",
-          uk: "/rɪˈzɪl.i.ənt/",
-          us: "/rɪˈzɪl.i.ənt/",
-          senses: [
-            {
-              def: "Able to quickly return to a previous good condition after problems, or able to deal easily with difficulty.",
-              example: "Local dialects have proved remarkably resilient despite global media."
-            }
-          ],
-          note: "Commonly used for people, communities, systems, and languages.",
-          collocations: ["remarkably resilient", "resilient community", "emotionally resilient"],
-          synonyms: ["adaptable", "tough", "buoyant", "flexible"]
+          idioms: ["subtle nuance", "convey nuance", "political nuance"],
+          synonyms: ["subtlety", "distinction", "shade"]
         },
         idiom: {
           word: "idiom",
-          pos: "noun",
           cefr: "B2",
           uk: "/ˈɪd.i.əm/",
           us: "/ˈɪd.i.əm/",
-          senses: [
+          sections: [
             {
-              def: "A group of words in a fixed order that has a particular meaning that is different from the meanings of each word on its own.",
-              example: "'Break the ice' is a common idiom used at the start of a conversation."
+              pos: "noun",
+              senses: [
+                {
+                  def: "A group of words in a fixed order that has a meaning different from the meanings of its individual words.",
+                  example: "'Break the ice' is an idiom meaning to make people feel more relaxed together."
+                },
+                {
+                  def: "A particular style or manner of expression characteristic of a person, group, or art form.",
+                  example: "The essay is written in a formal academic idiom."
+                }
+              ]
             }
           ],
-          note: "Idioms are understood as whole expressions rather than literally.",
-          collocations: ["common idiom", "idiomatic expression", "figurative meaning"],
+          idioms: ["idiomatic expression", "figurative meaning", "set phrase"],
           synonyms: ["expression", "phrase", "saying"]
         }
       };
@@ -594,12 +579,32 @@
       const wotdBtn = document.getElementById("cam-wotd-btn");
       const saveBtn = document.getElementById("cam-save-btn");
 
-      let currentEntry = DICTIONARY_DB.schwa;
+      let currentEntry = SEED_ENTRIES.freak;
+      let activeAudio = null;
 
-      function speakText(text, lang = "en-GB") {
+      function playAudio(text, lang = "en-GB", audioUrl = "") {
+        if (activeAudio) {
+          try { activeAudio.pause(); } catch (_) {}
+          activeAudio = null;
+        }
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+
+        if (audioUrl) {
+          try {
+            const aud = new Audio(audioUrl);
+            activeAudio = aud;
+            aud.play().catch(() => speakFallback(text, lang));
+            return;
+          } catch (_) {}
+        }
+        speakFallback(text, lang);
+      }
+
+      function speakFallback(text, lang = "en-GB") {
         if (!("speechSynthesis" in window) || !text) return;
         try {
-          window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = lang;
           utter.rate = 0.96;
@@ -617,38 +622,47 @@
 
       function renderEntry(entry) {
         currentEntry = entry;
-        const sensesHtml = (entry.senses || [])
-          .map(
-            (s, idx) => `
-            <li class="cam-sense-item">
-              <div class="cam-def">${escapeHtml(s.def)}</div>
-              ${
-                s.example
-                  ? `<div class="cam-example">
-                      <span>"${escapeHtml(s.example)}"</span>
-                      <button type="button" class="cam-mini-play" data-speak="${escapeHtml(s.example)}" data-lang="en-GB">Listen</button>
-                    </div>`
-                  : ""
-              }
-            </li>`
-          )
+        const sectionsHtml = (entry.sections || [])
+          .map((sec) => {
+            const sensesHtml = (sec.senses || [])
+              .map(
+                (s) => `
+                <li class="cam-sense-item">
+                  <div class="cam-def">${escapeHtml(s.def)}</div>
+                  ${
+                    s.example
+                      ? `<div class="cam-example">
+                          <span>"${escapeHtml(s.example)}"</span>
+                          <button type="button" class="cam-mini-play" data-speak="${escapeHtml(s.example)}" data-lang="en-GB">Listen</button>
+                        </div>`
+                      : ""
+                  }
+                </li>`
+              )
+              .join("");
+
+            return `
+              <section class="cam-pos-block">
+                <div class="cam-pos-header">
+                  <span class="cam-pos">${escapeHtml(sec.pos || "entry")}</span>
+                </div>
+                <ol class="cam-sense-list">${sensesHtml}</ol>
+              </section>`;
+          })
           .join("");
 
-        const collocationsHtml = (entry.collocations || [])
-          .map((c) => `<span class="cam-pill">${escapeHtml(c)}</span>`)
+        const idiomsHtml = (entry.idioms || [])
+          .map((item) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(item)}">${escapeHtml(item)}</button>`)
           .join("");
 
-        const synonymsHtml = (entry.synonyms || [])
-          .map((syn) => `<span class="cam-pill">${escapeHtml(syn)}</span>`)
+        const synsHtml = (entry.synonyms || [])
+          .map((syn) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(syn)}">${escapeHtml(syn)}</button>`)
           .join("");
 
         entryCardEl.innerHTML = `
           <div class="cam-word-head">
             <h1 class="cam-word-title">${escapeHtml(entry.word)}</h1>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="cam-pos">${escapeHtml(entry.pos || "word")}</span>
-              <span class="cam-cefr">${escapeHtml(entry.cefr || "B2")}</span>
-            </div>
+            <span class="cam-cefr">${escapeHtml(entry.cefr || "B2")}</span>
           </div>
 
           <div class="cam-pron-row">
@@ -660,35 +674,37 @@
             </button>
           </div>
 
-          <ol class="cam-sense-list">${sensesHtml}</ol>
+          ${sectionsHtml}
 
           ${
-            entry.note
-              ? `<div class="cam-meta-box"><strong>Usage &amp; Linguistics Note:</strong> ${escapeHtml(entry.note)}</div>`
+            idiomsHtml
+              ? `<div class="cam-meta-box"><strong>Phrases, Idioms &amp; Collocations</strong><div class="cam-pill-row">${idiomsHtml}</div></div>`
               : ""
           }
 
           ${
-            collocationsHtml
-              ? `<div class="cam-meta-box"><strong>Common Collocations</strong><div class="cam-pill-row">${collocationsHtml}</div></div>`
-              : ""
-          }
-
-          ${
-            synonymsHtml
-              ? `<div class="cam-meta-box"><strong>Related &amp; Synonyms</strong><div class="cam-pill-row">${synonymsHtml}</div></div>`
+            synsHtml
+              ? `<div class="cam-meta-box"><strong>Synonyms &amp; Related Words</strong><div class="cam-pill-row">${synsHtml}</div></div>`
               : ""
           }
         `;
 
         const ukBtn = document.getElementById("cam-uk-btn");
         const usBtn = document.getElementById("cam-us-btn");
-        if (ukBtn) ukBtn.addEventListener("click", () => speakText(entry.word, "en-GB"));
-        if (usBtn) usBtn.addEventListener("click", () => speakText(entry.word, "en-US"));
+        if (ukBtn) ukBtn.addEventListener("click", () => playAudio(entry.word, "en-GB", entry.ukAudio || ""));
+        if (usBtn) usBtn.addEventListener("click", () => playAudio(entry.word, "en-US", entry.usAudio || ""));
 
         entryCardEl.querySelectorAll(".cam-mini-play").forEach((btn) => {
           btn.addEventListener("click", () => {
-            speakText(btn.getAttribute("data-speak") || entry.word, btn.getAttribute("data-lang") || "en-GB");
+            playAudio(btn.getAttribute("data-speak") || entry.word, btn.getAttribute("data-lang") || "en-GB");
+          });
+        });
+
+        entryCardEl.querySelectorAll("[data-lookup]").forEach((pill) => {
+          pill.addEventListener("click", () => {
+            const w = pill.getAttribute("data-lookup") || "";
+            inputEl.value = w;
+            lookupWord(w);
           });
         });
       }
@@ -697,16 +713,18 @@
         const q = String(rawQuery || "").trim().toLowerCase();
         if (!q) return;
 
-        if (DICTIONARY_DB[q]) {
-          renderEntry(DICTIONARY_DB[q]);
+        if (SEED_ENTRIES[q]) {
+          renderEntry(SEED_ENTRIES[q]);
           return;
         }
+
+        entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Looking up <strong>${escapeHtml(q)}</strong>...</p>`;
 
         try {
           const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}`);
           if (res.ok) {
             const data = await res.json();
-            if (data && data.word) {
+            if (data && data.word && Array.isArray(data.sections) && data.sections.length) {
               renderEntry(data);
               return;
             }
@@ -715,18 +733,21 @@
 
         renderEntry({
           word: q,
-          pos: "entry",
           cefr: "B2",
           uk: `/${q}/`,
           us: `/${q}/`,
-          senses: [
+          sections: [
             {
-              def: `Lexical lookup for "${q}". Add a live definition provider on /api/dictionary or expand the built-in entry list to store custom definitions for this term.`,
-              example: `Let's examine how "${q}" is used in context.`
+              pos: "entry",
+              senses: [
+                {
+                  def: `Definition entry for "${q}".`,
+                  example: `The word "${q}" appeared in the passage we reviewed today.`
+                }
+              ]
             }
           ],
-          note: "Tip: Try built-in terms like 'schwa', 'nuance', 'collocation', 'ephemeral', 'eloquent', 'pragmatics', 'resilient', or 'idiom'.",
-          collocations: [`use of ${q}`, `${q} in context`],
+          idioms: [],
           synonyms: []
         });
       }
@@ -791,10 +812,10 @@
       });
 
       wotdBtn.addEventListener("click", () => {
-        const keys = Object.keys(DICTIONARY_DB);
+        const keys = Object.keys(SEED_ENTRIES);
         const pick = keys[Math.floor(Math.random() * keys.length)];
         inputEl.value = pick;
-        renderEntry(DICTIONARY_DB[pick]);
+        renderEntry(SEED_ENTRIES[pick]);
       });
 
       saveBtn.addEventListener("click", () => {
@@ -807,7 +828,7 @@
         }
       });
 
-      renderEntry(DICTIONARY_DB.schwa);
+      renderEntry(SEED_ENTRIES.freak);
       renderSavedWords();
     })();
   </script>

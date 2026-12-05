@@ -2262,37 +2262,95 @@ app.get("/api/dictionary", async (req, res) => {
   if (!q) {
     return res.status(400).json({ error: "Missing query parameter q" });
   }
+
   try {
     const apiRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(q)}`);
-    if (!apiRes.ok) {
-      return res.status(404).json({ error: "Entry not found" });
+    if (apiRes.ok) {
+      const raw = await apiRes.json();
+      const first = Array.isArray(raw) ? raw[0] : null;
+      if (first && Array.isArray(first.meanings) && first.meanings.length) {
+        const phonetics = Array.isArray(first.phonetics) ? first.phonetics : [];
+        const ukPhon = phonetics.find((p) => p.text && p.audio && p.audio.includes("-uk")) || phonetics.find((p) => p.text) || {};
+        const usPhon = phonetics.find((p) => p.text && p.audio && p.audio.includes("-us")) || phonetics.find((p) => p.text) || ukPhon;
+
+        const sections = first.meanings.map((m) => ({
+          pos: m.partOfSpeech || "entry",
+          senses: (m.definitions || []).slice(0, 4).map((d) => ({
+            def: d.definition,
+            example: d.example || ""
+          }))
+        }));
+
+        const syns = new Set();
+        for (const m of first.meanings) {
+          for (const s of m.synonyms || []) syns.add(s);
+          for (const d of m.definitions || []) {
+            for (const s of d.synonyms || []) syns.add(s);
+          }
+        }
+
+        return res.json({
+          word: first.word || q,
+          cefr: "B2",
+          uk: ukPhon.text || first.phonetic || `/${q}/`,
+          us: usPhon.text || first.phonetic || `/${q}/`,
+          ukAudio: ukPhon.audio || "",
+          usAudio: usPhon.audio || "",
+          sections,
+          idioms: [],
+          synonyms: [...syns].slice(0, 8)
+        });
+      }
     }
-    const raw = await apiRes.json();
-    const first = Array.isArray(raw) ? raw[0] : null;
-    if (!first) {
-      return res.status(404).json({ error: "Entry not found" });
+  } catch (_) {}
+
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const prompt = `Provide a Cambridge Dictionary style lexical entry as strict JSON for the English word or phrase "${q}".
+Return ONLY valid JSON with this exact schema:
+{
+  "word": "${q}",
+  "cefr": "B1|B2|C1|C2",
+  "uk": "/ipa/",
+  "us": "/ipa/",
+  "sections": [
+    {
+      "pos": "noun|verb|adjective|adverb|idiom",
+      "senses": [
+        { "def": "clear definition", "example": "natural example sentence" }
+      ]
     }
-    const meaning = (first.meanings && first.meanings[0]) || {};
-    const senses = (meaning.definitions || []).slice(0, 3).map((d) => ({
-      def: d.definition,
-      example: d.example || ""
-    }));
-    const phon = (first.phonetics || []).find((p) => p.text) || {};
-    return res.json({
-      word: first.word || q,
-      pos: meaning.partOfSpeech || "word",
-      cefr: "B2",
-      uk: phon.text || `/${q}/`,
-      us: phon.text || `/${q}/`,
-      senses,
-      note: "Fetched via live dictionary lookup.",
-      collocations: (meaning.synonyms || []).slice(0, 4),
-      synonyms: (meaning.synonyms || []).slice(0, 5)
-    });
-  } catch (err) {
-    return res.status(502).json({ error: err.message || "Dictionary lookup failed" });
+  ],
+  "idioms": ["common phrase or collocation"],
+  "synonyms": ["synonym1", "synonym2"]
+}`;
+
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        }
+      );
+
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        const txt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = JSON.parse(txt);
+        if (parsed && parsed.word && Array.isArray(parsed.sections)) {
+          return res.json(parsed);
+        }
+      }
+    } catch (_) {}
   }
+
+  return res.status(404).json({ error: "No definition found" });
 });
+
 
 app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
