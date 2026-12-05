@@ -245,7 +245,7 @@ async function initVisitorTable(pool) {
 
 
 const app = express();
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use((req, res, next) => {
   if (!activeAuthStudy) return next();
   return activeAuthStudy.attachSessionUser(req, res, next);
@@ -338,10 +338,19 @@ app.use((req, res, next) => {
     if (isfRecentVisits.length > 500) isfRecentVisits.pop();
     saveVisitorsToDisk(isfUniqueSignatures, isfRecentVisits);
     if (isfPgPool) {
-      isfPgPool.query(
-        "INSERT INTO site_visitors (visited_at, signature, method, path, location, os, browser, device_type, student) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-        [new Date().toISOString(), sig, req.method, req.path, city ? `${city}, ${country}` : country, client.os, client.browser, client.type, req.headers["x-student-name"] || null]
-      ).catch((e) => console.error("PG visitor insert error:", e.message));
+      (async () => {
+        if (!global.__isfVisitorTableReady) {
+          global.__isfVisitorTableReady = initVisitorTable(isfPgPool).catch((err) => {
+            global.__isfVisitorTableReady = null;
+            throw err;
+          });
+        }
+        await global.__isfVisitorTableReady;
+        return isfPgPool.query(
+          "INSERT INTO site_visitors (visited_at, signature, method, path, location, os, browser, device_type, student) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+          [new Date().toISOString(), sig, req.method, req.path, city ? `${city}, ${country}` : country, client.os, client.browser, client.type, req.headers["x-student-name"] || null]
+        );
+      })().catch((e) => console.error("PG visitor insert error:", e.message));
     }
   }
   next();
@@ -1191,11 +1200,33 @@ app.post('/api/chat', async (req, res) => {
       sampleText = '',
       mode = 'Speaking',
       language = 'auto',
+      imageData = '',
+      imageMimeType = '',
     } = req.body || {};
 
     const userMsg = String(message).trim();
-    if (!userMsg) {
-      return res.status(400).json({ error: 'Enter a message or command.' });
+    const rawImage = String(imageData || '').trim();
+    let parsedMime = String(imageMimeType || '').trim().toLowerCase();
+    let base64Payload = '';
+
+    if (rawImage) {
+      const dataUrlMatch = rawImage.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (dataUrlMatch) {
+        parsedMime = parsedMime || dataUrlMatch[1].toLowerCase();
+        base64Payload = dataUrlMatch[2].replace(/\s+/g, '');
+      } else {
+        base64Payload = rawImage.replace(/\s+/g, '');
+      }
+      if (!/^image\/(jpeg|jpg|png|webp|gif)$/.test(parsedMime)) {
+        return res.status(400).json({ error: 'Unsupported image format. Use PNG, JPEG, or WebP.' });
+      }
+      if (!base64Payload || base64Payload.length > 7_000_000) {
+        return res.status(400).json({ error: 'Image is missing or too large.' });
+      }
+    }
+
+    if (!userMsg && !base64Payload) {
+      return res.status(400).json({ error: 'Enter a message, command, or photo.' });
     }
 
     const systemInstruction = `
@@ -1218,9 +1249,22 @@ ${sampleText ? `Text currently in the ${mode} tab:\n"""\n${String(sampleText).sl
           }))
       : [];
 
+    const currentParts = [];
+    if (base64Payload) {
+      currentParts.push({
+        inlineData: {
+          mimeType: parsedMime === 'image/jpg' ? 'image/jpeg' : parsedMime,
+          data: base64Payload,
+        },
+      });
+    }
+    currentParts.push({
+      text: userMsg || 'Analyze this writing/study photo carefully. Transcribe any visible text if helpful, point out strengths and errors or phrasing improvements, and give clear actionable feedback.',
+    });
+
     const contents = [
       ...safeHistory,
-      { role: 'user', parts: [{ text: userMsg }] },
+      { role: 'user', parts: currentParts },
     ];
 
     const reply = await generateFreeformReply(contents, systemInstruction);

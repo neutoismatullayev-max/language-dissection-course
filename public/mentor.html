@@ -199,11 +199,25 @@
         </div>
       </div>
 
-      <form id="chat-form" style="display:flex; gap:8px;">
-        <input type="text" id="chat-input" placeholder="Type a message or command..." autocomplete="off" style="flex:1;" />
+      <form id="chat-form" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="file" id="mentor-photo-input" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />
+        <button type="button" class="btn btn-slate" id="mentor-photo-btn">Photo</button>
+        <input type="text" id="chat-input" placeholder="Type a message, command, or attach a photo..." autocomplete="off" style="flex:1; min-width:180px;" />
         <button type="submit" class="btn btn-lime">Send</button>
       </form>
-      <div class="status-msg" id="chat-status" style="margin-top:8px;"></div>
+      <div id="mentor-photo-preview-wrap" style="display:none; margin-top:8px; align-items:center; gap:10px; flex-wrap:wrap;">
+        <img id="mentor-photo-preview" alt="Selected photo preview" style="max-height:76px; border-radius:8px; border:1px solid var(--border-subtle);" />
+        <span id="mentor-photo-name" class="status-msg"></span>
+        <button type="button" class="btn btn-slate" id="mentor-photo-clear" style="padding:4px 10px; font-size:0.8rem;">Remove</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px;">
+        <div class="status-msg" id="chat-status"></div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span id="mentor-quota-badge" class="status-msg"></span>
+          <input type="password" id="mentor-bypass-input" placeholder="Access code" autocomplete="off" style="padding:4px 8px; font-size:0.8rem; width:145px;" />
+          <button type="button" class="btn btn-slate" id="mentor-bypass-btn" style="padding:4px 10px; font-size:0.8rem;">Unlock</button>
+        </div>
+      </div>
     </section>
   </main>
   <div id="feedback-section-host"></div>
@@ -215,9 +229,136 @@
     const chatBox = document.getElementById('chat-box');
     const chatStatus = document.getElementById('chat-status');
     const mentorMode = document.getElementById('mentor-mode');
+    const photoInput = document.getElementById('mentor-photo-input');
+    const photoBtn = document.getElementById('mentor-photo-btn');
+    const photoPreviewWrap = document.getElementById('mentor-photo-preview-wrap');
+    const photoPreview = document.getElementById('mentor-photo-preview');
+    const photoName = document.getElementById('mentor-photo-name');
+    const photoClearBtn = document.getElementById('mentor-photo-clear');
+    const quotaBadge = document.getElementById('mentor-quota-badge');
+    const bypassInput = document.getElementById('mentor-bypass-input');
+    const bypassBtn = document.getElementById('mentor-bypass-btn');
     const history = [];
+    let pendingPhoto = null;
 
-    function appendMsg(role, text) {
+    function resolveActiveDeviceEmail() {
+      try {
+        if (window.DeviceAuth && typeof window.DeviceAuth.getCurrentUser === 'function') {
+          const u = window.DeviceAuth.getCurrentUser();
+          if (u && u.email) return String(u.email).trim().toLowerCase();
+        }
+      } catch (_) {}
+      try {
+        const active = window.localStorage.getItem('ldc_active_email_v1');
+        if (active && active.trim()) return active.trim().toLowerCase();
+      } catch (_) {}
+      try {
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i) || '';
+          if (k.startsWith('ldc_device_state_v1:')) {
+            const candidate = k.slice('ldc_device_state_v1:'.length).trim().toLowerCase();
+            if (candidate) return candidate;
+          }
+        }
+      } catch (_) {}
+      return 'guest-device@local';
+    }
+
+    function refreshQuotaUI() {
+      if (!quotaBadge || !window.DeviceAccess) return;
+      const email = resolveActiveDeviceEmail();
+      const ent = window.DeviceAccess.getEntitlement(email);
+      if (ent.fullAccess) {
+        quotaBadge.textContent = `Permanent access (${email})`;
+        return;
+      }
+      const check = window.DeviceAccess.canSendPhoto(email);
+      quotaBadge.textContent = `Photos today: ${check.remaining}/${check.limit} left`;
+    }
+
+    function clearPendingPhoto() {
+      pendingPhoto = null;
+      if (photoInput) photoInput.value = '';
+      if (photoPreview) photoPreview.src = '';
+      if (photoName) photoName.textContent = '';
+      if (photoPreviewWrap) photoPreviewWrap.style.display = 'none';
+    }
+
+    function fileToCompressedDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file.'));
+        reader.onload = () => {
+          const rawUrl = String(reader.result || '');
+          const img = new Image();
+          img.onerror = () => resolve({ dataUrl: rawUrl, mimeType: file.type || 'image/jpeg' });
+          img.onload = () => {
+            const maxDim = 1280;
+            let w = img.width || 1;
+            let h = img.height || 1;
+            if (w > maxDim || h > maxDim) {
+              const scale = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            const outUrl = canvas.toDataURL(outMime, 0.85);
+            resolve({ dataUrl: outUrl, mimeType: outMime });
+          };
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (photoBtn && photoInput) {
+      photoBtn.addEventListener('click', () => photoInput.click());
+      photoInput.addEventListener('change', async () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        try {
+          const compressed = await fileToCompressedDataUrl(file);
+          pendingPhoto = {
+            name: file.name,
+            dataUrl: compressed.dataUrl,
+            mimeType: compressed.mimeType,
+          };
+          photoPreview.src = pendingPhoto.dataUrl;
+          photoName.textContent = file.name;
+          photoPreviewWrap.style.display = 'flex';
+          chatStatus.textContent = '';
+        } catch (err) {
+          chatStatus.textContent = `Error: ${err.message}`;
+        }
+      });
+    }
+
+    if (photoClearBtn) {
+      photoClearBtn.addEventListener('click', clearPendingPhoto);
+    }
+
+    if (bypassBtn && bypassInput) {
+      bypassBtn.addEventListener('click', () => {
+        try {
+          const email = resolveActiveDeviceEmail();
+          window.DeviceAccess.redeemBypassCode(email, bypassInput.value);
+          bypassInput.value = '';
+          refreshQuotaUI();
+          chatStatus.textContent = `Permanent full access unlocked for ${email} on this device.`;
+        } catch (err) {
+          chatStatus.textContent = `Error: ${err.message}`;
+        }
+      });
+    }
+
+    refreshQuotaUI();
+
+    function appendMsg(role, text, imgSrc = '') {
       const div = document.createElement('div');
       div.className = `chat-bubble ${role}`;
       const who = document.createElement('div');
@@ -226,6 +367,13 @@
       const body = document.createElement('div');
       body.textContent = text;
       div.appendChild(who);
+      if (imgSrc) {
+        const thumb = document.createElement('img');
+        thumb.src = imgSrc;
+        thumb.alt = 'Uploaded photo';
+        thumb.style.cssText = 'display:block; max-width:220px; max-height:160px; border-radius:8px; margin-bottom:6px;';
+        div.appendChild(thumb);
+      }
       div.appendChild(body);
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -234,20 +382,48 @@
     chatForm.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const msg = chatInput.value.trim();
-      if (!msg) return;
+      const photoToSend = pendingPhoto;
+      if (!msg && !photoToSend) return;
+
+      const email = resolveActiveDeviceEmail();
+      if (photoToSend && window.DeviceAccess) {
+        const quota = window.DeviceAccess.canSendPhoto(email);
+        if (!quota.allowed) {
+          chatStatus.textContent = quota.reason;
+          return;
+        }
+      }
+
       chatInput.value = '';
-      appendMsg('user', msg);
-      chatStatus.textContent = 'Thinking...';
+      clearPendingPhoto();
+      const displayText = msg || '[Photo sent for analysis]';
+      appendMsg('user', displayText, photoToSend ? photoToSend.dataUrl : '');
+      chatStatus.textContent = photoToSend ? 'Analyzing photo...' : 'Thinking...';
+
       try {
+        const payload = {
+          message: msg,
+          history,
+          mode: mentorMode.value,
+          language: 'auto',
+        };
+        if (photoToSend) {
+          payload.imageData = photoToSend.dataUrl;
+          payload.imageMimeType = photoToSend.mimeType;
+        }
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: msg, history, mode: mentorMode.value, language: 'auto' }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Chat failed');
+        if (photoToSend && window.DeviceAccess) {
+          window.DeviceAccess.recordPhotoSent(email);
+          refreshQuotaUI();
+        }
         appendMsg('model', data.reply || '');
-        history.push({ role: 'user', text: msg }, { role: 'model', text: data.reply || '' });
+        history.push({ role: 'user', text: displayText }, { role: 'model', text: data.reply || '' });
         chatStatus.textContent = '';
       } catch (err) {
         chatStatus.textContent = `Error: ${err.message}`;
@@ -261,6 +437,8 @@
     });
   </script>
 
+<script src="/device-store.js"></script>
+<script src="/device-entitlement.js"></script>
 <script src="/platform.js"></script>
 <script>
   ISFPlatform.renderCategoryStrip('category-strip', 'mentor');

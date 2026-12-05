@@ -757,6 +757,30 @@
       .replace(/"/g, "&quot;");
   }
 
+  function getDeviceStateKey(user) {
+    const email = String((user && user.email) || "").trim().toLowerCase();
+    return email ? "ldc_device_state_v1:" + email : "";
+  }
+
+  function readDeviceState(user) {
+    const key = getDeviceStateKey(user);
+    if (!key) return null;
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeDeviceState(user, stateObj) {
+    const key = getDeviceStateKey(user);
+    if (!key) return;
+    try {
+      window.localStorage.setItem(key, JSON.stringify(stateObj));
+    } catch (_) {}
+  }
+
   async function enterWorkspace(user) {
     currentUser = user;
     gateEl.style.display = "none";
@@ -764,10 +788,18 @@
     menuIdentity.innerHTML = "<strong>" + escapeHtml(user.name || "Student") + "</strong><br><span>" + escapeHtml(user.email) + "</span>";
     statusEl.textContent = "";
 
-    const stateRes = await fetch("/api/study/state", { credentials: "same-origin" });
-    const stateData = stateRes.ok ? await stateRes.json() : { state: {} };
+    const localState = readDeviceState(user);
+    let resolvedState = localState;
+
+    if (!resolvedState) {
+      const stateRes = await fetch("/api/study/state", { credentials: "same-origin" }).catch(() => null);
+      const stateData = stateRes && stateRes.ok ? await stateRes.json() : { state: {} };
+      resolvedState = stateData.state || {};
+      writeDeviceState(user, resolvedState);
+    }
+
     if (typeof window.onStudentStateLoaded === "function") {
-      window.onStudentStateLoaded(stateData.state || {}, user);
+      window.onStudentStateLoaded(resolvedState || {}, user);
     }
   }
 
@@ -791,13 +823,14 @@
         : typeof window.getStudentStateToSave === "function"
           ? window.getStudentStateToSave()
           : {};
+    writeDeviceState(currentUser, stateToSave);
     const res = await fetch("/api/study/state", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
       body: JSON.stringify({ state: stateToSave }),
-    });
-    if (!res.ok) return null;
+    }).catch(() => null);
+    if (!res || !res.ok) return { ok: true, localOnly: true, state: stateToSave };
     return res.json();
   };
 

@@ -1606,5 +1606,65 @@
 
   
 
+
+  <script src="/device-store.js"></script>
+  <script src="/device-entitlement.js"></script>
+  <script>
+    (function addSpeakingAccessStrip() {
+      if (!document.body) return;
+      const bar = document.createElement("div");
+      bar.id = "isf-speaking-access-addon";
+      bar.style.cssText = "position:fixed;left:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:10px;background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:12px;border:1px solid rgba(148,163,184,0.28);backdrop-filter:blur(6px);";
+
+      const label = document.createElement("span");
+      label.id = "isf-speaking-access-label";
+
+      const input = document.createElement("input");
+      input.type = "password";
+      input.placeholder = "Passcode";
+      input.autocomplete = "off";
+      input.style.cssText = "padding:3px 7px;border-radius:6px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.9);color:#f8fafc;width:110px;font-size:12px;";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Unlock";
+      btn.style.cssText = "padding:3px 9px;border-radius:6px;border:none;background:#22c55e;color:#052e16;font-weight:600;cursor:pointer;font-size:12px;";
+
+      function activeEmail() {
+        try {
+          if (window.DeviceAuth && window.DeviceAuth.getCurrentUser()) {
+            return window.DeviceAuth.getCurrentUser().email;
+          }
+        } catch (_) {}
+        try {
+          const e = window.localStorage.getItem("ldc_active_email_v1");
+          if (e && e.trim()) return e.trim().toLowerCase();
+        } catch (_) {}
+        return "guest-device@local";
+      }
+
+      function refresh() {
+        if (!window.DeviceAccess) return;
+        const ent = window.DeviceAccess.getEntitlement(activeEmail());
+        label.textContent = ent.fullAccess ? "Full Access: Active" : "Standard Access";
+      }
+
+      btn.addEventListener("click", () => {
+        try {
+          window.DeviceAccess.redeemBypassCode(activeEmail(), input.value);
+          input.value = "";
+          refresh();
+        } catch (err) {
+          label.textContent = err.message || "Invalid code";
+        }
+      });
+
+      refresh();
+      bar.appendChild(label);
+      bar.appendChild(input);
+      bar.appendChild(btn);
+      document.body.appendChild(bar);
+    })();
+  </script>
 </body>
 </html>
