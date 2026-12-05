@@ -319,7 +319,13 @@
     if (photoBtn && photoInput) {
       photoBtn.addEventListener('click', () => photoInput.click());
       photoInput.addEventListener('change', async () => {
-        const file = photoInput.files && photoInput.files[0];
+        // isf-mentor-ux-polish-v1
+      const file = photoInput.files && photoInput.files[0];
+      if (file && file.size > 12 * 1024 * 1024) {
+        alert("Please choose an image smaller than 12 MB.");
+        photoInput.value = "";
+        return;
+      }
         if (!file) return;
         try {
           const compressed = await fileToCompressedDataUrl(file);

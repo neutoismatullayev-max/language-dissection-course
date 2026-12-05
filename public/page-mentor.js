@@ -321,7 +321,12 @@
       const mime = String(file.type || "").toLowerCase();
       const name = String(file.name || "pasted-file");
       if (mime.startsWith("image/") || /.(png|jpe?g|webp|gif)$/i.test(name)) {
-        const compressed = await compressImageFile(file);
+        // isf-pm-ux-polish-v1
+      if (file.size > 12 * 1024 * 1024) {
+        refreshQuotaLabel("Image must be under 12 MB.");
+        return;
+      }
+      const compressed = await compressImageFile(file);
         pendingFileText = "";
         pendingPhoto = { name, dataUrl: compressed.dataUrl, mimeType: compressed.mimeType };
         photoThumbEl.src = pendingPhoto.dataUrl;
@@ -450,6 +455,9 @@
       }
 
       inputEl.value = "";
+      const savedPhoto = photoToSend ? { ...photoToSend } : null;
+      const savedFileText = fileTextToSend;
+      const savedFileName = photoNameEl ? photoNameEl.textContent : "";
       clearPhotoAttachment();
       const displayText = clean || (photoToSend ? "[Photo attached for examiner analysis]" : "[File attached for examiner analysis]");
       appendBubble("user", displayText, false, photoToSend ? photoToSend.dataUrl : "");
@@ -486,6 +494,18 @@
         history.push({ role: "user", text: displayText }, { role: "model", text: reply });
       } catch (err) {
         thinkingEl.textContent = err.message || "Could not reach Mentor.";
+        if (!inputEl.value && clean) inputEl.value = clean;
+        if (savedPhoto) {
+          pendingPhoto = savedPhoto;
+          if (photoThumbEl) { photoThumbEl.src = savedPhoto.dataUrl; photoThumbEl.style.display = "block"; }
+          if (photoNameEl) photoNameEl.textContent = savedPhoto.name || "Pasted image";
+          if (photoBarEl) photoBarEl.style.display = "flex";
+        } else if (savedFileText) {
+          pendingFileText = savedFileText;
+          if (photoThumbEl) { photoThumbEl.src = ""; photoThumbEl.style.display = "none"; }
+          if (photoNameEl) photoNameEl.textContent = savedFileName || "Attached file";
+          if (photoBarEl) photoBarEl.style.display = "flex";
+        }
       }
     }
 
@@ -499,6 +519,13 @@
         sendPrompt(p);
       });
       presetsEl.appendChild(chip);
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        sendPrompt(inputEl.value);
+      }
     });
 
     formEl.addEventListener("submit", (e) => {
