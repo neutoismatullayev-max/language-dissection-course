@@ -2252,7 +2252,49 @@ async function ensureAuthStudyReady() {
 
 const authMod = await ensureAuthStudyReady();
       if (authMod) authMod.registerRoutes(app);
-      app.listen(PORT, '0.0.0.0', () => {
+      
+app.get("/cambridge-dictionary", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "cambridge-dictionary.html"));
+});
+
+app.get("/api/dictionary", async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  if (!q) {
+    return res.status(400).json({ error: "Missing query parameter q" });
+  }
+  try {
+    const apiRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(q)}`);
+    if (!apiRes.ok) {
+      return res.status(404).json({ error: "Entry not found" });
+    }
+    const raw = await apiRes.json();
+    const first = Array.isArray(raw) ? raw[0] : null;
+    if (!first) {
+      return res.status(404).json({ error: "Entry not found" });
+    }
+    const meaning = (first.meanings && first.meanings[0]) || {};
+    const senses = (meaning.definitions || []).slice(0, 3).map((d) => ({
+      def: d.definition,
+      example: d.example || ""
+    }));
+    const phon = (first.phonetics || []).find((p) => p.text) || {};
+    return res.json({
+      word: first.word || q,
+      pos: meaning.partOfSpeech || "word",
+      cefr: "B2",
+      uk: phon.text || `/${q}/`,
+      us: phon.text || `/${q}/`,
+      senses,
+      note: "Fetched via live dictionary lookup.",
+      collocations: (meaning.synonyms || []).slice(0, 4),
+      synonyms: (meaning.synonyms || []).slice(0, 5)
+    });
+  } catch (err) {
+    return res.status(502).json({ error: err.message || "Dictionary lookup failed" });
+  }
+});
+
+app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
       });
     })
