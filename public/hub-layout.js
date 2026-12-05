@@ -5,6 +5,7 @@
     { label: "Reading", href: "/reading-lessons" },
     { label: "Writing", href: "/writing-lessons", badge: "LIVE" },
     { label: "Speaking Practice", href: "/speaking-practice", badge: "LIVE" },
+    { label: "Cambridge", href: "/cambridge-dictionary" },
     { label: "Mentor", href: "/mentor-lessons", badge: "GUIDE" }
   ];
 
@@ -825,6 +826,7 @@
               <li><a href="/reading-lessons">Reading</a></li>
               <li><a href="/writing-lessons">Writing</a></li>
               <li><a href="/speaking-practice">Speaking Practice</a></li>
+              <li><a href="/cambridge-dictionary">Cambridge</a></li>
             </ul>
           </div>
           <div>
