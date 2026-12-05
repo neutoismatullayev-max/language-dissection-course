@@ -8,7 +8,12 @@
   }
 
   function formatReply(text) {
-    return escapeHtml(String(text || "")).replace(/\n/g, "<br>");
+    let out = escapeHtml(String(text || ""));
+    out = out.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/__([^_]+)__/g, "<u>$1</u>");
+    out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return out.replace(/\n/g, "<br>");
   }
 
   function mountPageMentor(options = {}) {
