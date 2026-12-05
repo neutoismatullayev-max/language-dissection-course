@@ -2413,7 +2413,7 @@ app.get("/api/dictionary/audio", async (req, res) => {
       detail: String(err?.message || err).slice(0, 300),
     });
   }
-}););
+});
 
 
 
