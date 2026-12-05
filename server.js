@@ -2388,88 +2388,32 @@ app.get("/api/dictionary/audio", async (req, res) => {
   if (!text) {
     return res.status(400).json({ error: "Missing text parameter" });
   }
-  if (!process.env.GEMINI_API_KEY) {
-    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
-  }
 
-  const cacheKey = crypto
-    .createHash("sha256")
-    .update(accent + "::" + text)
-    .digest("hex");
-
-  const cachedWav = getCachedDictAudio(cacheKey);
-  if (cachedWav && cachedWav.length > 44) {
-    res.setHeader("Content-Type", "audio/wav");
-    res.setHeader("Cache-Control", "public, max-age=86400");
-    return res.send(cachedWav);
-  }
-
-  const voiceName =
+  const voice =
     accent === "us"
-      ? (process.env.GEMINI_US_VOICE || "Puck")
-      : (process.env.GEMINI_UK_VOICE || "Aoede");
+      ? (process.env.EDGE_US_VOICE || "en-US-EmmaMultilingualNeural")
+      : (process.env.EDGE_UK_VOICE || "en-GB-SoniaNeural");
 
   try {
-    const ttsModel = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts";
-    const promptText =
-      accent === "us"
-        ? "Pronounce in a natural General American English accent: " + text
-        : "Pronounce in a natural British Received Pronunciation accent: " + text;
+    const { EdgeTTS } = await import("edge-tts-universal");
+    const tts = new EdgeTTS(text, voice);
+    const result = await tts.synthesize();
+    const audioBuf = Buffer.from(await result.audio.arrayBuffer());
 
-    const endpoint =
-      "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(ttsModel) +
-      ":generateContent?key=" +
-      encodeURIComponent(process.env.GEMINI_API_KEY);
-
-    const gRes = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{
-          role: "user",
-          parts: [{ text: promptText }]
-        }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName }
-            }
-          }
-        }
-      })
-    });
-
-    if (!gRes.ok) {
-      const errText = await gRes.text();
-      return res.status(gRes.status).json({ error: "Gemini TTS failed", detail: errText.slice(0, 300) });
+    if (!audioBuf.length) {
+      return res.status(502).json({ error: "Empty audio returned by Edge TTS" });
     }
 
-    const gData = await gRes.json();
-    const parts = gData?.candidates?.[0]?.content?.parts || [];
-    const audioPart = parts.find((p) => p?.inlineData?.data);
-    const b64 = audioPart?.inlineData?.data || "";
-    const mimeType = audioPart?.inlineData?.mimeType || "audio/L16;rate=24000";
-
-    if (!b64) {
-      return res.status(502).json({ error: "No audio returned by Gemini TTS" });
-    }
-
-    const rawBuf = Buffer.from(b64, "base64");
-    const rateMatch = /rate=(d+)/.exec(mimeType);
-    const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-    const wavBuf = mimeType.includes("wav") ? rawBuf : pcmToWav(rawBuf, sampleRate, 1, 16);
-
-    setCachedDictAudio(cacheKey, wavBuf);
-
-    res.setHeader("Content-Type", "audio/wav");
-    res.setHeader("Cache-Control", "public, max-age=86400");
-    return res.send(wavBuf);
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Cache-Control", "no-store");
+    return res.send(audioBuf);
   } catch (err) {
-    return res.status(500).json({ error: "Error generating Gemini pronunciation audio" });
+    return res.status(502).json({
+      error: "Edge TTS synthesis failed",
+      detail: String(err?.message || err).slice(0, 300),
+    });
   }
-});
+}););
 
 
 
