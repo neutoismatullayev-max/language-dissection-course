@@ -709,14 +709,17 @@ function renderEntry(entry) {
                 (s) => `
                 <li class="cam-sense-item">
                   <div class="cam-def">${escapeHtml(s.def)}</div>
-                  ${
-                    s.example
-                      ? `<div class="cam-example">
-                          <span>"${escapeHtml(s.example)}"</span>
-                          <button type="button" class="cam-mini-play" data-speak="${escapeHtml(s.example)}" data-lang="en-GB">Listen</button>
-                        </div>`
-                      : ""
-                  }
+                  ${(() => {
+                    const list = Array.isArray(s.examples) && s.examples.length
+                      ? s.examples
+                      : (s.example ? [s.example] : []);
+                    return list
+                      .map((ex) => `<div class="cam-example">
+                          <span>"${escapeHtml(ex)}"</span>
+                          <button type="button" class="cam-mini-play" data-speak="${escapeHtml(ex)}" data-lang="en-GB">Listen</button>
+                        </div>`)
+                      .join("");
+                  })()}
                 </li>`
               )
               .join("");
