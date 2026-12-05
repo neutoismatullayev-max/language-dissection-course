@@ -2356,6 +2356,32 @@ function pcmToWav(pcmBuffer, sampleRate = 24000, numChannels = 1, bitsPerSample 
   return Buffer.concat([header, pcmBuffer]);
 }
 
+const dictAudioCacheDir = "/tmp/dict-audio-cache";
+const dictAudioMemCache = new Map();
+
+function getCachedDictAudio(cacheKey) {
+  if (dictAudioMemCache.has(cacheKey)) {
+    return dictAudioMemCache.get(cacheKey);
+  }
+  try {
+    const filePath = path.join(dictAudioCacheDir, cacheKey + ".wav");
+    if (fs.existsSync(filePath)) {
+      const buf = fs.readFileSync(filePath);
+      dictAudioMemCache.set(cacheKey, buf);
+      return buf;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function setCachedDictAudio(cacheKey, wavBuf) {
+  dictAudioMemCache.set(cacheKey, wavBuf);
+  try {
+    fs.mkdirSync(dictAudioCacheDir, { recursive: true });
+    fs.writeFileSync(path.join(dictAudioCacheDir, cacheKey + ".wav"), wavBuf);
+  } catch (_) {}
+}
+
 app.get("/api/dictionary/audio", async (req, res) => {
   const text = String(req.query.text || "").trim().slice(0, 400);
   const accent = String(req.query.accent || "uk").trim().toLowerCase() === "us" ? "us" : "uk";
@@ -2366,6 +2392,18 @@ app.get("/api/dictionary/audio", async (req, res) => {
     return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
   }
 
+  const cacheKey = crypto
+    .createHash("sha256")
+    .update(accent + "::" + text)
+    .digest("hex");
+
+  const cachedWav = getCachedDictAudio(cacheKey);
+  if (cachedWav && cachedWav.length > 44) {
+    res.setHeader("Content-Type", "audio/wav");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(cachedWav);
+  }
+
   const voiceName =
     accent === "us"
       ? (process.env.GEMINI_US_VOICE || "Puck")
@@ -2373,32 +2411,35 @@ app.get("/api/dictionary/audio", async (req, res) => {
 
   try {
     const ttsModel = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts";
-    const gRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            role: "user",
-            parts: [{ text }],
-            speech_metadata: {
-              style: accent === "us"
-                ? "Natural General American English pronunciation"
-                : "Natural British Received Pronunciation accent"
-            }
-          }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName }
-              }
+    const promptText =
+      accent === "us"
+        ? "Pronounce in a natural General American English accent: " + text
+        : "Pronounce in a natural British Received Pronunciation accent: " + text;
+
+    const endpoint =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(ttsModel) +
+      ":generateContent?key=" +
+      encodeURIComponent(process.env.GEMINI_API_KEY);
+
+    const gRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          role: "user",
+          parts: [{ text: promptText }]
+        }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName }
             }
           }
-        })
-      }
-    );
+        }
+      })
+    });
 
     if (!gRes.ok) {
       const errText = await gRes.text();
@@ -2416,12 +2457,14 @@ app.get("/api/dictionary/audio", async (req, res) => {
     }
 
     const rawBuf = Buffer.from(b64, "base64");
-    const rateMatch = /rate=(\d+)/.exec(mimeType);
+    const rateMatch = /rate=(d+)/.exec(mimeType);
     const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
     const wavBuf = mimeType.includes("wav") ? rawBuf : pcmToWav(rawBuf, sampleRate, 1, 16);
 
+    setCachedDictAudio(cacheKey, wavBuf);
+
     res.setHeader("Content-Type", "audio/wav");
-    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Cache-Control", "public, max-age=86400");
     return res.send(wavBuf);
   } catch (err) {
     return res.status(500).json({ error: "Error generating Gemini pronunciation audio" });
