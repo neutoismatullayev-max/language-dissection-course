@@ -686,15 +686,7 @@
         } catch (err) {
           if (err && err.name === "AbortError") return;
           if (seq !== audioSeq) return;
-          console.warn("Falling back to browser speechSynthesis:", err);
-          if ("speechSynthesis" in window) {
-            try {
-              const utter = new SpeechSynthesisUtterance(cleanText);
-              utter.lang = lang;
-              utter.rate = 0.95;
-              window.speechSynthesis.speak(utter);
-            } catch (_) {}
-          }
+          console.warn("Gemini WAV playback failed:", err);
         }
       }
 
