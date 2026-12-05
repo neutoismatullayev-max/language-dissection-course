@@ -2211,8 +2211,7 @@ Provide: 1) **Strengths & Flow**, 2) **Grammar & Precision Fixes**, and 3) __Upg
       return res.status(resp.status).json({ error: data?.error?.message || 'Analysis request failed.' });
     }
     const text =
-      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('
-').trim() ||
+      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() ||
       'No analysis generated.';
     return res.json({ analysis: text });
   } catch (err) {
