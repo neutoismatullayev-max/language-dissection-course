@@ -2268,7 +2268,7 @@ app.get("/api/dictionary", async (req, res) => {
   }
 
   const prompt = `Act as an advanced lexicographer formatting an ad-free Cambridge Dictionary style entry for the English lookup: "${q}".
-Handle any standard word, spoken/colloquial expression, idiom, or newly coined term/neologism with clear, accurate definitions and advanced vocabulary precision.
+Handle any standard word, spoken/colloquial expression, idiom, or newly coined term/neologism with clear, accurate definitions and advanced vocabulary precision. Every single sense MUST include 1 to 2 realistic example sentences in "examples".
 Return ONLY valid JSON matching this exact structure:
 {
   "word": "${q}",
@@ -2283,7 +2283,7 @@ Return ONLY valid JSON matching this exact structure:
       "senses": [
         {
           "def": "Clear definition in Cambridge style",
-          "examples": ["Natural example sentence 1", "Natural example sentence 2"]
+          "examples": ["Realistic Cambridge-style example sentence 1 using the word naturally", "Realistic Cambridge-style example sentence 2"]
         }
       ],
       "related": ["related word or collocation"]

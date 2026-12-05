@@ -688,7 +688,19 @@
           .replace(/"/g, "&quot;");
       }
 
-      function renderEntry(entry) {
+      function renderSenseExamples(sense, fallbackWord) {
+  const list = Array.isArray(sense.examples) && sense.examples.length
+    ? sense.examples
+    : (sense.example ? [sense.example] : []);
+  if (!list.length) return "";
+  return `<div class="examples-list">${list.map((ex) => {
+    const safeEx = String(ex || "").replace(/"/g, "&quot;");
+    const safeSpeak = String(ex || "").replace(/\/g, "\\").replace(/'/g, "\\'");
+    return `<div class="example-item"><span class="example-text">"${ex}"</span><button type="button" class="listen-btn" data-speak="${safeSpeak.replace(/"/g, "&quot;")}" onclick="playAudio(this.dataset.speak, 'en-GB')">Listen</button></div>`;
+  }).join("")}</div>`;
+}
+
+function renderEntry(entry) {
         currentEntry = entry;
         const sectionsHtml = (entry.sections || [])
           .map((sec) => {
