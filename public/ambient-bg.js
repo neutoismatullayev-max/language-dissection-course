@@ -2,94 +2,83 @@
   const path = window.location.pathname.toLowerCase();
 
   // Per-subpage glass tint palettes so icons match each section's character
-  function getPageTheme(pathname) {
+  function getPageGlassPalette(pathname) {
     if (pathname.includes("speaking")) {
       return {
-        glassBg: "linear-gradient(145deg, rgba(255,255,255,0.78), rgba(219,234,254,0.42) 55%, rgba(196,181,253,0.34))",
-        glassBorder: "rgba(147, 197, 253, 0.72)",
-        glassShadow: "0 6px 18px rgba(59, 130, 246, 0.14), inset 0 1px 1px rgba(255,255,255,0.92)",
+        bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(219,234,254,0.46) 55%, rgba(196,181,253,0.36))",
+        border: "rgba(147, 197, 253, 0.78)",
+        shadow: "0 6px 18px rgba(59, 130, 246, 0.16), inset 0 1px 1.5px rgba(255,255,255,0.95)",
         ribbons: [
-          "rgba(59, 130, 246, 0.11)",
-          "rgba(139, 92, 246, 0.095)",
-          "rgba(56, 189, 248, 0.09)",
+          "rgba(59, 130, 246, 0.105)",
+          "rgba(139, 92, 246, 0.09)",
+          "rgba(56, 189, 248, 0.085)",
           "rgba(244, 114, 182, 0.075)"
-        ],
-        fishAccents: [
-          { body: "#f8fafc", finPrimary: "#ef4444", finSecondary: "#3b82f6", finTrail: "#f59e0b" },
-          { body: "#f1f5f9", finPrimary: "#8b5cf6", finSecondary: "#06b6d4", finTrail: "#f472b6" }
         ]
       };
     }
     if (pathname.includes("reading") || pathname.includes("writing") || pathname.includes("article")) {
       return {
-        glassBg: "linear-gradient(145deg, rgba(255,255,255,0.78), rgba(204,251,241,0.44) 55%, rgba(186,230,253,0.34))",
-        glassBorder: "rgba(94, 234, 212, 0.72)",
-        glassShadow: "0 6px 18px rgba(20, 184, 166, 0.14), inset 0 1px 1px rgba(255,255,255,0.92)",
+        bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(204,251,241,0.48) 55%, rgba(186,230,253,0.36))",
+        border: "rgba(94, 234, 212, 0.78)",
+        shadow: "0 6px 18px rgba(20, 184, 166, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)",
         ribbons: [
           "rgba(20, 184, 166, 0.105)",
-          "rgba(14, 165, 233, 0.095)",
+          "rgba(14, 165, 233, 0.09)",
           "rgba(16, 185, 129, 0.085)",
           "rgba(168, 85, 247, 0.075)"
-        ],
-        fishAccents: [
-          { body: "#f8fafc", finPrimary: "#14b8a6", finSecondary: "#0284c7", finTrail: "#f59e0b" },
-          { body: "#f1f5f9", finPrimary: "#ec4899", finSecondary: "#38bdf8", finTrail: "#34d399" }
         ]
       };
     }
     if (pathname.includes("mentor") || pathname.includes("dissection")) {
       return {
-        glassBg: "linear-gradient(145deg, rgba(255,255,255,0.78), rgba(243,232,255,0.45) 55%, rgba(252,231,243,0.36))",
-        glassBorder: "rgba(216, 180, 254, 0.75)",
-        glassShadow: "0 6px 18px rgba(139, 92, 246, 0.14), inset 0 1px 1px rgba(255,255,255,0.92)",
+        bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(243,232,255,0.48) 55%, rgba(252,231,243,0.38))",
+        border: "rgba(216, 180, 254, 0.8)",
+        shadow: "0 6px 18px rgba(139, 92, 246, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)",
         ribbons: [
           "rgba(139, 92, 246, 0.105)",
           "rgba(236, 72, 153, 0.09)",
           "rgba(59, 130, 246, 0.085)",
           "rgba(251, 191, 36, 0.075)"
-        ],
-        fishAccents: [
-          { body: "#f8fafc", finPrimary: "#a855f7", finSecondary: "#ec4899", finTrail: "#60a5fa" },
-          { body: "#f1f5f9", finPrimary: "#ef4444", finSecondary: "#8b5cf6", finTrail: "#2dd4bf" }
         ]
       };
     }
     if (pathname.includes("words") || pathname.includes("cambridge") || pathname.includes("lessons")) {
       return {
-        glassBg: "linear-gradient(145deg, rgba(255,255,255,0.78), rgba(254,243,199,0.46) 55%, rgba(224,242,254,0.36))",
-        glassBorder: "rgba(253, 211, 77, 0.75)",
-        glassShadow: "0 6px 18px rgba(217, 119, 6, 0.13), inset 0 1px 1px rgba(255,255,255,0.92)",
+        bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(254,243,199,0.5) 55%, rgba(224,242,254,0.38))",
+        border: "rgba(253, 211, 77, 0.8)",
+        shadow: "0 6px 18px rgba(217, 119, 6, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)",
         ribbons: [
           "rgba(245, 158, 11, 0.105)",
           "rgba(59, 130, 246, 0.09)",
           "rgba(236, 72, 153, 0.08)",
           "rgba(20, 184, 166, 0.08)"
-        ],
-        fishAccents: [
-          { body: "#f8fafc", finPrimary: "#f97316", finSecondary: "#2563eb", finTrail: "#f43f5e" },
-          { body: "#f1f5f9", finPrimary: "#0ea5e9", finSecondary: "#a855f7", finTrail: "#fbbf24" }
         ]
       };
     }
-    // Default / Home palette
     return {
-      glassBg: "linear-gradient(145deg, rgba(255,255,255,0.78), rgba(224,231,255,0.44) 55%, rgba(204,251,241,0.34))",
-      glassBorder: "rgba(165, 180, 252, 0.72)",
-      glassShadow: "0 6px 18px rgba(79, 70, 229, 0.13), inset 0 1px 1px rgba(255,255,255,0.92)",
+      bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(224,231,255,0.46) 55%, rgba(204,251,241,0.36))",
+      border: "rgba(165, 180, 252, 0.78)",
+      shadow: "0 6px 18px rgba(79, 70, 229, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)",
       ribbons: [
         "rgba(99, 102, 241, 0.105)",
         "rgba(20, 184, 166, 0.095)",
         "rgba(236, 72, 153, 0.08)",
         "rgba(245, 158, 11, 0.08)"
-      ],
-      fishAccents: [
-        { body: "#f8fafc", finPrimary: "#ef4444", finSecondary: "#3b82f6", finTrail: "#f59e0b" },
-        { body: "#f1f5f9", finPrimary: "#14b8a6", finSecondary: "#8b5cf6", finTrail: "#fb7185" }
       ]
     };
   }
 
-  const theme = getPageTheme(path);
+  const palette = getPageGlassPalette(path);
+
+  // Consistent betta fish look across all pages (pearl-white & blue body, crimson & cobalt flowing veil fins)
+  const canonicalBetta = {
+    bodyLight: "rgba(252, 253, 255, 0.96)",
+    bodyBlue: "rgba(37, 99, 235, 0.82)",
+    crimson: "rgba(220, 38, 38, 0.88)",
+    cobalt: "rgba(29, 78, 216, 0.82)",
+    goldTip: "rgba(251, 191, 36, 0.75)",
+    whiteVeil: "rgba(255, 255, 255, 0.78)"
+  };
 
   function applyGlassyIcons() {
     const styleId = "site-glassy-icon-styles";
@@ -102,41 +91,49 @@
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          border-radius: 999px;
-          background: ${theme.glassBg};
-          border: 1px solid ${theme.glassBorder};
-          box-shadow: ${theme.glassShadow};
-          backdrop-filter: blur(8px) saturate(145%);
-          -webkit-backdrop-filter: blur(8px) saturate(145%);
+          border-radius: 12px;
+          background: ${palette.bg};
+          border: 1px solid ${palette.border};
+          box-shadow: ${palette.shadow};
+          backdrop-filter: blur(10px) saturate(155%);
+          -webkit-backdrop-filter: blur(10px) saturate(155%);
           overflow: hidden;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        .glassy-icon-pill::after {
+        .glassy-icon-pill::before {
           content: "";
           position: absolute;
           top: 1px;
-          left: 14%;
-          width: 72%;
-          height: 42%;
+          left: 10%;
+          width: 80%;
+          height: 46%;
           border-radius: 999px;
-          background: linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0));
+          background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(255,255,255,0.05));
           pointer-events: none;
+        }
+        .glassy-icon-pill:hover {
+          transform: translateY(-1px);
         }
       `;
       document.head.appendChild(style);
     }
 
-    const targets = document.querySelectorAll(
-      ".dock-btn span:first-child, .card-icon, .nav-icon, .mode-icon, .badge-icon, [data-glass-icon]"
+    const candidates = document.querySelectorAll(
+      "svg, .dock-btn > span:first-child, .card-icon, .nav-icon, .mode-icon, .badge-icon, [class*='icon'], [data-glass-icon]"
     );
-    targets.forEach((el) => {
+
+    candidates.forEach((el) => {
       if (el.dataset.glassApplied === "1") return;
       if (el.closest("#site-ambient-bg")) return;
+
+      // Skip huge container SVGs or full-width wrappers
+      const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 24, height: 24 };
+      if (rect.width > 120 || rect.height > 120) return;
+
       el.dataset.glassApplied = "1";
       el.classList.add("glassy-icon-pill");
-      if (!el.style.width && !el.style.height) {
-        el.style.minWidth = "26px";
-        el.style.minHeight = "26px";
-        el.style.padding = "3px 6px";
+      if (!el.style.padding && rect.width > 0 && rect.width < 44) {
+        el.style.padding = "4px 6px";
       }
     });
   }
@@ -159,7 +156,7 @@
     height: "100vh",
     zIndex: "0",
     pointerEvents: "none",
-    opacity: "0.84"
+    opacity: "0.86"
   });
 
   Array.from(document.body.children).forEach((el) => {
@@ -182,32 +179,30 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  const fishes = Array.from({ length: 4 }, (_, i) => {
-    const palette = theme.fishAccents[i % theme.fishAccents.length];
+  const fishes = Array.from({ length: 3 }, (_, i) => {
     const dir = i % 2 === 0 ? 1 : -1;
     return {
-      x: ((i * 0.28 + 0.12) % 1) * 1200,
-      yRatio: 0.2 + ((i * 0.21) % 0.62),
-      scale: 0.62 + (i % 3) * 0.16,
-      speedPxPerSec: (22 + (i % 3) * 7) * dir,
+      x: ((i * 0.34 + 0.16) % 1) * 1280,
+      yRatio: 0.24 + i * 0.24,
+      scale: 0.72 + (i % 2) * 0.18,
+      speedPxPerSec: (18 + i * 5) * dir,
       dir,
-      bobAmp: 16 + (i % 3) * 7,
-      bobFreq: 0.65 + (i % 3) * 0.18,
-      tailFreq: 5.2 + (i % 2) * 1.1,
-      seed: i * 2.15,
-      alpha: 0.24 + (i % 2) * 0.06,
-      palette
+      bobAmp: 15 + i * 5,
+      bobFreq: 0.58 + i * 0.14,
+      tailFreq: 4.4 + i * 0.55,
+      seed: i * 1.9,
+      alpha: 0.26
     };
   });
 
-  const bubbles = Array.from({ length: 16 }, (_, i) => ({
-    xRatio: ((i * 0.19) + 0.06) % 1,
-    yRatio: ((i * 0.25) + 0.1) % 1,
-    radius: 8 + (i % 4) * 5,
-    riseSpeed: 0.00009 + (i % 3) * 0.00003,
-    swayAmp: 12 + (i % 3) * 7,
-    swayFreq: 0.7 + (i % 3) * 0.2,
-    seed: i * 1.43
+  const bubbles = Array.from({ length: 14 }, (_, i) => ({
+    xRatio: ((i * 0.21) + 0.08) % 1,
+    yRatio: ((i * 0.29) + 0.12) % 1,
+    radius: 8 + (i % 4) * 4,
+    riseSpeed: 0.00008 + (i % 3) * 0.000025,
+    swayAmp: 12 + (i % 3) * 6,
+    swayFreq: 0.65 + (i % 3) * 0.18,
+    seed: i * 1.51
   }));
 
   function resize() {
@@ -224,7 +219,7 @@
 
   function drawRibbon(yFactor, amplitude, freq, speed, color, lineW) {
     ctx.beginPath();
-    const steps = 72;
+    const steps = 80;
     const baseY = height * yFactor;
     for (let i = 0; i <= steps; i++) {
       const x = (i / steps) * width;
@@ -240,101 +235,133 @@
     ctx.stroke();
   }
 
-  // Smooth betta-style fish silhouette with flowing tail and fins
+  // Soft, feathered multi-layer betta fish with smooth edges and no harsh seams
   function drawBettaFish(fish, cx, cy) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(fish.scale * fish.dir, fish.scale);
     ctx.globalAlpha = fish.alpha;
 
-    const wag = Math.sin(phase * fish.tailFreq + fish.seed) * 0.34;
-    const finWave = Math.cos(phase * (fish.tailFreq * 0.85) + fish.seed) * 0.22;
+    const wag = Math.sin(phase * fish.tailFreq + fish.seed) * 0.28;
+    const finWave = Math.cos(phase * (fish.tailFreq * 0.82) + fish.seed) * 0.18;
 
-    // Flowing caudal tail veil (facing left in local coordinates)
+    // Soft feathered outer tail veil (gradual radial/linear fade so edges never look jagged)
     ctx.save();
-    ctx.translate(-22, 0);
-    ctx.rotate(wag * 0.55);
-    const tailGrad = ctx.createLinearGradient(0, 0, -48, 0);
-    tailGrad.addColorStop(0, fish.palette.finPrimary);
-    tailGrad.addColorStop(0.55, fish.palette.finSecondary);
-    tailGrad.addColorStop(1, fish.palette.finTrail);
-    ctx.fillStyle = tailGrad;
+    ctx.translate(-20, 0);
+    ctx.rotate(wag * 0.5);
+
+    const outerTailGrad = ctx.createLinearGradient(4, 0, -54, 0);
+    outerTailGrad.addColorStop(0, canonicalBetta.crimson);
+    outerTailGrad.addColorStop(0.38, canonicalBetta.cobalt);
+    outerTailGrad.addColorStop(0.75, canonicalBetta.whiteVeil);
+    outerTailGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+    ctx.fillStyle = outerTailGrad;
     ctx.beginPath();
-    ctx.moveTo(2, -4);
-    ctx.bezierCurveTo(-20, -24 + wag * 18, -46, -20 + wag * 24, -44, 0 + wag * 10);
-    ctx.bezierCurveTo(-48, 18 + wag * 22, -22, 26 + wag * 16, 2, 5);
+    ctx.moveTo(4, -3);
+    ctx.bezierCurveTo(-18, -26 + wag * 16, -46, -24 + wag * 22, -52, -4 + wag * 12);
+    ctx.bezierCurveTo(-56, 16 + wag * 20, -26, 28 + wag * 16, 4, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner flowing crimson & gold fin ray
+    const innerTailGrad = ctx.createLinearGradient(2, 0, -36, 6);
+    innerTailGrad.addColorStop(0, canonicalBetta.crimson);
+    innerTailGrad.addColorStop(0.65, canonicalBetta.goldTip);
+    innerTailGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+
+    ctx.fillStyle = innerTailGrad;
+    ctx.beginPath();
+    ctx.moveTo(3, 1);
+    ctx.bezierCurveTo(-14, 6 + wag * 8, -28, 20 + wag * 14, -34, 14 + wag * 12);
+    ctx.bezierCurveTo(-20, 12 + wag * 8, -6, 5, 3, 3);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // Flowing dorsal fin
+    // Soft feathered dorsal fin
     ctx.save();
-    ctx.translate(-4, -10);
-    ctx.rotate(finWave * 0.35);
-    ctx.fillStyle = fish.palette.finSecondary;
+    ctx.translate(-3, -9);
+    ctx.rotate(finWave * 0.3);
+    const dorsalGrad = ctx.createLinearGradient(8, 2, -22, -18);
+    dorsalGrad.addColorStop(0, canonicalBetta.cobalt);
+    dorsalGrad.addColorStop(0.6, canonicalBetta.crimson);
+    dorsalGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = dorsalGrad;
     ctx.beginPath();
     ctx.moveTo(10, 2);
-    ctx.bezierCurveTo(2, -20 + finWave * 10, -22, -18 + finWave * 12, -20, 2);
+    ctx.bezierCurveTo(2, -21 + finWave * 9, -20, -19 + finWave * 11, -22, 2);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // Flowing anal fin underneath
+    // Soft feathered anal fin underneath
     ctx.save();
-    ctx.translate(-6, 9);
-    ctx.rotate(-finWave * 0.35);
-    ctx.fillStyle = fish.palette.finPrimary;
+    ctx.translate(-5, 8);
+    ctx.rotate(-finWave * 0.3);
+    const analGrad = ctx.createLinearGradient(8, -2, -24, 20);
+    analGrad.addColorStop(0, canonicalBetta.crimson);
+    analGrad.addColorStop(0.65, canonicalBetta.cobalt);
+    analGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = analGrad;
     ctx.beginPath();
     ctx.moveTo(10, -2);
-    ctx.bezierCurveTo(0, 22 - finWave * 10, -26, 20 - finWave * 12, -22, -2);
+    ctx.bezierCurveTo(0, 22 - finWave * 9, -24, 20 - finWave * 11, -22, -2);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // Sleek fish body
+    // Smooth pearl-white & cobalt-marbled body with soft edge blending
     const bodyGrad = ctx.createLinearGradient(-22, -10, 24, 10);
-    bodyGrad.addColorStop(0, fish.palette.finSecondary);
-    bodyGrad.addColorStop(0.45, fish.palette.body);
-    bodyGrad.addColorStop(1, fish.palette.finPrimary);
+    bodyGrad.addColorStop(0, canonicalBetta.cobalt);
+    bodyGrad.addColorStop(0.32, canonicalBetta.bodyLight);
+    bodyGrad.addColorStop(0.68, canonicalBetta.bodyLight);
+    bodyGrad.addColorStop(1, "rgba(254, 226, 226, 0.92)");
+
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.moveTo(24, 0);
-    ctx.bezierCurveTo(14, -12, -8, -12, -22, 0);
-    ctx.bezierCurveTo(-8, 12, 14, 12, 24, 0);
+    ctx.bezierCurveTo(14, -11.5, -8, -11.5, -22, 0);
+    ctx.bezierCurveTo(-8, 11.5, 14, 11.5, 24, 0);
     ctx.closePath();
     ctx.fill();
 
-    // Delicate pectoral fin
-    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    // Soft cobalt scale mottling along mid-body
+    ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
     ctx.beginPath();
-    ctx.moveTo(4, 3);
-    ctx.quadraticCurveTo(-5, 13 + wag * 6, -9, 5);
+    ctx.ellipse(2, -2, 8, 4.5, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(-8, 2, 7, 4, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft translucent pectoral fin
+    ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+    ctx.beginPath();
+    ctx.moveTo(5, 3);
+    ctx.quadraticCurveTo(-5, 13 + wag * 5, -9, 5);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle eye
-    ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+    // Gentle dark eye
+    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
     ctx.beginPath();
-    ctx.arc(15, -2.2, 2.1, 0, Math.PI * 2);
+    ctx.arc(15.5, -2.2, 2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
   }
 
   function render(now) {
-    const dt = Math.min(50, Math.max(0, now - lastTime));
+    const dt = Math.min(34, Math.max(0, now - lastTime));
     lastTime = now;
     phase += dt / 1000;
 
     ctx.clearRect(0, 0, width, height);
 
-    // Swirling ribbons
-    drawRibbon(0.24, 28, 0.004, 0.72, theme.ribbons[0], 28);
-    drawRibbon(0.48, 36, 0.0035, -0.58, theme.ribbons[1], 32);
-    drawRibbon(0.70, 30, 0.0045, 0.82, theme.ribbons[2], 26);
-    drawRibbon(0.87, 22, 0.0052, -0.52, theme.ribbons[3], 20);
+    drawRibbon(0.24, 28, 0.004, 0.68, palette.ribbons[0], 28);
+    drawRibbon(0.48, 36, 0.0035, -0.55, palette.ribbons[1], 32);
+    drawRibbon(0.70, 30, 0.0045, 0.78, palette.ribbons[2], 26);
+    drawRibbon(0.87, 22, 0.0052, -0.5, palette.ribbons[3], 20);
 
-    // Subtle iridescent bubbles
     for (const b of bubbles) {
       b.yRatio -= b.riseSpeed * dt;
       if (b.yRatio < -0.06) b.yRatio = 1.06;
@@ -349,7 +376,7 @@
         by,
         b.radius
       );
-      grad.addColorStop(0, "rgba(255, 255, 255, 0.45)");
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.48)");
       grad.addColorStop(0.65, "rgba(186, 230, 253, 0.16)");
       grad.addColorStop(1, "rgba(216, 180, 254, 0)");
 
@@ -359,10 +386,9 @@
       ctx.fill();
     }
 
-    // Smooth swimming betta fish across every page
     for (const fish of fishes) {
       fish.x += (fish.speedPxPerSec * dt) / 1000;
-      const margin = 90;
+      const margin = 100;
       if (fish.dir > 0 && fish.x > width + margin) {
         fish.x = -margin;
       } else if (fish.dir < 0 && fish.x < -margin) {
