@@ -2389,44 +2389,73 @@ app.get("/api/dictionary/audio", async (req, res) => {
     return res.status(400).json({ error: "Missing text parameter" });
   }
 
-  const voice =
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ error: "GEMINI_API_KEY is not configured" });
+  }
+
+  const model = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts";
+  const voiceName =
     accent === "us"
-      ? (process.env.EDGE_US_VOICE || "en-US-EmmaMultilingualNeural")
-      : (process.env.EDGE_UK_VOICE || "en-GB-SoniaNeural");
+      ? (process.env.GEMINI_US_VOICE || "Kore")
+      : (process.env.GEMINI_UK_VOICE || "Aoede");
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    try { controller.abort(); } catch (_) {}
+  }, 8000);
 
   try {
-    const { EdgeTTS } = await import("edge-tts-universal");
-    const result = await Promise.race([
-      (async () => {
-        const tts = new EdgeTTS(text, voice);
-        return await tts.synthesize();
-      })(),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("Edge TTS timed out after 8000ms")), 8000)
-      ),
-    ]);
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const apiRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName }
+            }
+          }
+        }
+      })
+    });
 
-    const audioBuf = Buffer.from(await result.audio.arrayBuffer());
-    if (!audioBuf.length) {
-      return res.status(502).json({ error: "Empty audio returned by Edge TTS" });
+    const data = await apiRes.json();
+    if (!apiRes.ok) {
+      return res.status(502).json({
+        error: "Gemini TTS request failed",
+        detail: JSON.stringify(data).slice(0, 300),
+      });
     }
 
-    res.setHeader("Content-Type", "audio/mpeg");
+    const part = (data.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData?.data);
+    if (!part) {
+      return res.status(502).json({ error: "No audio returned by Gemini TTS" });
+    }
+
+    const audioBuf = Buffer.from(part.inlineData.data, "base64");
+    if (!audioBuf.length) {
+      return res.status(502).json({ error: "Empty audio buffer from Gemini TTS" });
+    }
+
+    res.setHeader("Content-Type", part.inlineData.mimeType || "audio/wav");
     res.setHeader("Cache-Control", "no-store");
     return res.send(audioBuf);
   } catch (err) {
     const msg = String(err?.message || err);
-    const status = msg.includes("timed out") ? 504 : 502;
-    return res.status(status).json({
-      error: "Edge TTS synthesis failed",
+    const isAbort = err?.name === "AbortError";
+    return res.status(isAbort ? 504 : 502).json({
+      error: isAbort ? "Gemini TTS timed out after 8000ms" : "Gemini TTS synthesis failed",
       detail: msg.slice(0, 300),
     });
+  } finally {
+    clearTimeout(timer);
   }
-});
-
-
-
-app.listen(PORT, '0.0.0.0', () => {
+});app.listen(PORT, '0.0.0.0', () => {
         console.log(`Language Dissection Studio running on port ${PORT} (storage: ${activeStorageMode})`);
       });
     })
