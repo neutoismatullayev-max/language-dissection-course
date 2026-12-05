@@ -646,7 +646,7 @@
       if (turnFlushTimer) clearTimeout(turnFlushTimer);
       turnFlushTimer = setTimeout(() => {
         commitActiveTurn();
-      }, 1200);
+      }, 260);
     }
 
     function stopPartnerAudioImmediate() {
@@ -774,6 +774,7 @@
       if (!sc) return;
 
       if (sc.interrupted) {
+        commitActiveTurn();
         stopPartnerAudioImmediate();
         if (!muted && !ended) {
           setOrbState("listening", "Mic active · Hearing you (partner stopped)");
@@ -959,7 +960,7 @@
         audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
         nextPlayTime = audioCtx.currentTime;
         micSource = audioCtx.createMediaStreamSource(localStream);
-        micProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+        micProcessor = audioCtx.createScriptProcessor(1024, 1, 1);
 
         const candidates = Array.isArray(initial.data.models) && initial.data.models.length
           ? initial.data.models
@@ -994,6 +995,18 @@
         micProcessor.onaudioprocess = (e) => {
           if (ended || muted || !setupReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
           const inputData = e.inputBuffer.getChannelData(0);
+          let sumSq = 0;
+          for (let i = 0; i < inputData.length; i++) {
+            const v = inputData[i];
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / inputData.length);
+          if (rms > 0.015 && activeAudioSources.length > 0) {
+            stopPartnerAudioImmediate();
+            if (!muted && !ended) {
+              setOrbState("listening", "Listening · Speak freely");
+            }
+          }
           const b64 = float32ToPcm16Base64(inputData);
           liveWs.send(JSON.stringify({
             realtimeInput: {
