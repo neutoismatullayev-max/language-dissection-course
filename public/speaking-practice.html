@@ -844,8 +844,7 @@
 
     async function runConversationAnalysis() {
       const activePrompt = getActivePrompt();
-      const combinedTranscript = liveTranscriptLines.join("
-").trim();
+      const combinedTranscript = liveTranscriptLines.join("\n").trim();
       if (!combinedTranscript) {
         analysisEl.innerHTML = formatRichInline(
           `**Elapsed:** ${formatTime(seconds)} · **Focus:** *${activePrompt.title}* · __No spoken transcript captured yet.__ *Speak first so live transcription can be analyzed.*`
@@ -884,13 +883,11 @@
           `Duration: ${formatTime(seconds)}`,
           "",
           "--- LIVE TRANSCRIPT ---",
-          liveTranscriptLines.length ? liveTranscriptLines.join("
-") : "(No transcript lines captured yet)",
+          liveTranscriptLines.length ? liveTranscriptLines.join("\n") : "(No transcript lines captured yet)",
           "",
           "--- NOTES & ANALYSIS ---",
           analysisEl.innerText || ""
-        ].join("
-");
+        ].join("\n");
         const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
