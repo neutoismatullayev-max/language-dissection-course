@@ -195,10 +195,6 @@
       </form>
       <div id="isf-pm-access-bar" style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 14px 10px; font-size:11px; background:#ffffff; border-top:1px solid #f1f5f9;">
         <span id="isf-pm-quota-label" style="color:#475569;"></span>
-        <div style="display:flex; gap:4px; align-items:center;">
-          <input id="isf-pm-code-input" type="password" placeholder="Access code" autocomplete="off" style="padding:3px 6px; font-size:11px; width:108px; border-radius:6px; border:1px solid #cbd5e1; color:#0f172a;" />
-          <button type="button" id="isf-pm-code-btn" style="padding:3px 8px; font-size:11px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; cursor:pointer; font-weight:600;">Unlock</button>
-        </div>
       </div>
       <!-- isf-pm-bank-v1 -->
       <div id="isf-pm-bank-bar" style="padding:6px 14px 10px; background:#f8fafc; border-top:1px solid #e2e8f0; font-size:11px;">
@@ -224,8 +220,6 @@
     const photoNameEl = drawer.querySelector("#isf-pm-photo-name");
     const photoClearEl = drawer.querySelector("#isf-pm-photo-clear");
     const quotaLabelEl = drawer.querySelector("#isf-pm-quota-label");
-    const codeInputEl = drawer.querySelector("#isf-pm-code-input");
-    const codeBtnEl = drawer.querySelector("#isf-pm-code-btn");
     const history = [];
     let pendingPhoto = null;
 
@@ -402,18 +396,6 @@
       photoClearEl.addEventListener("click", clearPhotoAttachment);
     }
 
-    if (codeBtnEl && codeInputEl) {
-      codeBtnEl.addEventListener("click", () => {
-        if (!window.DeviceAccess) return;
-        try {
-          window.DeviceAccess.redeemBypassCode(resolveDeviceEmail(), codeInputEl.value);
-          codeInputEl.value = "";
-          refreshQuotaLabel("Full access unlocked");
-        } catch (err) {
-          refreshQuotaLabel(err.message || "Invalid code");
-        }
-      });
-    }
 
     refreshQuotaLabel();
 

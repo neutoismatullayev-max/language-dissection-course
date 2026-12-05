@@ -667,6 +667,14 @@
           <input type="text" id="isf-menu-admin-user" class="isf-menu-admin-input" placeholder="Username" autocomplete="username" />
           <input type="password" id="isf-menu-admin-pass" class="isf-menu-admin-input" placeholder="Password" autocomplete="current-password" />
           <button type="button" id="isf-menu-admin-login" class="isf-menu-admin-btn">Unlock Editorial</button>
+          <div id="isf-menu-passcode-box" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.25);display:flex;flex-direction:column;gap:6px;">
+            <label for="isf-menu-passcode-input" style="font-size:11px;font-weight:700;letter-spacing:0.04em;opacity:0.8;">USER PASSCODE</label>
+            <div style="display:flex;gap:6px;">
+              <input type="password" id="isf-menu-passcode-input" placeholder="Enter passcode" autocomplete="off" style="flex:1;min-width:0;padding:6px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.45);font-size:12px;" />
+              <button type="button" id="isf-menu-passcode-btn" style="padding:6px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.45);font-size:12px;font-weight:600;cursor:pointer;">Unlock</button>
+            </div>
+            <div id="isf-menu-passcode-status" style="font-size:11px;opacity:0.8;"></div>
+          </div>
         </div>
         <div id="isf-menu-admin-active" style="display:none;">
           <button type="button" id="isf-menu-admin-lock" class="isf-menu-admin-btn lock">Lock Editorial</button>
@@ -853,3 +861,64 @@
 
   window.ISFRefTheme = { mountReferenceChrome, createZoomTranscriber };
 })();
+
+
+    (function initMenuUserPasscode() {
+      const input = document.getElementById("isf-menu-passcode-input");
+      const btn = document.getElementById("isf-menu-passcode-btn");
+      const status = document.getElementById("isf-menu-passcode-status");
+      if (!input || !btn || !status) return;
+
+      function activeEmail() {
+        try {
+          if (window.DeviceAuth && typeof window.DeviceAuth.getCurrentUser === "function") {
+            const u = window.DeviceAuth.getCurrentUser();
+            if (u && u.email) return String(u.email).trim().toLowerCase();
+          }
+        } catch (_) {}
+        try {
+          const e = window.localStorage.getItem("ldc_active_email_v1");
+          if (e && e.trim()) return e.trim().toLowerCase();
+        } catch (_) {}
+        return "guest-device@local";
+      }
+
+      function refreshPasscodeStatus(msg = "") {
+        if (msg) {
+          status.textContent = msg;
+          return;
+        }
+        if (!window.DeviceAccess) {
+          status.textContent = "";
+          return;
+        }
+        const ent = window.DeviceAccess.getEntitlement(activeEmail());
+        status.textContent = ent && ent.fullAccess ? "Full access unlocked on this device." : "12h limits active unless unlocked.";
+      }
+
+      function ensureDeviceAccessThen(fn) {
+        if (window.DeviceAccess) return fn();
+        const s = document.createElement("script");
+        s.src = "/device-entitlement.js";
+        s.onload = () => {
+          refreshPasscodeStatus();
+          fn();
+        };
+        document.head.appendChild(s);
+      }
+
+      btn.addEventListener("click", () => {
+        ensureDeviceAccessThen(() => {
+          if (!window.DeviceAccess) return;
+          try {
+            window.DeviceAccess.redeemBypassCode(activeEmail(), input.value);
+            input.value = "";
+            refreshPasscodeStatus("Full access unlocked on this device.");
+          } catch (err) {
+            refreshPasscodeStatus(err.message || "Invalid passcode.");
+          }
+        });
+      });
+
+      refreshPasscodeStatus();
+    })();
