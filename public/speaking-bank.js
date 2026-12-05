@@ -82,7 +82,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:18px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                 <input id="spk-admin-token" type="password" value="${getToken()}" placeholder="Admin Token to edit/add" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;" />
-                <button type="button" id="spk-save-token" style="padding:6px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">Set Token</button>
+                
               </div>
               <button type="button" id="spk-add-topic" style="padding:7px 12px;border:none;background:#0284c7;color:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">+ Add Topic (Part ${state.part})</button>
             </div>
@@ -158,7 +158,6 @@
         });
       });
 
-      host.querySelector("#spk-save-token").addEventListener("click", () => {
         setToken(host.querySelector("#spk-admin-token").value);
         state.statusMsg = "";
         refresh();

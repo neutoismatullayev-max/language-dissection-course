@@ -73,7 +73,7 @@
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                 <input id="wrt-token" type="password" value="${getToken()}" placeholder="Admin Token" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;" />
-                <button type="button" id="wrt-save-token" style="padding:6px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">Set Token</button>
+                
                 <button type="button" id="wrt-add" style="padding:7px 12px;border:none;background:#d97706;color:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">+ New Prompt</button>
               </div>
             </div>
@@ -133,7 +133,6 @@
         </section>
       `;
 
-      host.querySelector("#wrt-save-token").addEventListener("click", () => {
         setToken(host.querySelector("#wrt-token").value);
         statusMsg = "";
         refresh();

@@ -79,7 +79,7 @@
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                 <input id="art-token" type="password" value="${getToken()}" placeholder="Admin Token" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;" />
-                <button type="button" id="art-save-token" style="padding:6px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">Set Token</button>
+                
                 <button type="button" id="art-add" style="padding:7px 12px;border:none;background:#0284c7;color:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">+ New Article</button>
                 <button type="button" id="art-edit" style="padding:6px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;">Edit Current</button>
                 <button type="button" id="art-del" style="padding:6px 10px;border:1px solid #fecaca;background:#fff;color:#b91c1c;border-radius:6px;font-size:0.82rem;cursor:pointer;">Delete</button>
@@ -144,7 +144,6 @@
         </section>
       `;
 
-      host.querySelector("#art-save-token").addEventListener("click", () => {
         setToken(host.querySelector("#art-token").value);
         statusMsg = "";
         refresh();
