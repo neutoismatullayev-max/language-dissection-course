@@ -374,6 +374,28 @@
       margin-top: 2px;
     }
 
+  
+    .vibe-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .vibe-chip {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .vibe-chip.active {
+      border-color: #60a5fa;
+      background: rgba(37, 99, 235, 0.4);
+      color: #ffffff;
+    }
+
   </style>
 </head>
 <canvas id="ambient-canvas" aria-hidden="true"></canvas>
@@ -1255,6 +1277,37 @@
             localStorage.setItem(STORAGE_KEY, selectedVoice);
             window.selectedGeminiLiveVoice = selectedVoice;
             updateBadge();
+
+      const vibeRow = document.getElementById("vibe-row");
+      const VIBES = [
+        ["human", "Natural Human"],
+        ["casual", "Casual Friend"],
+        ["sharp", "Sharp Debate"],
+        ["warm", "Warm Coach"]
+      ];
+      const VIBE_KEY = "gemini_live_selected_vibe";
+      let selectedVibe = localStorage.getItem(VIBE_KEY) || "human";
+      window.selectedGeminiLiveVibe = selectedVibe;
+
+      function renderVibes() {
+        if (!vibeRow) return;
+        vibeRow.innerHTML = "";
+        for (const [key, label] of VIBES) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "vibe-chip" + (key === selectedVibe ? " active" : "");
+          chip.textContent = label;
+          chip.addEventListener("click", () => {
+            selectedVibe = key;
+            localStorage.setItem(VIBE_KEY, selectedVibe);
+            window.selectedGeminiLiveVibe = selectedVibe;
+            renderVibes();
+          });
+          vibeRow.appendChild(chip);
+        }
+      }
+      renderVibes();
+
             renderVoicesGrid();
             voicesPopover.classList.remove("open");
             voicesBtn.setAttribute("aria-expanded", "false");
@@ -1390,6 +1443,9 @@
     <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">
       Pick a voice and reconnect immediately with your chosen partner tone.
     </div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Conversational style</div>
+    <div id="vibe-row" class="vibe-row"></div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Voice</div>
     <div id="voices-grid" class="voice-grid"></div>
   </div>
 
