@@ -642,20 +642,46 @@
         const cleanText = String(text || "").trim();
         if (!cleanText) return;
 
-        const accent = lang.toLowerCase().includes("us") ? "us" : "uk";
+        const accent = String(lang || "").toLowerCase().includes("us") ? "us" : "uk";
+        const targetLang = accent === "us" ? "en-US" : "en-GB";
         const controller = new AbortController();
         activeController = controller;
+        const timeoutId = setTimeout(() => {
+          try { controller.abort(); } catch (_) {}
+        }, 5000);
+
+        const fallbackToBrowserSpeech = () => {
+          if (seq !== audioSeq) return;
+          if (!("speechSynthesis" in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = targetLang;
+            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+            const match =
+              voices.find((v) => String(v.lang || "").toLowerCase().startsWith(targetLang.toLowerCase())) ||
+              voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en"));
+            if (match) utter.voice = match;
+            window.speechSynthesis.speak(utter);
+          } catch (_) {}
+        };
 
         try {
           const endpoint = audioUrl
             ? audioUrl
             : `/api/dictionary/audio?text=${encodeURIComponent(cleanText)}&accent=${accent}`;
-          const res = await fetch(endpoint, { signal: controller.signal });
+          const res = await fetch(endpoint, {
+            signal: controller.signal,
+            cache: "no-store",
+          });
+          clearTimeout(timeoutId);
+          if (activeController === controller) activeController = null;
           if (seq !== audioSeq) return;
-          if (!res.ok) throw new Error("Audio fetch failed");
+          if (!res.ok) throw new Error(`Audio fetch failed (${res.status})`);
 
           const blob = await res.blob();
           if (seq !== audioSeq) return;
+          if (!blob || !blob.size) throw new Error("Empty audio blob");
 
           const objUrl = URL.createObjectURL(blob);
           const aud = new Audio(objUrl);
@@ -666,7 +692,10 @@
             if (activeAudio === aud) activeAudio = null;
           };
           aud.addEventListener("ended", cleanup, { once: true });
-          aud.addEventListener("error", cleanup, { once: true });
+          aud.addEventListener("error", () => {
+            cleanup();
+            fallbackToBrowserSpeech();
+          }, { once: true });
 
           try {
             await aud.play();
@@ -675,7 +704,7 @@
               cleanup();
               return;
             }
-            console.warn("Gemini WAV play() retry:", playErr && playErr.name ? playErr.name : playErr);
+            console.warn("Audio play() retry:", playErr && playErr.name ? playErr.name : playErr);
             await new Promise((r) => setTimeout(r, 80));
             if (seq !== audioSeq) {
               cleanup();
@@ -684,9 +713,12 @@
             await aud.play();
           }
         } catch (err) {
-          if (err && err.name === "AbortError") return;
+          clearTimeout(timeoutId);
+          if (activeController === controller) activeController = null;
           if (seq !== audioSeq) return;
-          console.warn("Gemini WAV playback failed:", err);
+          if (err && err.name === "AbortError" && seq !== audioSeq) return;
+          console.warn("Falling back to browser speechSynthesis:", err);
+          fallbackToBrowserSpeech();
         }
       }
 
