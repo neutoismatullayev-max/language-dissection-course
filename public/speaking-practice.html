@@ -650,6 +650,16 @@
 
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
+        await new Promise((resolve) => {
+          if (pc.iceGatheringState === "complete") return resolve();
+          const timer = setTimeout(resolve, 600);
+          pc.addEventListener("icegatheringstatechange", () => {
+            if (pc.iceGatheringState === "complete") {
+              clearTimeout(timer);
+              resolve();
+            }
+          });
+        });
 
         const sdpRes = await fetch("https://api.openai.com/v1/realtime/calls", {
           method: "POST",

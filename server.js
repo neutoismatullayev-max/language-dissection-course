@@ -2100,7 +2100,7 @@ app.post('/api/speaking-practice/session', async (req, res) => {
     const mode = req.body?.mode === 'analysis' ? 'analysis' : 'topic';
     const promptTitle = String(req.body?.title || '').trim().slice(0, 140);
     const promptText = String(req.body?.prompt || '').trim().slice(0, 600);
-    const model = String(process.env.OPENAI_REALTIME_MODEL || 'gpt-realtime-2.1-mini').trim();
+    const model = String(process.env.OPENAI_REALTIME_MODEL || 'gpt-realtime-mini').trim();
     const voice = String(process.env.OPENAI_REALTIME_VOICE || 'marin').trim();
 
     const instructions =
