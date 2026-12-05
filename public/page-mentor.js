@@ -182,10 +182,24 @@
           <strong>${escapeHtml(label)}</strong> ready for <strong>${escapeHtml(mode)}</strong>. Ask a question or pick a prompt above using the current item on this page.
         </div>
       </div>
+      <div id="isf-pm-photo-bar" style="display:none; padding:6px 12px; border-top:1px solid #e2e8f0; background:#f8fafc; align-items:center; gap:8px; flex-wrap:wrap;">
+        <img id="isf-pm-photo-thumb" alt="Photo preview" style="max-height:52px; border-radius:6px; border:1px solid #cbd5e1;" />
+        <span id="isf-pm-photo-name" style="font-size:12px; color:#334155; max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+        <button type="button" id="isf-pm-photo-clear" style="margin-left:auto; padding:3px 8px; font-size:11px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a; cursor:pointer;">Remove</button>
+      </div>
       <form class="isf-pm-form" id="isf-pm-form">
-        <input class="isf-pm-input" id="isf-pm-input" type="text" placeholder="Ask ${escapeHtml(label)}..." autocomplete="off" required />
+        <input id="isf-pm-photo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />
+        <button type="button" id="isf-pm-photo-btn" title="Attach photo" style="padding:0 10px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; cursor:pointer; font-size:12px; font-weight:600;">Photo</button>
+        <input class="isf-pm-input" id="isf-pm-input" type="text" placeholder="Ask ${escapeHtml(label)}..." autocomplete="off" />
         <button class="isf-pm-send" type="submit">Ask</button>
       </form>
+      <div id="isf-pm-access-bar" style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 14px 10px; font-size:11px; background:#ffffff; border-top:1px solid #f1f5f9;">
+        <span id="isf-pm-quota-label" style="color:#475569;"></span>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <input id="isf-pm-code-input" type="password" placeholder="Access code" autocomplete="off" style="padding:3px 6px; font-size:11px; width:108px; border-radius:6px; border:1px solid #cbd5e1; color:#0f172a;" />
+          <button type="button" id="isf-pm-code-btn" style="padding:3px 8px; font-size:11px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; cursor:pointer; font-weight:600;">Unlock</button>
+        </div>
+      </div>
     `;
 
     document.body.appendChild(btn);
@@ -195,50 +209,221 @@
     const presetsEl = drawer.querySelector("#isf-pm-presets");
     const formEl = drawer.querySelector("#isf-pm-form");
     const inputEl = drawer.querySelector("#isf-pm-input");
+    const photoInputEl = drawer.querySelector("#isf-pm-photo-input");
+    const photoBtnEl = drawer.querySelector("#isf-pm-photo-btn");
+    const photoBarEl = drawer.querySelector("#isf-pm-photo-bar");
+    const photoThumbEl = drawer.querySelector("#isf-pm-photo-thumb");
+    const photoNameEl = drawer.querySelector("#isf-pm-photo-name");
+    const photoClearEl = drawer.querySelector("#isf-pm-photo-clear");
+    const quotaLabelEl = drawer.querySelector("#isf-pm-quota-label");
+    const codeInputEl = drawer.querySelector("#isf-pm-code-input");
+    const codeBtnEl = drawer.querySelector("#isf-pm-code-btn");
     const history = [];
+    let pendingPhoto = null;
+
+    if (!window.DeviceAccess && !document.querySelector('script[src="/device-entitlement.js"]')) {
+      const s = document.createElement("script");
+      s.src = "/device-entitlement.js";
+      s.onload = () => refreshQuotaLabel();
+      document.head.appendChild(s);
+    }
+
+    function resolveDeviceEmail() {
+      try {
+        if (window.DeviceAuth && typeof window.DeviceAuth.getCurrentUser === "function") {
+          const u = window.DeviceAuth.getCurrentUser();
+          if (u && u.email) return String(u.email).trim().toLowerCase();
+        }
+      } catch (_) {}
+      try {
+        const active = window.localStorage.getItem("ldc_active_email_v1");
+        if (active && active.trim()) return active.trim().toLowerCase();
+      } catch (_) {}
+      try {
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i) || "";
+          if (k.startsWith("ldc_device_state_v1:")) {
+            const candidate = k.slice("ldc_device_state_v1:".length).trim().toLowerCase();
+            if (candidate) return candidate;
+          }
+        }
+      } catch (_) {}
+      return "guest-device@local";
+    }
+
+    function refreshQuotaLabel(overrideText = "") {
+      if (!quotaLabelEl) return;
+      if (overrideText) {
+        quotaLabelEl.textContent = overrideText;
+        return;
+      }
+      if (!window.DeviceAccess) {
+        quotaLabelEl.textContent = "";
+        return;
+      }
+      const email = resolveDeviceEmail();
+      const ent = window.DeviceAccess.getEntitlement(email);
+      if (ent.fullAccess) {
+        quotaLabelEl.textContent = "Full access active";
+        return;
+      }
+      const check = window.DeviceAccess.canSendPhoto(email);
+      quotaLabelEl.textContent = check.showNotice
+        ? `${check.remaining} photo${check.remaining === 1 ? "" : "s"} left (12h · ${check.resetsInText})`
+        : "";
+    }
+
+    function clearPhotoAttachment() {
+      pendingPhoto = null;
+      if (photoInputEl) photoInputEl.value = "";
+      if (photoThumbEl) photoThumbEl.src = "";
+      if (photoNameEl) photoNameEl.textContent = "";
+      if (photoBarEl) photoBarEl.style.display = "none";
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read photo."));
+        reader.onload = () => {
+          const rawUrl = String(reader.result || "");
+          const img = new Image();
+          img.onerror = () => resolve({ dataUrl: rawUrl, mimeType: file.type || "image/jpeg" });
+          img.onload = () => {
+            const maxDim = 1280;
+            let w = img.width || 1;
+            let h = img.height || 1;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const outMime = file.type === "image/png" ? "image/png" : "image/jpeg";
+            resolve({ dataUrl: canvas.toDataURL(outMime, 0.85), mimeType: outMime });
+          };
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (photoBtnEl && photoInputEl) {
+      photoBtnEl.addEventListener("click", () => photoInputEl.click());
+      photoInputEl.addEventListener("change", async () => {
+        const file = photoInputEl.files && photoInputEl.files[0];
+        if (!file) return;
+        try {
+          const compressed = await compressImageFile(file);
+          pendingPhoto = { name: file.name, dataUrl: compressed.dataUrl, mimeType: compressed.mimeType };
+          photoThumbEl.src = pendingPhoto.dataUrl;
+          photoNameEl.textContent = file.name;
+          photoBarEl.style.display = "flex";
+        } catch (err) {
+          refreshQuotaLabel(err.message || "Photo error");
+        }
+      });
+    }
+
+    if (photoClearEl) {
+      photoClearEl.addEventListener("click", clearPhotoAttachment);
+    }
+
+    if (codeBtnEl && codeInputEl) {
+      codeBtnEl.addEventListener("click", () => {
+        if (!window.DeviceAccess) return;
+        try {
+          window.DeviceAccess.redeemBypassCode(resolveDeviceEmail(), codeInputEl.value);
+          codeInputEl.value = "";
+          refreshQuotaLabel("Full access unlocked");
+        } catch (err) {
+          refreshQuotaLabel(err.message || "Invalid code");
+        }
+      });
+    }
+
+    refreshQuotaLabel();
 
     function setOpen(open) {
       drawer.classList.toggle("open", Boolean(open));
-      if (open) setTimeout(() => inputEl.focus(), 50);
+      if (open) {
+        refreshQuotaLabel();
+        setTimeout(() => inputEl.focus(), 50);
+      }
     }
 
     btn.addEventListener("click", () => setOpen(!drawer.classList.contains("open")));
     drawer.querySelector("#isf-pm-close-btn").addEventListener("click", () => setOpen(false));
 
-    function appendBubble(role, htmlOrText, isHtml = false) {
+    function appendBubble(role, htmlOrText, isHtml = false, photoSrc = "") {
       const div = document.createElement("div");
       div.className = "isf-pm-msg " + role;
-      if (isHtml) div.innerHTML = htmlOrText;
-      else div.textContent = htmlOrText;
+      if (photoSrc) {
+        const img = document.createElement("img");
+        img.src = photoSrc;
+        img.alt = "Attached photo";
+        img.style.cssText = "display:block;max-width:210px;max-height:150px;border-radius:6px;margin-bottom:6px;";
+        div.appendChild(img);
+      }
+      const textSpan = document.createElement("div");
+      if (isHtml) textSpan.innerHTML = htmlOrText;
+      else textSpan.textContent = htmlOrText;
+      div.appendChild(textSpan);
       logEl.appendChild(div);
       logEl.scrollTop = logEl.scrollHeight;
-      return div;
+      return textSpan;
     }
 
     async function sendPrompt(text) {
       const clean = String(text || "").trim();
-      if (!clean) return;
-      appendBubble("user", clean, false);
+      const photoToSend = pendingPhoto;
+      if (!clean && !photoToSend) return;
+
+      const email = resolveDeviceEmail();
+      if (photoToSend && window.DeviceAccess) {
+        const quota = window.DeviceAccess.canSendPhoto(email);
+        if (!quota.allowed) {
+          refreshQuotaLabel(quota.reason);
+          return;
+        }
+      }
+
       inputEl.value = "";
-      const thinkingEl = appendBubble("mentor", "Thinking...", false);
+      clearPhotoAttachment();
+      const displayText = clean || "[Photo attached for analysis]";
+      appendBubble("user", displayText, false, photoToSend ? photoToSend.dataUrl : "");
+      const thinkingEl = appendBubble("mentor", photoToSend ? "Analyzing photo..." : "Thinking...", false);
 
       try {
+        const payload = {
+          message: clean,
+          history,
+          sampleText: String(getContext() || "").slice(0, 3500),
+          mode,
+          language: "auto"
+        };
+        if (photoToSend) {
+          payload.imageData = photoToSend.dataUrl;
+          payload.imageMimeType = photoToSend.mimeType;
+        }
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: clean,
-            history,
-            sampleText: String(getContext() || "").slice(0, 3500),
-            mode,
-            language: "auto"
-          })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Mentor request failed.");
+        if (photoToSend && window.DeviceAccess) {
+          window.DeviceAccess.recordPhotoSent(email);
+          refreshQuotaLabel();
+        }
         const reply = String(data.reply || "").trim();
         thinkingEl.innerHTML = formatReply(reply);
-        history.push({ role: "user", text: clean }, { role: "model", text: reply });
+        history.push({ role: "user", text: displayText }, { role: "model", text: reply });
       } catch (err) {
         thinkingEl.textContent = err.message || "Could not reach Mentor.";
       }
