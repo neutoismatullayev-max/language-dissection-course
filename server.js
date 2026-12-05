@@ -2422,7 +2422,7 @@ app.get("/api/dictionary/audio", async (req, res) => {
       detail: msg.slice(0, 300),
     });
   }
-}););
+});
 
 
 
