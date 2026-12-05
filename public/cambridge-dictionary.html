@@ -659,16 +659,34 @@
 
           const objUrl = URL.createObjectURL(blob);
           const aud = new Audio(objUrl);
+          aud.preload = "auto";
           activeAudio = aud;
-          aud.addEventListener("ended", () => {
-            URL.revokeObjectURL(objUrl);
+          const cleanup = () => {
+            try { URL.revokeObjectURL(objUrl); } catch (_) {}
             if (activeAudio === aud) activeAudio = null;
-          }, { once: true });
+          };
+          aud.addEventListener("ended", cleanup, { once: true });
+          aud.addEventListener("error", cleanup, { once: true });
 
-          await aud.play();
+          try {
+            await aud.play();
+          } catch (playErr) {
+            if (seq !== audioSeq) {
+              cleanup();
+              return;
+            }
+            console.warn("Gemini WAV play() retry:", playErr && playErr.name ? playErr.name : playErr);
+            await new Promise((r) => setTimeout(r, 80));
+            if (seq !== audioSeq) {
+              cleanup();
+              return;
+            }
+            await aud.play();
+          }
         } catch (err) {
           if (err && err.name === "AbortError") return;
           if (seq !== audioSeq) return;
+          console.warn("Falling back to browser speechSynthesis:", err);
           if ("speechSynthesis" in window) {
             try {
               const utter = new SpeechSynthesisUtterance(cleanText);
