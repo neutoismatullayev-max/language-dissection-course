@@ -396,6 +396,68 @@
       color: #ffffff;
     }
 
+  
+    .dock-btn {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.16s ease,
+                  border-color 0.16s ease,
+                  box-shadow 0.16s ease;
+    }
+    .dock-btn:active,
+    .dock-btn.is-pressing {
+      transform: scale(0.95);
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.55);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+    }
+    .dock-btn[aria-pressed="true"],
+    .dock-btn[aria-expanded="true"] {
+      background: rgba(37, 99, 235, 0.14);
+      border-color: rgba(37, 99, 235, 0.5);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+    .voice-option-btn:active,
+    .vibe-chip:active {
+      transform: scale(0.96);
+    }
+    .voice-option-btn,
+    .vibe-chip {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.16s ease,
+                  border-color 0.16s ease,
+                  box-shadow 0.16s ease;
+    }
+    .popover-actions-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .popover-action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.88);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.16s ease,
+                  border-color 0.16s ease;
+    }
+    .popover-action-btn:hover {
+      border-color: rgba(96, 165, 250, 0.8);
+      background: rgba(51, 65, 85, 0.95);
+    }
+    .popover-action-btn:active {
+      transform: scale(0.96);
+    }
+
   </style>
 </head>
 <canvas id="ambient-canvas" aria-hidden="true"></canvas>
@@ -429,14 +491,9 @@
         <span id="mute-icon">&#127908;</span>
         <span id="mute-label">Mute</span>
       </button>
-      <button type="button" id="download-transcript-btn" class="dock-btn"><span>&#11015;</span><span>Transcript</span></button>
-        <button id="voices-btn" class="dock-btn" type="button" aria-haspopup="true" aria-expanded="false">
-        <span>🎙️</span>
-        <span id="voices-label">Voices</span>
-      </button>
-      <button id="analyze-btn" class="dock-btn" aria-pressed="false">
-        <span>&#9632;</span>
-        <span>Analyze</span>
+      <button id="voices-btn" class="dock-btn" type="button" aria-haspopup="true" aria-expanded="false">
+        <span id="settings-icon">&#9881;</span>
+        <span id="voices-label">Settings</span>
       </button>
       <button type="button" id="end-btn" class="dock-btn">
         <span>&#9632;</span>
@@ -1435,13 +1492,23 @@
   </script>
   <script src="/ambient-bg.js" defer></script>
 
-  <div id="voices-popover" role="dialog" aria-label="Choose Gemini Live Voice">
+  <div id="voices-popover" role="dialog" aria-label="Session & Voice Settings">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <strong style="font-size:13px;">Gemini Live Voices</strong>
+      <strong style="font-size:13px;">Voice &amp; Session Settings</strong>
       <span id="current-voice-badge" style="font-size:11px;color:#93c5fd;">Voice: Aoede</span>
     </div>
     <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">
-      Pick a voice and reconnect immediately with your chosen partner tone.
+      Analyze your session, save the transcript, or switch style and voice.
+    </div>
+    <div class="popover-actions-row">
+      <button id="analyze-btn" class="popover-action-btn" type="button" aria-pressed="false">
+        <span>&#9632;</span>
+        <span>Analyze</span>
+      </button>
+      <button id="download-transcript-btn" class="popover-action-btn" type="button">
+        <span>&#11015;</span>
+        <span>Transcript</span>
+      </button>
     </div>
     <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Conversational style</div>
     <div id="vibe-row" class="vibe-row"></div>
