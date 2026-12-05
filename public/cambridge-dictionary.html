@@ -613,48 +613,71 @@
       const saveBtn = document.getElementById("cam-save-btn");
 
       let currentEntry = SEED_ENTRIES.counterfeit;
-      let activeAudio = null;
+            let activeAudio = null;
+      let activeController = null;
+      let audioSeq = 0;
 
-      function pickPreferredVoice(lang) {
-        if (!("speechSynthesis" in window)) return null;
-        const voices = window.speechSynthesis.getVoices() || [];
-        const prefix = lang.toLowerCase().slice(0, 2);
-        const exact = voices.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase() && /natural|neural|google|daniel|serena|samantha|victoria|arthur|libby/i.test(v.name));
-        if (exact) return exact;
-        const langMatch = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
-        return langMatch || voices[0] || null;
-      }
-
-      function playAudio(text, lang = "en-GB", audioUrl = "") {
+      function stopAllAudio() {
+        audioSeq += 1;
+        if (activeController) {
+          try { activeController.abort(); } catch (_) {}
+          activeController = null;
+        }
         if (activeAudio) {
-          try { activeAudio.pause(); } catch (_) {}
+          try {
+            activeAudio.pause();
+            activeAudio.currentTime = 0;
+            activeAudio.src = "";
+          } catch (_) {}
           activeAudio = null;
         }
         if ("speechSynthesis" in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
-
-        if (audioUrl) {
-          try {
-            const aud = new Audio(audioUrl);
-            activeAudio = aud;
-            aud.play().catch(() => speakFallback(text, lang));
-            return;
-          } catch (_) {}
-        }
-        speakFallback(text, lang);
       }
 
-      function speakFallback(text, lang = "en-GB") {
-        if (!("speechSynthesis" in window) || !text) return;
+      async function playAudio(text, lang = "en-GB", audioUrl = "") {
+        stopAllAudio();
+        const seq = audioSeq;
+        const cleanText = String(text || "").trim();
+        if (!cleanText) return;
+
+        const accent = lang.toLowerCase().includes("us") ? "us" : "uk";
+        const controller = new AbortController();
+        activeController = controller;
+
         try {
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = lang;
-          utter.rate = 0.94;
-          const v = pickPreferredVoice(lang);
-          if (v) utter.voice = v;
-          window.speechSynthesis.speak(utter);
-        } catch (_) {}
+          const endpoint = audioUrl
+            ? audioUrl
+            : `/api/dictionary/audio?text=${encodeURIComponent(cleanText)}&accent=${accent}`;
+          const res = await fetch(endpoint, { signal: controller.signal });
+          if (seq !== audioSeq) return;
+          if (!res.ok) throw new Error("Audio fetch failed");
+
+          const blob = await res.blob();
+          if (seq !== audioSeq) return;
+
+          const objUrl = URL.createObjectURL(blob);
+          const aud = new Audio(objUrl);
+          activeAudio = aud;
+          aud.addEventListener("ended", () => {
+            URL.revokeObjectURL(objUrl);
+            if (activeAudio === aud) activeAudio = null;
+          }, { once: true });
+
+          await aud.play();
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          if (seq !== audioSeq) return;
+          if ("speechSynthesis" in window) {
+            try {
+              const utter = new SpeechSynthesisUtterance(cleanText);
+              utter.lang = lang;
+              utter.rate = 0.95;
+              window.speechSynthesis.speak(utter);
+            } catch (_) {}
+          }
+        }
       }
 
       function escapeHtml(str) {
