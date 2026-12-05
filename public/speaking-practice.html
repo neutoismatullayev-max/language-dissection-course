@@ -1235,6 +1235,93 @@
       }
     }
 
+    if (muteBtn) {
+      muteBtn.addEventListener("click", () => {
+        if (ended) return;
+        muted = !muted;
+        if (muted) {
+          if (typeof stopPartnerAudioImmediate === "function") {
+            stopPartnerAudioImmediate();
+          }
+          setOrbState("muted", "Mic muted", "muted");
+        } else {
+          if (typeof allowPartnerAudio === "function") {
+            allowPartnerAudio();
+          }
+          setOrbState("listening", "Mic listening", "active");
+        }
+        if (muteLabel) {
+          muteLabel.textContent = muted ? "Unmute" : "Mute";
+        }
+        muteBtn.setAttribute("aria-pressed", String(muted));
+        if (typeof syncVisualState === "function") {
+          syncVisualState();
+        }
+      });
+    }
+
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener("click", async () => {
+        if (typeof commitActiveTurn === "function") {
+          commitActiveTurn();
+        }
+        if (drawerEl) {
+          drawerEl.classList.add("open");
+        }
+        analyzeBtn.setAttribute("aria-pressed", "true");
+        if (typeof runConversationAnalysis === "function") {
+          await runConversationAnalysis();
+        }
+      });
+    }
+
+    if (endBtn) {
+      endBtn.addEventListener("click", async () => {
+        if (!ended) {
+          ended = true;
+          muted = false;
+          connecting = false;
+          if (typeof commitActiveTurn === "function") {
+            commitActiveTurn();
+          }
+          cleanupRealtime();
+          setOrbState("muted", "Session ended", "ended");
+          if (muteLabel) {
+            muteLabel.textContent = "Mute";
+          }
+          if (muteBtn) {
+            muteBtn.setAttribute("aria-pressed", "false");
+          }
+          if (endLabel) {
+            endLabel.textContent = "Start";
+          }
+          if (typeof syncVisualState === "function") {
+            syncVisualState();
+          }
+        } else {
+          ended = false;
+          muted = false;
+          seconds = 0;
+          if (timerEl) {
+            timerEl.textContent = formatTime(0);
+          }
+          if (muteLabel) {
+            muteLabel.textContent = "Mute";
+          }
+          if (muteBtn) {
+            muteBtn.setAttribute("aria-pressed", "false");
+          }
+          if (endLabel) {
+            endLabel.textContent = "End session";
+          }
+          if (typeof syncVisualState === "function") {
+            syncVisualState();
+          }
+          await startRealtimeSession();
+        }
+      });
+    }
+
     const dlBtn = document.getElementById("download-transcript-btn");
     if (dlBtn) {
       dlBtn.addEventListener("click", () => {
