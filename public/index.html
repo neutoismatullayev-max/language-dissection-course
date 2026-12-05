@@ -303,6 +303,25 @@
     }
   </style>
 <script src="/hub-layout.js"></script>
+
+  <style id="menu-stacking-fix">
+    [class*="drawer"].open,
+    [class*="drawer"].active,
+    [id*="drawer"].open,
+    [id*="drawer"].active,
+    [class*="sidebar"].open,
+    [class*="sidebar"].active,
+    [class*="backdrop"].open,
+    [class*="backdrop"].active,
+    [class*="overlay"].open,
+    [class*="overlay"].active {
+      z-index: 2990 !important;
+    }
+    #student-menu-wrap {
+      z-index: 3000 !important;
+    }
+  </style>
+
 </head>
 <body>
   <script>if (window.ISFRefTheme) window.ISFRefTheme.mountReferenceChrome({ includeHero: false, includeFooter: false });</script>
@@ -632,11 +651,11 @@
 </div>
 
 <!-- Top-Right Workspace Menu Button -->
-<div id="student-menu-wrap" style="position:fixed;bottom:18px;right:18px;z-index:2000;display:none;">
+<div id="student-menu-wrap" style="position:fixed;bottom:18px;right:18px;z-index:3000;display:none;">
   <button id="student-menu-btn" type="button" style="padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,0.8);background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 24px rgba(15,23,42,0.16);color:#0f172a;cursor:pointer;font-weight:700;font-size:13px;">
     Menu ▾
   </button>
-  <div id="student-menu-dropdown" style="display:none;position:absolute;right:0;bottom:48px;min-width:250px;background:#111824;border:1px solid #263248;border-radius:12px;padding:12px;z-index:2001;box-shadow:0 12px 30px rgba(0,0,0,0.5);">
+  <div id="student-menu-dropdown" style="display:none;position:absolute;right:0;bottom:48px;min-width:250px;background:#111824;border:1px solid #263248;border-radius:12px;padding:12px;z-index:3001;box-shadow:0 12px 30px rgba(0,0,0,0.5);">
     <div id="student-menu-identity" style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #263248;font-size:13px;color:#cbd5e1;word-break:break-all;"></div>
     <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #263248;">
       <a href="/article-lessons" style="padding:7px 10px;border-radius:8px;background:#182234;color:#f8fafc;text-decoration:none;font-size:13px;font-weight:600;">Articles Explorer</a>

@@ -160,11 +160,13 @@
   });
 
   Array.from(document.body.children).forEach((el) => {
+    if (el.id === "site-ambient-bg" || el.id === "student-menu-wrap") return;
     const computed = window.getComputedStyle(el);
     if (computed.position === "static") {
       el.style.position = "relative";
     }
-    if (!el.style.zIndex) {
+    const curZ = parseInt(computed.zIndex, 10);
+    if (!el.style.zIndex && (Number.isNaN(curZ) || curZ === 0)) {
       el.style.zIndex = "1";
     }
   });
