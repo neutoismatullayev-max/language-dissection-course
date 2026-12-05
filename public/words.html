@@ -434,5 +434,39 @@ function speakWithBrowserFallback(text, lang) {
   ISFPlatform.mountAdminStudio({ hostId: 'admin-studio-host', defaultCategory: 'writing' });
   ISFPlatform.mountFeedbackSection({ hostId: 'feedback-section-host', pageScope: 'words' });
 </script>
+<script>
+(function () {
+  function applyRichTextMarks(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      const parentTag = n.parentElement && n.parentElement.tagName;
+      if (!parentTag || ["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE", "PRE"].includes(parentTag)) continue;
+      if (/(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*)/.test(n.nodeValue)) {
+        textNodes.push(n);
+      }
+    }
+    for (const node of textNodes) {
+      const escaped = node.nodeValue
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/__([^_]+)__/g, "<u>$1</u>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      const span = document.createElement("span");
+      span.innerHTML = escaped;
+      node.parentNode.replaceChild(span, node);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => applyRichTextMarks(document.body));
+  } else {
+    applyRichTextMarks(document.body);
+  }
+})();
+</script>
 </body>
 </html>

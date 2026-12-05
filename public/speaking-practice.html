@@ -303,7 +303,8 @@
         <span id="mute-icon">&#127908;</span>
         <span id="mute-label">Mute</span>
       </button>
-      <button type="button" id="analyze-btn" class="dock-btn" aria-pressed="false">
+      <button type="button" id="download-transcript-btn" type="button">⬇ Transcript</button>
+        <button id="analyze-btn" class="dock-btn" aria-pressed="false">
         <span>&#9632;</span>
         <span>Analyze</span>
       </button>
@@ -520,35 +521,151 @@
       }
     }
 
-    function handleRealtimeEvent(rawEvent) {
-      let msg;
+    let liveWs = null;
+    let audioCtx = null;
+    let micProcessor = null;
+    let micSource = null;
+    let nextPlayTime = 0;
+    let activeAudioSources = [];
+    let liveTranscriptLines = [];
+
+    function appendTranscriptLine(speaker, text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      liveTranscriptLines.push(`${speaker}: ${clean}`);
+      if (speaker === "You") {
+        addNoteEntry(`**You:** ${clean}`);
+      } else {
+        addNoteEntry(`*Partner:* __${mode === "analysis" ? "Analysis" : "Reply"}__ — ${clean}`);
+      }
+    }
+
+    function stopPartnerAudioImmediate() {
+      activeAudioSources.forEach((src) => {
+        try { src.stop(); } catch (_) {}
+      });
+      activeAudioSources = [];
+      if (audioCtx) {
+        nextPlayTime = audioCtx.currentTime;
+      }
+    }
+
+    function allowPartnerAudio() {
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function cleanupRealtime() {
+      stopPartnerAudioImmediate();
+      if (liveWs) {
+        try { liveWs.close(); } catch (_) {}
+        liveWs = null;
+      }
+      if (micProcessor) {
+        try { micProcessor.disconnect(); } catch (_) {}
+        micProcessor = null;
+      }
+      if (micSource) {
+        try { micSource.disconnect(); } catch (_) {}
+        micSource = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      nextPlayTime = 0;
+    }
+
+    function float32ToPcm16Base64(float32Array) {
+      const pcm16 = new Int16Array(float32Array.length);
+      for (let i = 0; i < float32Array.length; i++) {
+        const s = Math.max(-1, Math.min(1, float32Array[i]));
+        pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      const bytes = new Uint8Array(pcm16.buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function playPcm24Base64(base64Pcm) {
+      if (!audioCtx || muted || ended) return;
+      const binary = atob(base64Pcm);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const samples = new Int16Array(bytes.buffer);
+      const float32 = new Float32Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        float32[i] = samples[i] / 32768;
+      }
+      const buffer = audioCtx.createBuffer(1, float32.length, 24000);
+      buffer.getChannelData(0).set(float32);
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(audioCtx.destination);
+      const startAt = Math.max(audioCtx.currentTime + 0.02, nextPlayTime);
+      src.start(startAt);
+      nextPlayTime = startAt + buffer.duration;
+      activeAudioSources.push(src);
+      src.onended = () => {
+        activeAudioSources = activeAudioSources.filter((item) => item !== src);
+      };
+    }
+
+    function handleGeminiServerMessage(rawEventData) {
+      let msg = null;
       try {
-        msg = JSON.parse(rawEvent.data);
+        msg = JSON.parse(rawEventData);
       } catch (_) {
         return;
       }
-      if (!msg || typeof msg.type !== "string") return;
+      const sc = msg?.serverContent;
+      if (!sc) return;
 
-      if (msg.type === "input_audio_buffer.speech_started") {
+      if (sc.interrupted) {
         stopPartnerAudioImmediate();
-        setOrbState("listening", "Mic active · Hearing you (partner stopped)");
-      } else if (msg.type === "input_audio_buffer.speech_stopped") {
-        if (!muted && !ended) setOrbState("thinking", "Mic active · Partner thinking...");
-      } else if (msg.type === "output_audio_buffer.started" || msg.type === "response.audio.delta") {
         if (!muted && !ended) {
-          allowPartnerAudio();
-          setOrbState("speaking", "Partner speaking · Speak to interrupt");
+          setOrbState("listening", "Mic active · Hearing you (partner stopped)");
         }
-      } else if (msg.type === "output_audio_buffer.stopped" || msg.type === "response.done") {
-        if (!muted && !ended) setOrbState("listening", "Mic listening · Partner ready");
-      } else if (msg.type === "conversation.item.input_audio_transcription.completed" && msg.transcript) {
-        addNoteEntry(`**You:** ${msg.transcript.trim()}`);
-      } else if (msg.type === "response.audio_transcript.done" && msg.transcript) {
-        const clean = msg.transcript.trim();
-        addNoteEntry(`*Partner:* __${mode === "analysis" ? "Analysis note" : "Response"}__ — ${clean}`);
-      } else if (msg.type === "error" && msg.error?.message) {
-        drawerEl.classList.add("open");
-        analysisEl.innerHTML = formatRichInline(`**Error:** ${msg.error.message}`);
+      }
+
+      const inputTx = sc.inputTranscription?.text;
+      if (inputTx) {
+        appendTranscriptLine("You", inputTx);
+      }
+
+      const outputTx = sc.outputTranscription?.text;
+      if (outputTx) {
+        appendTranscriptLine("Partner", outputTx);
+      }
+
+      const parts = sc.modelTurn?.parts || [];
+      let hadAudio = false;
+      for (const part of parts) {
+        if (part?.inlineData?.data && String(part.inlineData.mimeType || "").startsWith("audio/pcm")) {
+          hadAudio = true;
+          allowPartnerAudio();
+          playPcm24Base64(part.inlineData.data);
+        }
+      }
+
+      if (hadAudio && !muted && !ended) {
+        setOrbState("speaking", "Partner speaking · Speak to interrupt");
+      }
+
+      if (sc.turnComplete && !muted && !ended) {
+        setOrbState("listening", "Mic listening · Partner ready");
       }
     }
 
@@ -556,8 +673,7 @@
       if (ended || connecting) return;
       connecting = true;
       cleanupRealtime();
-      allowPartnerAudio();
-      setOrbState("listening", "Connecting mic & partner...", "paused");
+      setOrbState("listening", "Connecting mic & Gemini Live...", "paused");
 
       try {
         const activePrompt = getActivePrompt();
@@ -582,7 +698,7 @@
               })
             });
             sessionData = await sessionRes.json().catch(() => ({}));
-            if (sessionRes.ok && sessionData.client_secret) {
+            if (sessionRes.ok && sessionData.token) {
               lastErr = "";
               break;
             }
@@ -596,13 +712,13 @@
           }
         }
 
-        if (!sessionRes || !sessionRes.ok || !sessionData.client_secret) {
-          const msg = lastErr || "Could not create Realtime session.";
+        if (!sessionRes || !sessionRes.ok || !sessionData.token) {
+          const msg = lastErr || "Could not create Gemini Live session.";
           setOrbState("muted", "Connection paused", "error");
           drawerEl.classList.add("open");
           analyzeBtn.setAttribute("aria-pressed", "true");
           analysisEl.innerHTML = formatRichInline(
-            `**Notice:** ${msg} — *If the server just woke up, click **End session → Restart** to retry.*`
+            `**Notice:** ${msg} — *Check \`GEMINI_API_KEY\` on Render or click **End session → Restart**.*`
           );
           connecting = false;
           return;
@@ -617,76 +733,104 @@
           return;
         }
 
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        pc = new RTCPeerConnection();
-
-        pc.ontrack = (event) => {
-          if (partnerAudioEl && event.streams && event.streams[0]) {
-            partnerAudioEl.srcObject = event.streams[0];
-            partnerAudioEl.play().catch(() => {});
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            echoCancellation: true,
+            noiseSuppression: true
           }
-        };
-
-        localStream.getTracks().forEach((track) => {
-          track.enabled = !muted;
-          pc.addTrack(track, localStream);
         });
 
-        dataChannel = pc.createDataChannel("oai-events");
-        dataChannel.addEventListener("open", () => {
-          if (ended || muted) return;
-          setOrbState("listening", "Mic listening · Partner ready");
-          addNoteEntry(`__Connected:__ Mic active for *${activePrompt.title}* (${mode === "analysis" ? "Analysis" : "Topic Speaking"}).`);
-          try {
-            dataChannel.send(JSON.stringify({
-              type: "response.create",
-              response: {
-                instructions: `Greet briefly in one natural sentence and invite the user to share their thoughts on: ${activePrompt.prompt}`
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        nextPlayTime = audioCtx.currentTime;
+        micSource = audioCtx.createMediaStreamSource(localStream);
+        micProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+
+        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?access_token=${encodeURIComponent(sessionData.token)}`;
+        liveWs = new WebSocket(wsUrl);
+
+        liveWs.addEventListener("open", () => {
+          const setupPayload = {
+            setup: {
+              model: sessionData.model || "models/gemini-3.8-live",
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: sessionData.voiceName || "Aoede"
+                    }
+                  }
+                }
+              },
+              systemInstruction: {
+                parts: [{ text: sessionData.systemInstructionText || "" }]
+              },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {}
+            }
+          };
+          liveWs.send(JSON.stringify(setupPayload));
+          liveWs.send(JSON.stringify({
+            clientContent: {
+              turns: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: `Greet briefly in one natural sentence and invite me to speak on: ${activePrompt.prompt}`
+                    }
+                  ]
+                }
+              ],
+              turnComplete: true
+            }
+          }));
+
+          micSource.connect(micProcessor);
+          micProcessor.connect(audioCtx.destination);
+
+          micProcessor.onaudioprocess = (e) => {
+            if (ended || muted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+            const inputData = e.inputBuffer.getChannelData(0);
+            const b64 = float32ToPcm16Base64(inputData);
+            liveWs.send(JSON.stringify({
+              realtimeInput: {
+                audio: {
+                  mimeType: "audio/pcm;rate=16000",
+                  data: b64
+                }
               }
             }));
-          } catch (_) {}
-        });
-        dataChannel.addEventListener("message", handleRealtimeEvent);
+          };
 
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await new Promise((resolve) => {
-          if (pc.iceGatheringState === "complete") return resolve();
-          const timer = setTimeout(resolve, 600);
-          pc.addEventListener("icegatheringstatechange", () => {
-            if (pc.iceGatheringState === "complete") {
-              clearTimeout(timer);
-              resolve();
-            }
-          });
+          if (!muted && !ended) {
+            setOrbState("listening", "Mic listening · Partner ready");
+            addNoteEntry(`__Connected:__ Gemini Live active for *${activePrompt.title}* (${mode === "analysis" ? "Analysis" : "Topic Speaking"}).`);
+            analysisEl.innerHTML = formatRichInline(
+              `Connected (${sessionData.model || "gemini-3.8-live"}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
+            );
+          }
         });
 
-        const sdpRes = await fetch("https://api.openai.com/v1/realtime/calls", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${sessionData.client_secret}`,
-            "Content-Type": "application/sdp"
-          },
-          body: offer.sdp
+        liveWs.addEventListener("message", (ev) => {
+          if (typeof ev.data === "string") {
+            handleGeminiServerMessage(ev.data);
+          } else if (ev.data && typeof ev.data.text === "function") {
+            ev.data.text().then(handleGeminiServerMessage).catch(() => {});
+          }
         });
 
-        if (!sdpRes.ok) {
-          const errText = await sdpRes.text().catch(() => "");
-          setOrbState("muted", "WebRTC failed", "error");
-          drawerEl.classList.add("open");
-          analyzeBtn.setAttribute("aria-pressed", "true");
-          analysisEl.innerHTML = formatRichInline(`**WebRTC error (${sdpRes.status}):** ${errText || "check model/voice settings"}`);
-          cleanupRealtime();
-          connecting = false;
-          return;
-        }
+        liveWs.addEventListener("error", () => {
+          setOrbState("muted", "Live socket error", "error");
+        });
 
-        const answerSdp = await sdpRes.text();
-        await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
-        setOrbState("listening", "Mic listening · Partner ready");
-        analysisEl.innerHTML = formatRichInline(
-          `Connected (${sessionData.model || "realtime"}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
-        );
+        liveWs.addEventListener("close", (ev) => {
+          if (!ended && !connecting) {
+            setOrbState("muted", `Disconnected (${ev.code || "closed"})`, "error");
+          }
+        });
       } catch (err) {
         setOrbState("muted", "Session error", "error");
         drawerEl.classList.add("open");
@@ -698,51 +842,64 @@
       }
     }
 
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        mode = btn.dataset.mode;
-        populatePrompts();
-        if (!ended) startRealtimeSession();
-      });
-    });
-
-    selectEl.addEventListener("change", () => {
-      syncPrompt();
-      if (!ended) startRealtimeSession();
-    });
-
-    muteBtn.addEventListener("click", () => {
-      if (ended) return;
-      muted = !muted;
-      syncVisualState();
-    });
-
-    analyzeBtn.addEventListener("click", () => {
-      const isOpen = drawerEl.classList.toggle("open");
-      analyzeBtn.setAttribute("aria-pressed", String(isOpen));
+    async function runConversationAnalysis() {
       const activePrompt = getActivePrompt();
-      analysisEl.innerHTML = formatRichInline(
-        `**Elapsed:** ${formatTime(seconds)} · **Focus:** *${activePrompt.title}* · __Key check:__ state your core claim, add a concrete example, and test a counter-argument.`
-      );
-    });
-
-    endBtn.addEventListener("click", () => {
-      ended = !ended;
-      endLabel.textContent = ended ? "Restart" : "End session";
-      if (ended) {
-        muted = true;
-        cleanupRealtime();
-        syncVisualState();
-      } else {
-        seconds = 0;
-        timerEl.textContent = "00:00";
-        muted = false;
-        syncVisualState();
-        startRealtimeSession();
+      const combinedTranscript = liveTranscriptLines.join("
+").trim();
+      if (!combinedTranscript) {
+        analysisEl.innerHTML = formatRichInline(
+          `**Elapsed:** ${formatTime(seconds)} · **Focus:** *${activePrompt.title}* · __No spoken transcript captured yet.__ *Speak first so live transcription can be analyzed.*`
+        );
+        return;
       }
-    });
+      analysisEl.innerHTML = formatRichInline("**Analyzing** conversation transcript with *Gemini*...");
+      try {
+        const res = await fetch("/api/speaking-practice/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: activePrompt.title,
+            prompt: activePrompt.prompt,
+            transcript: combinedTranscript
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          analysisEl.innerHTML = formatRichInline(`**Analysis error:** ${data.error || res.status}`);
+          return;
+        }
+        analysisEl.innerHTML = formatRichInline(data.analysis || "No analysis returned.");
+      } catch (err) {
+        analysisEl.innerHTML = formatRichInline(`**Analysis error:** ${err.message || "Request failed."}`);
+      }
+    }
+
+    const dlBtn = document.getElementById("download-transcript-btn");
+    if (dlBtn) {
+      dlBtn.addEventListener("click", () => {
+        const activePrompt = getActivePrompt();
+        const content = [
+          `Title: ${activePrompt.title}`,
+          `Prompt: ${activePrompt.prompt}`,
+          `Duration: ${formatTime(seconds)}`,
+          "",
+          "--- LIVE TRANSCRIPT ---",
+          liveTranscriptLines.length ? liveTranscriptLines.join("
+") : "(No transcript lines captured yet)",
+          "",
+          "--- NOTES & ANALYSIS ---",
+          analysisEl.innerText || ""
+        ].join("
+");
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `speaking-transcript-${Date.now()}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
 
     window.addEventListener("beforeunload", cleanupRealtime);
 

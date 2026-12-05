@@ -2092,71 +2092,136 @@ app.post('/api/feedback', (req, res) => {
 
 app.post('/api/speaking-practice/session', async (req, res) => {
   try {
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return res.status(500).json({ error: 'OPENAI_API_KEY is not configured on the server.' });
+      return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
     }
 
     const mode = req.body?.mode === 'analysis' ? 'analysis' : 'topic';
     const promptTitle = String(req.body?.title || '').trim().slice(0, 140);
     const promptText = String(req.body?.prompt || '').trim().slice(0, 600);
-    const model = String(process.env.OPENAI_REALTIME_MODEL || 'gpt-realtime-mini').trim();
-    const voice = String(process.env.OPENAI_REALTIME_VOICE || 'marin').trim();
+    const model = String(process.env.GEMINI_LIVE_MODEL || 'gemini-3.8-live').trim();
+    const voiceName = String(process.env.GEMINI_LIVE_VOICE || 'Aoede').trim();
 
-    const instructions =
+    const systemInstructionText =
       mode === 'analysis'
         ? `You are a sharp, calm speaking and argument analysis mentor. Speak naturally like a real native conversation partner—concise, unhurried, and insightful—with zero robotic filler or bulleted lists out loud. Stop immediately if the user starts speaking. Help them sharpen their core claim, evidence, contrast/concession, and phrasing. Current focus: ${promptTitle || 'Analysis'} — ${promptText}`
         : `You are a grounded, natural native-sounding conversation partner helping the user speak English smoothly and expressively. Listen closely to what they actually say, respond in short natural turns like a real person, never read markdown symbols out loud, and stop immediately whenever they jump in. Current topic: ${promptTitle || 'Topic Speaking'} — ${promptText}`;
 
-    const upstream = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        expires_after: { anchor: 'created_at', seconds: 120 },
-        session: {
-          type: 'realtime',
-          model,
-          instructions,
-          audio: {
-            output: {
-              voice,
-            },
-            input: {
-              transcription: {
-                model: 'gpt-4o-mini-transcribe',
-              },
-              turn_detection: {
-                type: 'semantic_vad',
-                eagerness: 'medium',
-                create_response: true,
-                interrupt_response: true,
-              },
-            },
-          },
-        },
-      }),
-    });
+    const expireTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const newSessionExpireTime = new Date(Date.now() + 2 * 60 * 1000).toISOString();
 
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return res.status(upstream.status).json({
-        error: data?.error?.message || 'Failed to create OpenAI Realtime client secret.',
+    const tokenRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/auth_tokens?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          expireTime,
+          newSessionExpireTime,
+          uses: 1,
+          bidiGenerateContentSetup: {
+            model: model.startsWith('models/') ? model : `models/${model}`,
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName,
+                  },
+                },
+              },
+            },
+            systemInstruction: {
+              parts: [{ text: systemInstructionText }],
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+          },
+        }),
+      }
+    );
+
+    const tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok) {
+      return res.status(tokenRes.status).json({
+        error: tokenData?.error?.message || 'Failed to create Gemini Live ephemeral token.',
       });
     }
 
+    const tokenValue = tokenData?.name || tokenData?.token || null;
+    if (!tokenValue) {
+      return res.status(502).json({ error: 'Gemini auth_tokens response missing token.' });
+    }
+
     return res.json({
-      client_secret: data?.client_secret?.value || data?.value || null,
-      expires_at: data?.client_secret?.expires_at || data?.expires_at || null,
-      model,
-      voice,
+      provider: 'gemini-live',
+      token: tokenValue,
+      model: model.startsWith('models/') ? model : `models/${model}`,
+      voiceName,
+      systemInstructionText,
       mode,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'Realtime session error.' });
+    return res.status(500).json({ error: err.message || 'Gemini Live session error.' });
   }
+});
+
+app.post('/api/speaking-practice/analyze', async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+    }
+    const transcript = String(req.body?.transcript || '').trim().slice(0, 12000);
+    const title = String(req.body?.title || '').trim().slice(0, 140);
+    const prompt = String(req.body?.prompt || '').trim().slice(0, 600);
+    if (!transcript) {
+      return res.status(400).json({ error: 'No spoken transcript available yet to analyze.' });
+    }
+
+    const analyzeModel = String(process.env.GEMINI_TEXT_MODEL || 'gemini-3.8-flash').trim();
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(analyzeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: `Analyze this speaking practice session concisely using **bold**, *italics*, and __underlined__ key expressions (no raw # headers):
+Topic: ${title} (${prompt})
+Transcript:
+${transcript}
+
+Provide: 1) **Strengths & Flow**, 2) **Grammar & Precision Fixes**, and 3) __Upgraded Phrases__ to try next.`,
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    );
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      return res.status(resp.status).json({ error: data?.error?.message || 'Analysis request failed.' });
+    }
+    const text =
+      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('
+').trim() ||
+      'No analysis generated.';
+    return res.json({ analysis: text });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Failed to analyze conversation.' });
+  }
+});
+
+app.get('/cambridge', (req, res) => {
+  res.sendFile(require('path').join(__dirname, 'public', 'cambridge.html'));
 });
 
 
