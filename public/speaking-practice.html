@@ -564,14 +564,25 @@
     let liveTranscriptLines = [];
     let setupReady = false;
 
+    let activeSpeaker = null;
+    let activeTurnText = "";
+    let turnFlushTimer = null;
+
     function renderLiveTranscriptFeed() {
       const feedEl = document.getElementById("live-transcript-feed");
       if (!feedEl) return;
-      if (!liveTranscriptLines.length) {
+
+      const displayLines = [...liveTranscriptLines];
+      if (activeSpeaker && activeTurnText.trim()) {
+        displayLines.push(`${activeSpeaker}: ${activeTurnText.trim()}`);
+      }
+
+      if (!displayLines.length) {
         feedEl.innerHTML = '<p class="live-tx-line" style="color: var(--muted);">Waiting for live speech transcript...</p>';
         return;
       }
-      feedEl.innerHTML = liveTranscriptLines
+
+      feedEl.innerHTML = displayLines
         .map((line) => {
           const idx = line.indexOf(":");
           if (idx > -1) {
@@ -582,20 +593,60 @@
           return `<p class="live-tx-line">${escapeHtml(line)}</p>`;
         })
         .join("");
+
       const box = document.getElementById("live-transcript-box");
       if (box) box.scrollTop = box.scrollHeight;
     }
 
-    function appendTranscriptLine(speaker, text) {
-      const clean = String(text || "").trim();
-      if (!clean) return;
-      liveTranscriptLines.push(`${speaker}: ${clean}`);
-      renderLiveTranscriptFeed();
-      if (speaker === "You") {
-        addNoteEntry(`**You:** ${clean}`);
-      } else {
-        addNoteEntry(`*Partner:* __${mode === "analysis" ? "Analysis" : "Reply"}__ — ${clean}`);
+    function commitActiveTurn() {
+      if (turnFlushTimer) {
+        clearTimeout(turnFlushTimer);
+        turnFlushTimer = null;
       }
+      if (!activeSpeaker || !activeTurnText.trim()) {
+        activeSpeaker = null;
+        activeTurnText = "";
+        return;
+      }
+      const speaker = activeSpeaker;
+      const fullText = activeTurnText.replace(/\s+/g, " ").trim();
+      activeSpeaker = null;
+      activeTurnText = "";
+
+      liveTranscriptLines.push(`${speaker}: ${fullText}`);
+      renderLiveTranscriptFeed();
+
+      if (speaker === "You") {
+        addNoteEntry(`**You:** ${fullText}`);
+      } else {
+        addNoteEntry(`*Partner:* __${mode === "analysis" ? "Analysis" : "Reply"}__ — ${fullText}`);
+      }
+    }
+
+    function appendTranscriptLine(speaker, text) {
+      const rawChunk = String(text || "");
+      if (!rawChunk.trim()) return;
+
+      if (activeSpeaker && activeSpeaker !== speaker) {
+        commitActiveTurn();
+      }
+      activeSpeaker = speaker;
+
+      const trimmedChunk = rawChunk.trim();
+      if (!activeTurnText) {
+        activeTurnText = trimmedChunk;
+      } else if (/^[,.;:!?'"’”)\]]/.test(trimmedChunk) || activeTurnText.endsWith("-")) {
+        activeTurnText += trimmedChunk;
+      } else {
+        activeTurnText += " " + trimmedChunk;
+      }
+
+      renderLiveTranscriptFeed();
+
+      if (turnFlushTimer) clearTimeout(turnFlushTimer);
+      turnFlushTimer = setTimeout(() => {
+        commitActiveTurn();
+      }, 1200);
     }
 
     function stopPartnerAudioImmediate() {
@@ -711,7 +762,7 @@
         }
         if (!muted && !ended) {
           setOrbState("listening", "Mic listening · Partner ready");
-          addNoteEntry(`__Connected:__ Gemini Live active for *${activePrompt.title}* (${mode === "analysis" ? "Analysis" : "Topic Speaking"}).`);
+          addNoteEntry(`__Connected:__ Active for *${activePrompt.title}* (${mode === "analysis" ? "Analysis" : "Topic Speaking"}).`);
           analysisEl.innerHTML = formatRichInline(
             `Connected (${modelLabel}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
           );
@@ -753,6 +804,9 @@
         setOrbState("speaking", "Partner speaking · Speak to interrupt");
       }
 
+      if (sc.turnComplete) {
+        commitActiveTurn();
+      }
       if (sc.turnComplete && !muted && !ended) {
         setOrbState("listening", "Mic listening · Partner ready");
       }
@@ -867,7 +921,7 @@
       if (ended || connecting) return;
       connecting = true;
       cleanupRealtime();
-      setOrbState("listening", "Connecting mic & Gemini Live...", "paused");
+      setOrbState("listening", "Connecting mic & partner...", "paused");
 
       try {
         const activePrompt = getActivePrompt();
@@ -897,7 +951,8 @@
             channelCount: 1,
             sampleRate: 16000,
             echoCancellation: true,
-            noiseSuppression: true
+            noiseSuppression: false,
+            autoGainControl: true
           }
         });
 
