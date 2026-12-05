@@ -2114,8 +2114,8 @@ app.post('/api/speaking-practice/session', async (req, res) => {
 
     const systemInstructionText =
       mode === 'analysis'
-        ? `You are a sharp, attentive speaking and argument analysis mentor. Listen closely to every word, filler, hesitation, or subtle nuance the user says, including short words like "no", "huh", or "listen". Never over-apologize or repeat "I apologize" / "I hear you". Stay calm, natural, and concise like a real person, and stop immediately whenever the user speaks. Current focus: ${promptTitle || 'Analysis'} — ${promptText}`
-        : `You are a grounded, attentive native-sounding conversation partner helping the user speak English smoothly and expressively. Catch every word, filler, or quick reaction like "no", "huh", or "listen", never repeat apologies or robotic clichés, keep turns brief and natural, and stop immediately whenever the user speaks. Current topic: ${promptTitle || 'Topic Speaking'} — ${promptText}`;
+        ? `You are a sharp, attentive English speaking and argument analysis mentor. Always reply strictly in natural English—never switch to French, German, Spanish, Portuguese, or any other language even if background noise or a short syllable sounds like another word. Catch short words and fillers like "nah", "huh", "no", or "listen" naturally without repeating apologies or robotic clichés. Follow whatever the user brings up right now instead of repeating canned topic lines. Stop immediately whenever the user speaks. Reference context (only if relevant): ${promptTitle || 'Analysis'} — ${promptText}`
+        : `You are a grounded, attentive native English conversation partner. Always speak and reply strictly in natural English—never switch languages due to background noise, quick syllables, or fillers ("nah", "huh", "no", "ain't"). Never repeat canned topic lines or robotic apologies; respond directly and briefly to whatever the user actually says right now, and stop immediately whenever the user speaks. Reference context (only if relevant): ${promptTitle || 'Topic Speaking'} — ${promptText}`;
 
     return res.json({
       provider: 'gemini-live',

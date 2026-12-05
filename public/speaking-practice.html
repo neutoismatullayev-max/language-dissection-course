@@ -300,8 +300,26 @@
       line-height: 1.5;
     }
 
+
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    .topbar,
+    .stage {
+      position: relative;
+      z-index: 1;
+    }
+
   </style>
 </head>
+<canvas id="ambient-canvas" aria-hidden="true"></canvas>
 <body>
   <header class="topbar">
     <a href="/" class="back-link">&larr; Back</a>
@@ -1114,6 +1132,98 @@
     populatePrompts();
     syncVisualState();
     startRealtimeSession();
+
+    (function initAmbientRibbonsAndBubbles() {
+      const canvas = document.getElementById("ambient-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      let width = 0;
+      let height = 0;
+      let t = 0;
+
+      const bubbles = Array.from({ length: 14 }, (_, i) => ({
+        xRatio: ((i * 0.17) + 0.08) % 1,
+        yRatio: ((i * 0.23) + 0.12) % 1,
+        r: 14 + (i % 5) * 9,
+        speedY: 0.00014 + (i % 4) * 0.00005,
+        driftAmp: 18 + (i % 3) * 10,
+        phase: i * 1.1,
+        alpha: 0.045 + (i % 3) * 0.02
+      }));
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+
+      function drawRibbon(baseY, amp, freq, speed, color, lineW) {
+        ctx.beginPath();
+        const steps = 64;
+        for (let i = 0; i <= steps; i++) {
+          const x = (i / steps) * width;
+          const wave1 = Math.sin(x * freq + t * speed) * amp;
+          const wave2 = Math.cos(x * (freq * 0.55) - t * (speed * 0.7)) * (amp * 0.45);
+          const y = baseY + wave1 + wave2;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+
+      function frame() {
+        t += 0.012;
+        ctx.clearRect(0, 0, width, height);
+
+        // Soft eye-soothing swirling ribbons
+        drawRibbon(height * 0.28, 34, 0.0045, 0.9, "rgba(120, 144, 156, 0.11)", 26);
+        drawRibbon(height * 0.55, 42, 0.0038, -0.75, "rgba(144, 164, 174, 0.09)", 34);
+        drawRibbon(height * 0.78, 28, 0.0052, 1.1, "rgba(100, 120, 132, 0.08)", 22);
+
+        // Gentle floating bubbles
+        for (const b of bubbles) {
+          b.yRatio -= b.speedY;
+          if (b.yRatio < -0.08) {
+            b.yRatio = 1.08;
+          }
+          const cx = b.xRatio * width + Math.sin(t * 1.1 + b.phase) * b.driftAmp;
+          const cy = b.yRatio * height;
+
+          const grad = ctx.createRadialGradient(
+            cx - b.r * 0.28,
+            cy - b.r * 0.28,
+            b.r * 0.1,
+            cx,
+            cy,
+            b.r
+          );
+          grad.addColorStop(0, `rgba(255, 255, 255, ${b.alpha * 1.5})`);
+          grad.addColorStop(0.7, `rgba(148, 163, 184, ${b.alpha})`);
+          grad.addColorStop(1, "rgba(148, 163, 184, 0)");
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+
   </script>
 </body>
 </html>
