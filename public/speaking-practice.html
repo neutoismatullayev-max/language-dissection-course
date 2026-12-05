@@ -1607,14 +1607,16 @@
   
 
 
+
   <script src="/device-store.js"></script>
   <script src="/device-entitlement.js"></script>
   <script>
-    (function addSpeakingAccessStrip() {
+    (function addSpeakingLimitMonitor() {
       if (!document.body) return;
+
       const bar = document.createElement("div");
       bar.id = "isf-speaking-access-addon";
-      bar.style.cssText = "position:fixed;left:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:10px;background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:12px;border:1px solid rgba(148,163,184,0.28);backdrop-filter:blur(6px);";
+      bar.style.cssText = "position:fixed;left:14px;bottom:14px;z-index:45;display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,0.94);color:#f8fafc;font-size:12px;border:1px solid rgba(251,191,36,0.55);backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,0.3);";
 
       const label = document.createElement("span");
       label.id = "isf-speaking-access-label";
@@ -1623,7 +1625,7 @@
       input.type = "password";
       input.placeholder = "Passcode";
       input.autocomplete = "off";
-      input.style.cssText = "padding:3px 7px;border-radius:6px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.9);color:#f8fafc;width:110px;font-size:12px;";
+      input.style.cssText = "padding:3px 7px;border-radius:6px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.95);color:#f8fafc;width:112px;font-size:12px;";
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1643,23 +1645,66 @@
         return "guest-device@local";
       }
 
-      function refresh() {
+      let lastTick = 0;
+
+      function syncSpeakingUI(forceMessage = "") {
         if (!window.DeviceAccess) return;
-        const ent = window.DeviceAccess.getEntitlement(activeEmail());
-        label.textContent = ent.fullAccess ? "Full Access: Active" : "Standard Access";
+        const email = activeEmail();
+        const sp = window.DeviceAccess.canSpeak(email);
+        if (forceMessage) {
+          label.textContent = forceMessage;
+          bar.style.display = "flex";
+          return;
+        }
+        if (sp.showNotice) {
+          label.textContent = sp.reason || `${sp.remainingText} speaking left in 12h window`;
+          bar.style.display = "flex";
+        } else {
+          bar.style.display = "none";
+        }
       }
+
+      function isSessionActive() {
+        const txt = (document.body.innerText || "").toLowerCase();
+        return txt.includes("end session") || txt.includes("recording") || txt.includes("listening");
+      }
+
+      document.addEventListener("click", (ev) => {
+        const target = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+        if (!target || !window.DeviceAccess) return;
+        const t = (target.textContent || "").toLowerCase();
+        if (t.includes("start") || t.includes("record") || t.includes("speak")) {
+          const sp = window.DeviceAccess.canSpeak(activeEmail());
+          if (!sp.allowed) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            syncSpeakingUI(sp.reason || "25m speaking limit per 12h reached.");
+          }
+        }
+      }, true);
+
+      setInterval(() => {
+        if (!window.DeviceAccess) return;
+        const now = Date.now();
+        if (lastTick > 0 && isSessionActive()) {
+          const delta = Math.min(5000, Math.max(0, now - lastTick));
+          window.DeviceAccess.recordSpeakingMs(activeEmail(), delta);
+        }
+        lastTick = now;
+        syncSpeakingUI();
+      }, 1000);
 
       btn.addEventListener("click", () => {
         try {
           window.DeviceAccess.redeemBypassCode(activeEmail(), input.value);
           input.value = "";
-          refresh();
+          bar.style.display = "none";
         } catch (err) {
-          label.textContent = err.message || "Invalid code";
+          syncSpeakingUI(err.message || "Invalid code");
         }
       });
 
-      refresh();
+      syncSpeakingUI();
       bar.appendChild(label);
       bar.appendChild(input);
       bar.appendChild(btn);
