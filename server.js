@@ -2366,8 +2366,8 @@ app.get("/api/dictionary", async (req, res) => {
     return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
   }
 
-  const prompt = `Look up and verify natural, realistic dictionary information from Cambridge Dictionary and Merriam-Webster (and reliable reference sources) for the English lookup: "${q}".
-Do not invent artificial CEFR level tags. Provide accurate, natural definitions, parts of speech, UK/US IPA pronunciations, clear definitions for each sense, and realistic, natural example sentences in "examples" for every sense, plus idioms/collocations, synonyms, and related browse terms.
+  const prompt = `You are a Cambridge Dictionary lexicographer. Look up the exact English word or phrase "${q}" and write a clear, accurate, natural Cambridge-style dictionary entry.
+Include accurate parts of speech, UK and US IPA pronunciations, clear definitions for each sense, realistic natural example sentences in "examples" for every sense, plus idioms/collocations, synonyms, and related browse words. Do not add artificial CEFR tags.
 Include "sources": ["Cambridge Dictionary", "Merriam-Webster"] in the JSON.
 Return ONLY valid JSON matching this exact structure:
 {
@@ -2377,11 +2377,11 @@ Return ONLY valid JSON matching this exact structure:
   "sections": [
     {
       "pos": "noun [C]|adjective|verb [T]|adverb|idiom|slang|coinage",
-      "label": "optional short sense label in caps like (NOT SHARP) or (SPOKEN)",
+      "label": "optional short sense label in caps like (FINANCE) or (SPOKEN)",
       "senses": [
         {
-          "def": "Clear, natural definition grounded in Cambridge Dictionary / Merriam-Webster",
-          "examples": ["Natural, realistic example sentence 1 using the term", "Natural, realistic example sentence 2 using the term"]
+          "def": "Clear Cambridge-style definition",
+          "examples": ["Natural example sentence 1", "Natural example sentence 2"]
         }
       ],
       "related": ["related word or collocation"]
@@ -2392,51 +2392,89 @@ Return ONLY valid JSON matching this exact structure:
   "browse": ["nearby or morphologically related word"]
 }`;
 
-  try {
-    const model = process.env.GEMINI_DICT_MODEL || "gemini-3.5-flash-lite";
-    const gRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+  const candidates = Array.from(
+    new Set(
+      [
+        process.env.GEMINI_DICT_MODEL,
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash"
+      ].filter(Boolean)
+    )
+  );
+
+  let lastStatus = 502;
+  let lastDetail = "Gemini dictionary request failed";
+
+  for (const model of candidates) {
+    for (const withSearch of [true, false]) {
+      try {
+        const body = {
           contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }],
           generationConfig: { responseMimeType: "application/json" }
-        })
+        };
+        if (withSearch) {
+          body.tools = [{ google_search: {} }];
+        }
+
+        const gRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          }
+        );
+
+        if (!gRes.ok) {
+          lastStatus = gRes.status;
+          lastDetail = (await gRes.text()).slice(0, 300);
+          continue;
+        }
+
+        const gData = await gRes.json();
+        const parts = gData?.candidates?.[0]?.content?.parts || [];
+        const rawJson = parts.map((p) => p?.text || "").join("").trim();
+        const cleanedJson = rawJson
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/```\s*$/i, "")
+          .trim();
+
+        const firstBrace = cleanedJson.indexOf("{");
+        const lastBrace = cleanedJson.lastIndexOf("}");
+        const jsonSlice =
+          firstBrace !== -1 && lastBrace !== -1
+            ? cleanedJson.slice(firstBrace, lastBrace + 1)
+            : cleanedJson;
+
+        const parsed = JSON.parse(jsonSlice);
+        if (!parsed || !Array.isArray(parsed.sections) || !parsed.sections.length) {
+          lastStatus = 404;
+          lastDetail = "No definition found";
+          continue;
+        }
+
+        return res.json({
+          word: parsed.word || q,
+          uk: parsed.uk || "",
+          us: parsed.us || "",
+          sections: parsed.sections,
+          idioms: Array.isArray(parsed.idioms) ? parsed.idioms : [],
+          synonyms: Array.isArray(parsed.synonyms) ? parsed.synonyms : [],
+          browse: Array.isArray(parsed.browse) ? parsed.browse : [],
+          sources:
+            Array.isArray(parsed.sources) && parsed.sources.length
+              ? parsed.sources
+              : ["Cambridge Dictionary", "Merriam-Webster"]
+        });
+      } catch (err) {
+        lastStatus = 500;
+        lastDetail = err?.message || "Dictionary lookup failed";
       }
-    );
-
-    if (!gRes.ok) {
-      const errText = await gRes.text();
-      return res.status(gRes.status).json({ error: "Gemini dictionary request failed", detail: errText.slice(0, 300) });
     }
-
-    const gData = await gRes.json();
-    const parts = gData?.candidates?.[0]?.content?.parts || [];
-    const rawJson = parts.map((p) => p?.text || "").join("").trim();
-    const cleanedJson = rawJson.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
-    const parsed = JSON.parse(cleanedJson);
-
-    if (!parsed || !Array.isArray(parsed.sections) || !parsed.sections.length) {
-      return res.status(404).json({ error: "No definition found" });
-    }
-
-    return res.json({
-      word: parsed.word || q,
-      uk: parsed.uk || "",
-      us: parsed.us || "",
-      sections: parsed.sections,
-      idioms: Array.isArray(parsed.idioms) ? parsed.idioms : [],
-      synonyms: Array.isArray(parsed.synonyms) ? parsed.synonyms : [],
-      browse: Array.isArray(parsed.browse) ? parsed.browse : [],
-      sources: Array.isArray(parsed.sources) && parsed.sources.length
-        ? parsed.sources
-        : ["Cambridge Dictionary", "Merriam-Webster"]
-    });
-  } catch (err) {
-    return res.status(500).json({ error: err.message || "Dictionary lookup failed" });
   }
+
+  return res.status(lastStatus).json({ error: "Gemini dictionary request failed", detail: lastDetail });
 });
 
 function pcmToWav(pcmBuffer, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
