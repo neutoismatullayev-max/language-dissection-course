@@ -1041,3 +1041,109 @@
 
       renderMeta();
     })();
+
+// UI Language Switcher (EN default, RU, DE, UZ) - UI labels only
+(function initUiLanguageSwitcher() {
+  const STORAGE_KEY = "ui_lang";
+  const SUPPORTED = ["en", "ru", "de", "uz"];
+  const UI_STRINGS = {
+    en: {
+      Home: "Home",
+      Articles: "Articles",
+      Reading: "Reading",
+      Writing: "Writing",
+      "Speaking Practice": "Speaking Practice",
+      Cambridge: "Cambridge",
+      Mentor: "Mentor"
+    },
+    ru: {
+      Home: "Главная",
+      Articles: "Статьи",
+      Reading: "Чтение",
+      Writing: "Письмо",
+      "Speaking Practice": "Разговорная практика",
+      Cambridge: "Кембридж",
+      Mentor: "Наставник"
+    },
+    de: {
+      Home: "Startseite",
+      Articles: "Artikel",
+      Reading: "Lesen",
+      Writing: "Schreiben",
+      "Speaking Practice": "Sprechtraining",
+      Cambridge: "Cambridge",
+      Mentor: "Mentor"
+    },
+    uz: {
+      Home: "Bosh sahifa",
+      Articles: "Maqolalar",
+      Reading: "O'qish",
+      Writing: "Yozish",
+      "Speaking Practice": "Og'zaki mashq",
+      Cambridge: "Kembrij",
+      Mentor: "Mentor"
+    }
+  };
+
+  function getLang() {
+    try {
+      const saved = (localStorage.getItem(STORAGE_KEY) || "en").toLowerCase();
+      return SUPPORTED.includes(saved) ? saved : "en";
+    } catch (_) {
+      return "en";
+    }
+  }
+
+  function applyUiLanguage(lang) {
+    const active = SUPPORTED.includes(lang) ? lang : "en";
+    const dict = UI_STRINGS[active] || UI_STRINGS.en;
+    document.querySelectorAll("nav a, .nav-link, .hub-nav a").forEach((el) => {
+      if (!el.dataset.enLabel) {
+        el.dataset.enLabel = (el.textContent || "").trim();
+      }
+      const base = el.dataset.enLabel;
+      if (dict[base]) {
+        el.textContent = dict[base];
+      }
+    });
+    const sel = document.getElementById("ui-lang-select");
+    if (sel) sel.value = active;
+  }
+
+  function mountSwitcher() {
+    if (document.getElementById("ui-lang-select")) return;
+    const select = document.createElement("select");
+    select.id = "ui-lang-select";
+    select.setAttribute("aria-label", "Interface language");
+    select.style.cssText =
+      "position:fixed;right:14px;bottom:14px;z-index:9999;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:#0f172a;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.2);";
+
+    [
+      { val: "en", label: "EN (Main)" },
+      { val: "ru", label: "RU" },
+      { val: "de", label: "DE" },
+      { val: "uz", label: "UZ" }
+    ].forEach((opt) => {
+      const option = document.createElement("option");
+      option.value = opt.val;
+      option.textContent = opt.label;
+      select.appendChild(option);
+    });
+
+    select.value = getLang();
+    select.addEventListener("change", () => {
+      const chosen = select.value;
+      try { localStorage.setItem(STORAGE_KEY, chosen); } catch (_) {}
+      applyUiLanguage(chosen);
+    });
+
+    document.body.appendChild(select);
+    applyUiLanguage(select.value);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountSwitcher);
+  } else {
+    mountSwitcher();
+  }
+})();

@@ -805,6 +805,17 @@
       }
     }
 
+    const FILLER_WORDS_RE = /^(nah|uh|um|umm|huh|mhm|mm|mum|yh|yeah|yep|nope|kinda|sorta|well|eh|oh|ah)$/i;
+
+    function normalizeSpokenFillerChunk(speaker, chunk) {
+      const cleaned = String(chunk || "").replace(/\s+/g, " ").trim();
+      if (!cleaned) return "";
+      if (speaker === "You" && FILLER_WORDS_RE.test(cleaned)) {
+        return cleaned.toLowerCase();
+      }
+      return cleaned;
+    }
+
     function appendTranscriptLine(speaker, text) {
       const rawChunk = String(text || "");
       if (!rawChunk.trim()) return;
@@ -814,10 +825,12 @@
       }
       activeSpeaker = speaker;
 
-      const trimmedChunk = rawChunk.trim();
+      const trimmedChunk = normalizeSpokenFillerChunk(speaker, rawChunk);
+      if (!trimmedChunk) return;
+
       if (!activeTurnText) {
         activeTurnText = trimmedChunk;
-      } else if (/^[,.;:!?'"’”)\]]/.test(trimmedChunk) || activeTurnText.endsWith("-")) {
+      } else if (/^[,.;:!?'"’”)]]/.test(trimmedChunk) || activeTurnText.endsWith("-")) {
         activeTurnText += trimmedChunk;
       } else {
         activeTurnText += " " + trimmedChunk;
@@ -825,7 +838,8 @@
 
       renderLiveTranscriptFeed();
 
-      const delayMs = speaker === "Partner" ? 950 : 450;
+      const isShortFiller = speaker === "You" && FILLER_WORDS_RE.test(activeTurnText.trim());
+      const delayMs = speaker === "Partner" ? 950 : (isShortFiller ? 700 : 450);
       if (turnFlushTimer) clearTimeout(turnFlushTimer);
       turnFlushTimer = setTimeout(() => {
         commitActiveTurn();
@@ -1196,6 +1210,9 @@
 
         micProcessor.onaudioprocess = (e) => {
           if (ended || muted || !setupReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
           const inputData = e.inputBuffer.getChannelData(0);
           let sumSq = 0;
           for (let i = 0; i < inputData.length; i++) {
