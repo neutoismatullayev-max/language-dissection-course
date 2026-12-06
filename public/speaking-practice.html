@@ -1403,49 +1403,61 @@
   <meta charset="UTF-8" />
   <title>${docTitle} — Speaking Report</title>
   <style>
-    @page { size: A4; margin: 18mm 18mm; }
+    @page { size: A4; margin: 16mm 16mm; }
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #18202c;
+      font-family: Georgia, "Times New Roman", Times, serif;
+      color: #111827;
       background: #ffffff;
-      line-height: 1.62;
-      font-size: 11pt;
+      line-height: 1.65;
+      font-size: 10.5pt;
       margin: 0;
-      padding: 8px 4px;
+      padding: 6px 4px;
     }
     .pdf-header {
-      border-bottom: 2px solid #1e3a8a;
-      padding-bottom: 12px;
-      margin-bottom: 18px;
+      border-top: 3px solid #1e3a8a;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding: 12px 0 14px 0;
+      margin-bottom: 20px;
     }
     .pdf-title {
-      font-size: 18pt;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 19pt;
       font-weight: 700;
+      letter-spacing: -0.015em;
       margin: 0 0 6px 0;
       color: #0f172a;
     }
     .pdf-meta {
-      font-size: 10pt;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 9.5pt;
       color: #475569;
-      margin: 2px 0;
+      margin: 3px 0;
     }
     .pdf-section {
-      margin-top: 18px;
+      margin-top: 20px;
     }
     .pdf-section-title {
-      font-size: 13pt;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11.5pt;
       font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       color: #1e3a8a;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 4px;
-      margin: 0 0 10px 0;
+      background: #f8fafc;
+      border-left: 3.5px solid #1e3a8a;
+      padding: 5px 10px;
+      margin: 0 0 12px 0;
     }
     .pdf-para, .pdf-turn {
-      margin: 0 0 8px 0;
+      margin: 0 0 9px 0;
+    }
+    .pdf-turn {
+      padding-left: 10px;
+      border-left: 2px solid #e2e8f0;
     }
     .pdf-spacer {
-      height: 8px;
+      height: 10px;
     }
     .note-underline, u {
       text-decoration: underline;
@@ -1457,16 +1469,19 @@
       gap: 8px;
     }
     .print-btn {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       padding: 8px 14px;
       border-radius: 6px;
       border: 1px solid #1e3a8a;
       background: #1e3a8a;
       color: #fff;
       font-weight: 600;
+      font-size: 10pt;
       cursor: pointer;
     }
     @media print {
       .no-print { display: none; }
+      body { padding: 0; }
     }
   </style>
 </head>
