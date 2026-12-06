@@ -1278,6 +1278,22 @@
       }
     }
 
+    const modeButtons = Array.from(document.querySelectorAll(".mode-btn[data-mode]"));
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.dataset.mode === "analysis" ? "analysis" : "topic";
+        mode = nextMode;
+        modeButtons.forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        if (typeof populatePrompts === "function") {
+          populatePrompts();
+        } else if (typeof syncPrompt === "function") {
+          syncPrompt();
+        }
+      });
+    });
+
     if (muteBtn) {
       muteBtn.addEventListener("click", () => {
         if (ended) return;
@@ -1818,5 +1834,6 @@
       document.body.appendChild(bar);
     })();
   </script>
+  <script src="/site-lang.js" defer></script>
 </body>
 </html>
