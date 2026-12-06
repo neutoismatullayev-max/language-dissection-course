@@ -21,31 +21,40 @@
   const origTextMap = new WeakMap();
   let translating = false;
 
+  function applyLiquidGlassStyle(el) {
+    el.style.position = "fixed";
+    el.style.right = "16px";
+    el.style.bottom = "16px";
+    el.style.left = "auto";
+    el.style.top = "auto";
+    el.style.zIndex = "99999";
+    el.style.padding = "9px 14px";
+    el.style.borderRadius = "999px";
+    el.style.border = "1px solid rgba(255, 255, 255, 0.52)";
+    el.style.background = "linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.16))";
+    el.style.backdropFilter = "blur(18px) saturate(185%)";
+    el.style.webkitBackdropFilter = "blur(18px) saturate(185%)";
+    el.style.color = "#0f172a";
+    el.style.fontSize = "13px";
+    el.style.fontWeight = "700";
+    el.style.letterSpacing = "0.01em";
+    el.style.boxShadow =
+      "0 10px 28px rgba(15, 23, 42, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.75), inset 0 -1px 2px rgba(255, 255, 255, 0.2)";
+    el.style.cursor = "grab";
+    el.style.touchAction = "none";
+    el.style.userSelect = "none";
+    el.style.webkitUserSelect = "none";
+    el.style.willChange = "transform";
+    el.style.transition = "none";
+    el.style.webkitTransition = "none";
+  }
+
   function ensureSwitcher() {
     let el = document.getElementById("ui-lang-select");
     if (!el) {
       el = document.createElement("select");
       el.id = "ui-lang-select";
       el.setAttribute("aria-label", "Site language");
-      el.style.cssText = [
-        "position:fixed",
-        "right:16px",
-        "bottom:16px",
-        "z-index:99999",
-        "padding:8px 12px",
-        "border-radius:999px",
-        "border:1px solid rgba(15,23,42,0.18)",
-        "background:#ffffff",
-        "color:#0f172a",
-        "font-size:13px",
-        "font-weight:700",
-        "box-shadow:0 8px 24px rgba(15,23,42,0.16)",
-        "cursor:grab",
-        "touch-action:none",
-        "user-select:none",
-        "will-change:transform",
-        "transition:none"
-      ].join(";");
       for (const l of LANGUAGES) {
         const opt = document.createElement("option");
         opt.value = l.code;
@@ -63,9 +72,7 @@
       }
     }
 
-    el.style.willChange = "transform";
-    el.style.transition = "none";
-    el.style.touchAction = "none";
+    applyLiquidGlassStyle(el);
 
     let x = 0;
     let y = 0;
@@ -79,21 +86,21 @@
 
     const clampAndApply = (nx, ny) => {
       const rect = el.getBoundingClientRect();
-      const pad = 8;
-      const minX = -rect.left + pad;
-      const maxX = window.innerWidth - rect.right - pad;
-      const minY = -rect.top + pad;
-      const maxY = window.innerHeight - rect.bottom - pad;
+      const pad = 6;
       if (rect.width > 0 && rect.height > 0) {
-        x = Math.max(Math.min(nx, Math.max(minX, 0)), Math.min(minX, 0));
-        y = Math.max(Math.min(ny, Math.max(minY, 0)), Math.min(minY, 0));
-        if (maxX >= minX) x = Math.min(Math.max(nx, minX), maxX);
-        if (maxY >= minY) y = Math.min(Math.max(ny, minY), maxY);
+        const baseLeft = rect.left - x;
+        const baseTop = rect.top - y;
+        const minX = pad - baseLeft;
+        const maxX = window.innerWidth - rect.width - pad - baseLeft;
+        const minY = pad - baseTop;
+        const maxY = window.innerHeight - rect.height - pad - baseTop;
+        x = maxX >= minX ? Math.min(Math.max(nx, minX), maxX) : nx;
+        y = maxY >= minY ? Math.min(Math.max(ny, minY), maxY) : ny;
       } else {
         x = nx;
         y = ny;
       }
-      el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
     };
 
     requestAnimationFrame(() => clampAndApply(x, y));
@@ -114,9 +121,15 @@
       clampAndApply(pendingX, pendingY);
     };
 
+    const getPoint = (ev) => {
+      if (ev.touches && ev.touches.length) return ev.touches[0];
+      if (ev.changedTouches && ev.changedTouches.length) return ev.changedTouches[0];
+      return ev;
+    };
+
     const onDown = (ev) => {
       if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === "mouse") return;
-      const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+      const pt = getPoint(ev);
       dragging = true;
       moved = false;
       startClientX = pt.clientX;
@@ -129,10 +142,10 @@
 
     const onMove = (ev) => {
       if (!dragging) return;
-      const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+      const pt = getPoint(ev);
       const dx = pt.clientX - startClientX;
       const dy = pt.clientY - startClientY;
-      if (!moved && Math.hypot(dx, dy) > 5) {
+      if (!moved && Math.hypot(dx, dy) > 4) {
         moved = true;
         suppressChangeOnce = true;
       }
@@ -140,7 +153,9 @@
       if (ev.cancelable) ev.preventDefault();
       pendingX = baseX + dx;
       pendingY = baseY + dy;
-      if (!rafId) rafId = requestAnimationFrame(flushFrame);
+      if (!rafId) {
+        rafId = requestAnimationFrame(flushFrame);
+      }
     };
 
     const onUp = () => {
@@ -171,6 +186,12 @@
     window.addEventListener("touchmove", onMove, { passive: false });
     window.addEventListener("touchend", onUp, { passive: true });
     window.addEventListener("touchcancel", onUp, { passive: true });
+
+    el.addEventListener("mousedown", onDown, { passive: true });
+    window.addEventListener("mousemove", onMove, { passive: false });
+    window.addEventListener("mouseup", onUp, { passive: true });
+
+    window.addEventListener("resize", () => clampAndApply(x, y), { passive: true });
 
     el.addEventListener("change", (ev) => {
       if (suppressChangeOnce) {
