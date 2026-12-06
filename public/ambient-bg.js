@@ -140,133 +140,177 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  // Deterministic pseudo-random helper so flake distribution feels organic yet consistent
-  function rand(seed) {
-    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-    return x - Math.floor(x);
-  }
+  // Rich icy-blue & cool-slate strokes so crystal arms stay sharp and visible on light surfaces
+  const blueVariants = [
+    { stroke: "rgba(37, 99, 235, 0.52)", accent: "rgba(59, 130, 246, 0.72)", glow: "rgba(147, 197, 253, 0.28)" },
+    { stroke: "rgba(14, 165, 233, 0.56)", accent: "rgba(2, 132, 199, 0.75)", glow: "rgba(125, 211, 252, 0.28)" },
+    { stroke: "rgba(79, 70, 229, 0.46)", accent: "rgba(99, 102, 241, 0.68)", glow: "rgba(165, 180, 252, 0.25)" },
+    { stroke: "rgba(29, 78, 216, 0.50)", accent: "rgba(56, 189, 248, 0.74)", glow: "rgba(186, 230, 253, 0.30)" }
+  ];
 
-  const flakeCount = 135;
-  const flakes = Array.from({ length: flakeCount }, (_, i) => {
-    const r1 = rand(i + 1.1);
-    const r2 = rand(i + 2.7);
-    const r3 = rand(i + 4.3);
-    const r4 = rand(i + 6.9);
-    const r5 = rand(i + 9.2);
-
-    // Depth layer: 0 = distant sharp mist, 1 = mid crisp flakes, 2 = large foreground flakes
-    const layer = r1 < 0.45 ? 0 : r1 < 0.8 ? 1 : 2;
+  function createFlake(index, randomStartY) {
+    const styleSet = blueVariants[index % blueVariants.length];
+    const sizeTier = index % 4;
     const radius =
-      layer === 2
-        ? 4.2 + r2 * 4.6
-        : layer === 1
-        ? 2.4 + r2 * 2.2
-        : 1.2 + r2 * 1.3;
+      sizeTier === 0
+        ? 20 + Math.random() * 12
+        : sizeTier === 1
+        ? 14 + Math.random() * 7
+        : sizeTier === 2
+        ? 10 + Math.random() * 5
+        : 7 + Math.random() * 4;
 
-    // Mix of cross-breeze left-to-right and right-to-left drifts plus gravity
-    const sideBias = (r3 - 0.5) * 2; // -1 (leftward) to +1 (rightward)
-    const vx = sideBias * (layer === 2 ? 44 : layer === 1 ? 30 : 18) + (r4 - 0.5) * 16;
-    const vy = (layer === 2 ? 46 : layer === 1 ? 33 : 22) + r5 * 24;
+    const fromLeft = Math.random() < 0.22;
+    const fromRight = !fromLeft && Math.random() < 0.22;
 
-    const blueMix = r4;
-    const coreColor =
-      blueMix > 0.65
-        ? "rgba(219, 239, 255, 0.96)"
-        : blueMix > 0.3
-        ? "rgba(238, 248, 255, 0.95)"
-        : "rgba(252, 254, 255, 0.94)";
+    let x = Math.random() * (width || 1280);
+    let y = randomStartY ? Math.random() * (height || 720) : -radius * 2 - Math.random() * 60;
+    let vx = (Math.random() - 0.5) * 34;
 
-    const haloColor =
-      blueMix > 0.5
-        ? "rgba(125, 196, 255, 0.34)"
-        : "rgba(186, 226, 255, 0.24)";
+    if (!randomStartY) {
+      if (fromLeft) {
+        x = -radius * 2;
+        y = Math.random() * ((height || 720) * 0.75);
+        vx = 18 + Math.random() * 32;
+      } else if (fromRight) {
+        x = (width || 1280) + radius * 2;
+        y = Math.random() * ((height || 720) * 0.75);
+        vx = -(18 + Math.random() * 32);
+      }
+    }
+
+    const vy = 16 + Math.random() * 24 + (32 - radius) * 0.35;
 
     return {
-      x: r2 * 1440,
-      y: r3 * 900,
+      x,
+      y,
       radius,
       vx,
       vy,
-      flutterAmp: (layer === 2 ? 14 : layer === 1 ? 9 : 5) * (0.6 + r5 * 0.8),
-      flutterFreq: 0.7 + r4 * 1.3,
-      flutterPhase: r1 * Math.PI * 2,
-      alpha: layer === 2 ? 0.58 + r5 * 0.22 : layer === 1 ? 0.42 + r5 * 0.2 : 0.26 + r5 * 0.16,
-      coreColor,
-      haloColor,
-      hasFacet: layer >= 1 && r3 > 0.38
+      swayAmp: 8 + Math.random() * 18,
+      swayFreq: 0.35 + Math.random() * 0.75,
+      swayPhase: Math.random() * Math.PI * 2,
+      angle: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.22),
+      branchStyle: index % 3, // 3 distinct crystal branch patterns
+      alpha: 0.42 + Math.random() * 0.28,
+      styleSet
     };
-  });
+  }
+
+  let flakes = [];
+
+  function initFlakes() {
+    const count = 48;
+    flakes = Array.from({ length: count }, (_, i) => createFlake(i, true));
+  }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const prevW = width || window.innerWidth || 1280;
-    const prevH = height || window.innerHeight || 720;
     width = window.innerWidth || document.documentElement.clientWidth || 1280;
     height = window.innerHeight || document.documentElement.clientHeight || 720;
-
-    for (const f of flakes) {
-      f.x = (f.x / Math.max(1, prevW)) * width;
-      f.y = (f.y / Math.max(1, prevH)) * height;
-    }
-
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   resize();
+  initFlakes();
   window.addEventListener("resize", resize, { passive: true });
 
-  function respawnFromRandomEdge(f) {
-    const edgePick = Math.random();
-    if (edgePick < 0.68) {
-      // Top edge across full width (including slight side overshoot)
-      f.x = -80 + Math.random() * (width + 160);
-      f.y = -18 - Math.random() * 40;
-    } else if (edgePick < 0.84) {
-      // Left edge drifting inward and down
-      f.x = -18 - Math.random() * 30;
-      f.y = -40 + Math.random() * (height * 0.78);
-      f.vx = Math.abs(f.vx) * 0.85 + 16;
-    } else {
-      // Right edge drifting inward and down
-      f.x = width + 18 + Math.random() * 30;
-      f.y = -40 + Math.random() * (height * 0.78);
-      f.vx = -(Math.abs(f.vx) * 0.85 + 16);
-    }
-  }
-
-  function drawNaturalFlake(f, drawX, drawY) {
+  function drawCrystalSnowflake(f, drawX, drawY) {
     ctx.save();
+    ctx.translate(drawX, drawY);
+    ctx.rotate(f.angle);
     ctx.globalAlpha = f.alpha;
 
-    // Soft atmospheric ice glow
-    const glowR = f.radius * 2.5;
-    const grad = ctx.createRadialGradient(drawX, drawY, f.radius * 0.15, drawX, drawY, glowR);
-    grad.addColorStop(0, f.coreColor);
-    grad.addColorStop(0.42, f.haloColor);
-    grad.addColorStop(1, "rgba(147, 197, 253, 0)");
+    const r = f.radius;
 
-    ctx.fillStyle = grad;
+    // Gentle icy aura behind crystal
+    const halo = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r * 1.15);
+    halo.addColorStop(0, f.styleSet.glow);
+    halo.addColorStop(1, "rgba(147, 197, 253, 0)");
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(drawX, drawY, glowR, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sharp icy core
-    ctx.fillStyle = f.coreColor;
-    ctx.beginPath();
-    ctx.arc(drawX, drawY, f.radius, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.strokeStyle = f.styleSet.stroke;
+    ctx.fillStyle = f.styleSet.accent;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
-    // Subtle crisp ice highlight on larger flakes
-    if (f.hasFacet) {
-      ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
-      ctx.lineWidth = 0.8;
+    const cos45 = Math.cos(Math.PI / 4);
+    const sin45 = Math.sin(Math.PI / 4);
+
+    for (let arm = 0; arm < 6; arm++) {
+      ctx.save();
+      ctx.rotate((arm * Math.PI) / 3);
+
+      // Main spoke
+      ctx.lineWidth = Math.max(1.25, r * 0.075);
       ctx.beginPath();
-      ctx.moveTo(drawX - f.radius * 0.65, drawY - f.radius * 0.25);
-      ctx.lineTo(drawX + f.radius * 0.65, drawY + f.radius * 0.25);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
       ctx.stroke();
+
+      ctx.lineWidth = Math.max(1.05, r * 0.058);
+
+      if (f.branchStyle === 0) {
+        // Classic two-tier chevron branches
+        const p1 = -r * 0.42;
+        const l1 = r * 0.34;
+        const p2 = -r * 0.74;
+        const l2 = r * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(0, p1);
+        ctx.lineTo(-l1 * sin45, p1 - l1 * cos45);
+        ctx.moveTo(0, p1);
+        ctx.lineTo(l1 * sin45, p1 - l1 * cos45);
+        ctx.moveTo(0, p2);
+        ctx.lineTo(-l2 * sin45, p2 - l2 * cos45);
+        ctx.moveTo(0, p2);
+        ctx.lineTo(l2 * sin45, p2 - l2 * cos45);
+        ctx.stroke();
+      } else if (f.branchStyle === 1) {
+        // Swept fern/feather forks + tip diamond
+        const p1 = -r * 0.36;
+        const l1 = r * 0.3;
+        const p2 = -r * 0.66;
+        const l2 = r * 0.26;
+        ctx.beginPath();
+        ctx.moveTo(0, p1);
+        ctx.lineTo(-l1 * 0.82, p1 - l1 * 0.56);
+        ctx.moveTo(0, p1);
+        ctx.lineTo(l1 * 0.82, p1 - l1 * 0.56);
+        ctx.moveTo(0, p2);
+        ctx.lineTo(-l2 * 0.72, p2 - l2 * 0.68);
+        ctx.moveTo(0, p2);
+        ctx.lineTo(l2 * 0.72, p2 - l2 * 0.68);
+        ctx.stroke();
+      } else {
+        // Crossbar lattice + delicate side spurs
+        const p1 = -r * 0.52;
+        const l1 = r * 0.28;
+        ctx.beginPath();
+        ctx.moveTo(-l1 * sin45, p1 - l1 * cos45);
+        ctx.lineTo(0, p1 + l1 * 0.35);
+        ctx.lineTo(l1 * sin45, p1 - l1 * cos45);
+        ctx.stroke();
+      }
+
+      // Crisp crystal tip dot
+      ctx.beginPath();
+      ctx.arc(0, -r * 1.03, Math.max(1.3, r * 0.068), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
     }
+
+    // Center crystal ring/hub
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.8, r * 0.12), 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
@@ -279,21 +323,22 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    // Smooth shifting wind gust wave so snow drifts naturally from varying angles
-    const gust = Math.sin(phase * 0.35) * 18 + Math.cos(phase * 0.17) * 10;
+    const breeze = Math.sin(phase * 0.28) * 14;
 
-    for (const f of flakes) {
-      f.x += (f.vx + gust * 0.35) * sec;
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.x += (f.vx + breeze * 0.4) * sec;
       f.y += f.vy * sec;
+      f.angle += f.rotSpeed * sec;
 
-      const flutterX = Math.sin(phase * f.flutterFreq + f.flutterPhase) * f.flutterAmp;
-      const drawX = f.x + flutterX;
+      const drawX = f.x + Math.sin(phase * f.swayFreq + f.swayPhase) * f.swayAmp;
       const drawY = f.y;
 
-      drawNaturalFlake(f, drawX, drawY);
+      drawCrystalSnowflake(f, drawX, drawY);
 
-      if (drawY > height + 36 || drawX < -120 || drawX > width + 120) {
-        respawnFromRandomEdge(f);
+      const pad = f.radius * 2.5 + 24;
+      if (drawY > height + pad || drawX < -pad - 60 || drawX > width + pad + 60) {
+        flakes[i] = createFlake(i, false);
       }
     }
 
