@@ -1125,17 +1125,22 @@
     };
   }
 
+  function setSmoothCoords(el, left, top) {
+    el.style.left = "0px";
+    el.style.top = "0px";
+    el.style.right = "auto";
+    el.style.bottom = "auto";
+    el.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+  }
+
   function applySavedOrDefaultPosition(el) {
     try {
       const raw = localStorage.getItem(POS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.left === "number" && typeof parsed?.top === "number") {
-          el.style.right = "auto";
-          el.style.bottom = "auto";
           const pos = clampPosition(parsed.left, parsed.top, el);
-          el.style.left = pos.left + "px";
-          el.style.top = pos.top + "px";
+          setSmoothCoords(el, pos.left, pos.top);
           return;
         }
       }
@@ -1147,63 +1152,94 @@
     let moved = false;
     let startX = 0;
     let startY = 0;
-    let originLeft = 0;
-    let originTop = 0;
+    let baseLeft = 0;
+    let baseTop = 0;
+    let pendingLeft = 0;
+    let pendingTop = 0;
+    let rafId = null;
     let suppressNextChange = false;
 
-    el.addEventListener("pointerdown", (e) => {
-      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
-      const rect = el.getBoundingClientRect();
-      dragging = true;
-      moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      originLeft = rect.left;
-      originTop = rect.top;
-      el.style.right = "auto";
-      el.style.bottom = "auto";
-      el.style.left = originLeft + "px";
-      el.style.top = originTop + "px";
-      el.style.touchAction = "none";
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-
-    el.addEventListener("pointermove", (e) => {
+    function flushFrame() {
+      rafId = null;
       if (!dragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (!moved && Math.hypot(dx, dy) < 6) return;
-      moved = true;
-      const pos = clampPosition(originLeft + dx, originTop + dy, el);
-      el.style.left = pos.left + "px";
-      el.style.top = pos.top + "px";
-    });
+      const clamped = clampPosition(pendingLeft, pendingTop, el);
+      pendingLeft = clamped.left;
+      pendingTop = clamped.top;
+      setSmoothCoords(el, clamped.left, clamped.top);
+    }
 
-    const finishDrag = (e) => {
+    function onMove(e) {
+      if (!dragging) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      if (!moved) {
+        moved = true;
+        el.style.cursor = "grabbing";
+        el.style.touchAction = "none";
+      }
+      if (e.cancelable) e.preventDefault();
+      pendingLeft = baseLeft + dx;
+      pendingTop = baseTop + dy;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(flushFrame);
+      }
+    }
+
+    function onEnd() {
       if (!dragging) return;
       dragging = false;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      el.style.cursor = "grab";
       el.style.touchAction = "auto";
-      try {
-        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-      } catch (_) {}
+      window.removeEventListener("pointermove", onMove, { passive: false });
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+      window.removeEventListener("touchmove", onMove, { passive: false });
+      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchcancel", onEnd);
 
       if (moved) {
-        const rect = el.getBoundingClientRect();
-        const pos = clampPosition(rect.left, rect.top, el);
-        el.style.left = pos.left + "px";
-        el.style.top = pos.top + "px";
+        const finalPos = clampPosition(pendingLeft, pendingTop, el);
+        setSmoothCoords(el, finalPos.left, finalPos.top);
         try {
-          localStorage.setItem(POS_KEY, JSON.stringify(pos));
+          localStorage.setItem(POS_KEY, JSON.stringify(finalPos));
         } catch (_) {}
         suppressNextChange = true;
         setTimeout(() => {
           suppressNextChange = false;
-        }, 120);
+        }, 140);
       }
-    };
+    }
 
-    el.addEventListener("pointerup", finishDrag);
-    el.addEventListener("pointercancel", finishDrag);
+    function onStart(e) {
+      if (e.type === "pointerdown" && e.pointerType === "mouse" && e.button !== 0) return;
+      const rect = el.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = e.touches ? e.touches[0].clientX : e.clientX;
+      startY = e.touches ? e.touches[0].clientY : e.clientY;
+      baseLeft = rect.left;
+      baseTop = rect.top;
+      pendingLeft = baseLeft;
+      pendingTop = baseTop;
+      setSmoothCoords(el, baseLeft, baseTop);
+
+      window.addEventListener("pointermove", onMove, { passive: false });
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
+      window.addEventListener("touchmove", onMove, { passive: false });
+      window.addEventListener("touchend", onEnd);
+      window.addEventListener("touchcancel", onEnd);
+    }
+
+    el.addEventListener("pointerdown", onStart);
+    el.addEventListener("touchstart", onStart, { passive: true });
 
     el.addEventListener(
       "change",
@@ -1217,10 +1253,12 @@
     );
 
     window.addEventListener("resize", () => {
-      if (el.style.left && el.style.top) {
-        const pos = clampPosition(parseFloat(el.style.left), parseFloat(el.style.top), el);
-        el.style.left = pos.left + "px";
-        el.style.top = pos.top + "px";
+      if (el.style.transform && el.style.transform.includes("translate3d")) {
+        const m = el.style.transform.match(/translate3d\((-?\d+)px,\s*(-?\d+)px/);
+        if (m) {
+          const pos = clampPosition(parseFloat(m[1]), parseFloat(m[2]), el);
+          setSmoothCoords(el, pos.left, pos.top);
+        }
       }
     });
   }
@@ -1230,9 +1268,9 @@
     const select = document.createElement("select");
     select.id = "ui-lang-select";
     select.setAttribute("aria-label", "Interface language");
-    select.title = "Drag to move · Tap or click to change UI language";
+    select.title = "Drag smoothly · Tap or click to change UI language";
     select.style.cssText =
-      "position:fixed;right:14px;bottom:14px;z-index:9999;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:#0f172a;color:#f8fafc;font-size:12px;font-weight:600;cursor:grab;box-shadow:0 4px 12px rgba(0,0,0,0.2);user-select:none;-webkit-user-select:none;";
+      "position:fixed;right:14px;bottom:14px;z-index:9999;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:#0f172a;color:#f8fafc;font-size:12px;font-weight:600;cursor:grab;box-shadow:0 4px 12px rgba(0,0,0,0.2);user-select:none;-webkit-user-select:none;will-change:transform;";
 
     [
       { val: "en", label: "EN (Main)" },
