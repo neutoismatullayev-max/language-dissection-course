@@ -7,44 +7,34 @@
       return {
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(219,234,254,0.46) 55%, rgba(196,181,253,0.36))",
         border: "rgba(147, 197, 253, 0.78)",
-        shadow: "0 6px 18px rgba(59, 130, 246, 0.16), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        snowStroke: "rgba(147, 197, 253, 0.65)",
-        snowFill: "rgba(240, 249, 255, 0.85)"
+        shadow: "0 6px 18px rgba(59, 130, 246, 0.16), inset 0 1px 1.5px rgba(255,255,255,0.95)"
       };
     }
     if (pathname.includes("reading") || pathname.includes("writing") || pathname.includes("article")) {
       return {
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(204,251,241,0.48) 55%, rgba(186,230,253,0.36))",
         border: "rgba(94, 234, 212, 0.78)",
-        shadow: "0 6px 18px rgba(20, 184, 166, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        snowStroke: "rgba(125, 211, 252, 0.65)",
-        snowFill: "rgba(248, 250, 252, 0.88)"
+        shadow: "0 6px 18px rgba(20, 184, 166, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)"
       };
     }
     if (pathname.includes("mentor") || pathname.includes("dissection")) {
       return {
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(243,232,255,0.48) 55%, rgba(252,231,243,0.38))",
         border: "rgba(216, 180, 254, 0.8)",
-        shadow: "0 6px 18px rgba(139, 92, 246, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        snowStroke: "rgba(196, 181, 253, 0.62)",
-        snowFill: "rgba(250, 245, 255, 0.88)"
+        shadow: "0 6px 18px rgba(139, 92, 246, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)"
       };
     }
     if (pathname.includes("words") || pathname.includes("cambridge") || pathname.includes("lessons")) {
       return {
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(254,243,199,0.5) 55%, rgba(224,242,254,0.38))",
         border: "rgba(253, 211, 77, 0.8)",
-        shadow: "0 6px 18px rgba(217, 119, 6, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        snowStroke: "rgba(186, 230, 253, 0.68)",
-        snowFill: "rgba(255, 255, 255, 0.9)"
+        shadow: "0 6px 18px rgba(217, 119, 6, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)"
       };
     }
     return {
       bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(224,231,255,0.46) 55%, rgba(204,251,241,0.36))",
       border: "rgba(165, 180, 252, 0.78)",
-      shadow: "0 6px 18px rgba(79, 70, 229, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-      snowStroke: "rgba(165, 216, 255, 0.65)",
-      snowFill: "rgba(248, 250, 252, 0.88)"
+      shadow: "0 6px 18px rgba(79, 70, 229, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)"
     };
   }
 
@@ -125,7 +115,7 @@
     height: "100vh",
     zIndex: "0",
     pointerEvents: "none",
-    opacity: "0.9"
+    opacity: "0.95"
   });
 
   Array.from(document.body.children).forEach((el) => {
@@ -150,27 +140,75 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  const flakes = Array.from({ length: 24 }, (_, i) => {
-    const tier = i % 3;
-    const radius = tier === 0 ? 22 + (i % 4) * 5 : tier === 1 ? 14 + (i % 3) * 3 : 8 + (i % 3) * 2;
+  // Deterministic pseudo-random helper so flake distribution feels organic yet consistent
+  function rand(seed) {
+    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  const flakeCount = 135;
+  const flakes = Array.from({ length: flakeCount }, (_, i) => {
+    const r1 = rand(i + 1.1);
+    const r2 = rand(i + 2.7);
+    const r3 = rand(i + 4.3);
+    const r4 = rand(i + 6.9);
+    const r5 = rand(i + 9.2);
+
+    // Depth layer: 0 = distant sharp mist, 1 = mid crisp flakes, 2 = large foreground flakes
+    const layer = r1 < 0.45 ? 0 : r1 < 0.8 ? 1 : 2;
+    const radius =
+      layer === 2
+        ? 4.2 + r2 * 4.6
+        : layer === 1
+        ? 2.4 + r2 * 2.2
+        : 1.2 + r2 * 1.3;
+
+    // Mix of cross-breeze left-to-right and right-to-left drifts plus gravity
+    const sideBias = (r3 - 0.5) * 2; // -1 (leftward) to +1 (rightward)
+    const vx = sideBias * (layer === 2 ? 44 : layer === 1 ? 30 : 18) + (r4 - 0.5) * 16;
+    const vy = (layer === 2 ? 46 : layer === 1 ? 33 : 22) + r5 * 24;
+
+    const blueMix = r4;
+    const coreColor =
+      blueMix > 0.65
+        ? "rgba(219, 239, 255, 0.96)"
+        : blueMix > 0.3
+        ? "rgba(238, 248, 255, 0.95)"
+        : "rgba(252, 254, 255, 0.94)";
+
+    const haloColor =
+      blueMix > 0.5
+        ? "rgba(125, 196, 255, 0.34)"
+        : "rgba(186, 226, 255, 0.24)";
+
     return {
-      xRatio: ((i * 0.173) + 0.05) % 1,
-      yRatio: ((i * 0.237) + 0.04) % 1,
+      x: r2 * 1440,
+      y: r3 * 900,
       radius,
-      fallSpeed: tier === 0 ? 18 + (i % 3) * 4 : tier === 1 ? 26 + (i % 3) * 5 : 34 + (i % 3) * 6,
-      swayAmp: tier === 0 ? 22 + (i % 3) * 6 : 14 + (i % 3) * 4,
-      swayFreq: 0.45 + (i % 4) * 0.14,
-      rotSpeed: ((i % 2 === 0 ? 1 : -1) * (0.14 + (i % 4) * 0.05)),
-      angle: (i * 0.78) % (Math.PI * 2),
-      seed: i * 1.37,
-      alpha: tier === 0 ? 0.34 : tier === 1 ? 0.26 : 0.2
+      vx,
+      vy,
+      flutterAmp: (layer === 2 ? 14 : layer === 1 ? 9 : 5) * (0.6 + r5 * 0.8),
+      flutterFreq: 0.7 + r4 * 1.3,
+      flutterPhase: r1 * Math.PI * 2,
+      alpha: layer === 2 ? 0.58 + r5 * 0.22 : layer === 1 ? 0.42 + r5 * 0.2 : 0.26 + r5 * 0.16,
+      coreColor,
+      haloColor,
+      hasFacet: layer >= 1 && r3 > 0.38
     };
   });
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const prevW = width || window.innerWidth || 1280;
+    const prevH = height || window.innerHeight || 720;
     width = window.innerWidth || document.documentElement.clientWidth || 1280;
     height = window.innerHeight || document.documentElement.clientHeight || 720;
+
+    for (const f of flakes) {
+      f.x = (f.x / Math.max(1, prevW)) * width;
+      f.y = (f.y / Math.max(1, prevH)) * height;
+    }
+
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -179,71 +217,56 @@
   resize();
   window.addEventListener("resize", resize, { passive: true });
 
-  function drawSnowflake(flake, cx, cy) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(flake.angle);
-    ctx.globalAlpha = flake.alpha;
-
-    const r = flake.radius;
-    const softGlow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.25);
-    softGlow.addColorStop(0, palette.snowFill);
-    softGlow.addColorStop(0.65, "rgba(224, 242, 254, 0.22)");
-    softGlow.addColorStop(1, "rgba(224, 242, 254, 0)");
-
-    ctx.fillStyle = softGlow;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = palette.snowStroke;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = Math.max(1.2, r * 0.075);
-
-    for (let arm = 0; arm < 6; arm++) {
-      ctx.save();
-      ctx.rotate((arm * Math.PI) / 3);
-
-      // Main crystal stem
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -r);
-      ctx.stroke();
-
-      // Primary and secondary symmetric branches
-      const b1Pos = -r * 0.42;
-      const b1Len = r * 0.34;
-      const b2Pos = -r * 0.72;
-      const b2Len = r * 0.22;
-
-      ctx.lineWidth = Math.max(1, r * 0.055);
-      ctx.beginPath();
-      ctx.moveTo(0, b1Pos);
-      ctx.lineTo(-b1Len * Math.sin(Math.PI / 4), b1Pos - b1Len * Math.cos(Math.PI / 4));
-      ctx.moveTo(0, b1Pos);
-      ctx.lineTo(b1Len * Math.sin(Math.PI / 4), b1Pos - b1Len * Math.cos(Math.PI / 4));
-
-      ctx.moveTo(0, b2Pos);
-      ctx.lineTo(-b2Len * Math.sin(Math.PI / 4), b2Pos - b2Len * Math.cos(Math.PI / 4));
-      ctx.moveTo(0, b2Pos);
-      ctx.lineTo(b2Len * Math.sin(Math.PI / 4), b2Pos - b2Len * Math.cos(Math.PI / 4));
-      ctx.stroke();
-
-      // Delicate tip accent
-      ctx.fillStyle = palette.snowFill;
-      ctx.beginPath();
-      ctx.arc(0, -r * 1.02, Math.max(1.2, r * 0.065), 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
+  function respawnFromRandomEdge(f) {
+    const edgePick = Math.random();
+    if (edgePick < 0.68) {
+      // Top edge across full width (including slight side overshoot)
+      f.x = -80 + Math.random() * (width + 160);
+      f.y = -18 - Math.random() * 40;
+    } else if (edgePick < 0.84) {
+      // Left edge drifting inward and down
+      f.x = -18 - Math.random() * 30;
+      f.y = -40 + Math.random() * (height * 0.78);
+      f.vx = Math.abs(f.vx) * 0.85 + 16;
+    } else {
+      // Right edge drifting inward and down
+      f.x = width + 18 + Math.random() * 30;
+      f.y = -40 + Math.random() * (height * 0.78);
+      f.vx = -(Math.abs(f.vx) * 0.85 + 16);
     }
+  }
 
-    // Center crystal hub
-    ctx.fillStyle = palette.snowFill;
+  function drawNaturalFlake(f, drawX, drawY) {
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+
+    // Soft atmospheric ice glow
+    const glowR = f.radius * 2.5;
+    const grad = ctx.createRadialGradient(drawX, drawY, f.radius * 0.15, drawX, drawY, glowR);
+    grad.addColorStop(0, f.coreColor);
+    grad.addColorStop(0.42, f.haloColor);
+    grad.addColorStop(1, "rgba(147, 197, 253, 0)");
+
+    ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1.6, r * 0.11), 0, Math.PI * 2);
+    ctx.arc(drawX, drawY, glowR, 0, Math.PI * 2);
     ctx.fill();
+
+    // Sharp icy core
+    ctx.fillStyle = f.coreColor;
+    ctx.beginPath();
+    ctx.arc(drawX, drawY, f.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle crisp ice highlight on larger flakes
+    if (f.hasFacet) {
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(drawX - f.radius * 0.65, drawY - f.radius * 0.25);
+      ctx.lineTo(drawX + f.radius * 0.65, drawY + f.radius * 0.25);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
@@ -251,22 +274,27 @@
   function render(now) {
     const dt = Math.min(34, Math.max(0, now - lastTime));
     lastTime = now;
-    phase += dt / 1000;
+    const sec = dt / 1000;
+    phase += sec;
 
     ctx.clearRect(0, 0, width, height);
 
-    const margin = 48;
-    for (const flake of flakes) {
-      flake.yRatio += (flake.fallSpeed * (dt / 1000)) / Math.max(1, height);
-      flake.angle += flake.rotSpeed * (dt / 1000);
+    // Smooth shifting wind gust wave so snow drifts naturally from varying angles
+    const gust = Math.sin(phase * 0.35) * 18 + Math.cos(phase * 0.17) * 10;
 
-      if (flake.yRatio * height > height + margin) {
-        flake.yRatio = -margin / Math.max(1, height);
+    for (const f of flakes) {
+      f.x += (f.vx + gust * 0.35) * sec;
+      f.y += f.vy * sec;
+
+      const flutterX = Math.sin(phase * f.flutterFreq + f.flutterPhase) * f.flutterAmp;
+      const drawX = f.x + flutterX;
+      const drawY = f.y;
+
+      drawNaturalFlake(f, drawX, drawY);
+
+      if (drawY > height + 36 || drawX < -120 || drawX > width + 120) {
+        respawnFromRandomEdge(f);
       }
-
-      const cx = flake.xRatio * width + Math.sin(phase * flake.swayFreq + flake.seed) * flake.swayAmp;
-      const cy = flake.yRatio * height;
-      drawSnowflake(flake, cx, cy);
     }
 
     requestAnimationFrame(render);
