@@ -127,29 +127,33 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  // Soft storm & sky clouds drifting in the background
-  const clouds = [
-    { xRatio: 0.14, yRatio: 0.16, scale: 1.25, speed: 18, alpha: 0.22, tint: "186, 230, 253" },
-    { xRatio: 0.48, yRatio: 0.24, scale: 1.45, speed: 24, alpha: 0.18, tint: "191, 219, 254" },
-    { xRatio: 0.82, yRatio: 0.18, scale: 1.15, speed: 15, alpha: 0.20, tint: "165, 180, 252" },
-    { xRatio: 0.30, yRatio: 0.60, scale: 1.35, speed: 26, alpha: 0.15, tint: "186, 230, 253" },
-    { xRatio: 0.72, yRatio: 0.72, scale: 1.50, speed: 21, alpha: 0.16, tint: "191, 219, 254" }
-  ];
+  // Fuller cloud banks drifting left-to-right with organic wind shifts
+  const clouds = Array.from({ length: 11 }, (_, i) => ({
+    xRatio: ((i * 0.19) % 1.05),
+    yRatio: 0.08 + ((i * 0.17) % 0.66),
+    scale: 0.95 + (i % 4) * 0.24,
+    baseSpeed: 16 + (i % 5) * 7,
+    gustPhase: Math.random() * Math.PI * 2,
+    gustFreq: 0.22 + (i % 3) * 0.11,
+    bobAmp: 10 + (i % 4) * 5,
+    alpha: 0.16 + (i % 3) * 0.05,
+    tint: i % 3 === 0 ? "186, 230, 253" : i % 3 === 1 ? "191, 219, 254" : "224, 242, 254"
+  }));
 
   // Fog / mist puffs drifting with the storm
-  const fogPuffs = Array.from({ length: 14 }, (_, i) => ({
+  const fogPuffs = Array.from({ length: 16 }, (_, i) => ({
     x: 80 + ((i * 197) % 1120),
-    y: 70 + ((i * 131) % 580),
+    y: 50 + ((i * 113) % 500),
     r: 55 + (i % 4) * 26,
-    vx: 22 + (i % 4) * 9,
-    vy: 8 + (i % 3) * 6,
+    vx: 20 + (i % 4) * 9,
+    vy: 7 + (i % 3) * 5,
     alpha: 0.08 + (i % 3) * 0.025,
     tint: i % 2 === 0 ? "219, 234, 254" : "186, 230, 253"
   }));
 
   const collisionBursts = [];
 
-  // Crisp, fine-branched needle-tipped dendrite crystal sprite (cleaner, less bulky than heavy rosette plates)
+  // Crisp, fine-branched needle-tipped dendrite crystal sprite
   function buildFineDendriteSprite(sizePx, styleIdx) {
     const pad = Math.ceil(sizePx * 0.22);
     const dim = sizePx + pad * 2;
@@ -190,7 +194,6 @@
     octx.lineCap = "round";
     octx.lineJoin = "miter";
 
-    // Delicate inner hexagon
     octx.beginPath();
     for (let k = 0; k < 6; k++) {
       const a = (k * Math.PI) / 3 - Math.PI / 2;
@@ -207,12 +210,10 @@
     octx.lineWidth = Math.max(1.0, r * 0.022);
     octx.stroke();
 
-    // Six fine-branched dendrite arms with sharp pointed tips
     for (let arm = 0; arm < 6; arm++) {
       octx.save();
       octx.rotate((arm * Math.PI) / 3);
 
-      // Main spine
       octx.strokeStyle = pal.stroke;
       octx.lineWidth = Math.max(1.15, r * 0.026);
       octx.beginPath();
@@ -220,7 +221,6 @@
       octx.lineTo(0, -r * 0.86);
       octx.stroke();
 
-      // Sharp pointed needle tip
       const tipW = Math.max(1.1, r * 0.068);
       octx.fillStyle = pal.tip;
       octx.beginPath();
@@ -230,7 +230,6 @@
       octx.closePath();
       octx.fill();
 
-      // Delicate fern/dendrite side branches
       const branches = [
         { y: -r * 0.34, span: r * 0.33, tilt: 0.56 },
         { y: -r * 0.56, span: r * 0.28, tilt: 0.62 },
@@ -250,7 +249,6 @@
         octx.lineTo(dx, br.y + dy);
         octx.stroke();
 
-        // Fine sub-needles
         const mx = dx * 0.55;
         const my = dy * 0.55;
         const tw = br.span * 0.36;
@@ -264,7 +262,6 @@
         octx.lineWidth = Math.max(1.0, r * 0.022);
       }
 
-      // Crisp inner frost highlight
       octx.strokeStyle = pal.highlight;
       octx.lineWidth = Math.max(0.65, r * 0.012);
       octx.beginPath();
@@ -287,9 +284,9 @@
 
   const eddies = Array.from({ length: 5 }, (_, i) => ({
     xRatio: 0.18 + i * 0.17,
-    yRatio: 0.22 + ((i * 37) % 58) / 100,
+    yRatio: 0.20 + ((i * 37) % 52) / 100,
     rx: 230 + (i % 3) * 65,
-    ry: 120 + (i % 2) * 40,
+    ry: 115 + (i % 2) * 38,
     dir: i % 2 === 0 ? 1 : -1,
     spinSpeed: 1.2 + (i % 4) * 0.35,
     driftSpeed: (i % 2 === 0 ? 1 : -1) * (35 + (i % 3) * 16)
@@ -308,30 +305,22 @@
         ? 0.28 + Math.random() * 0.14
         : 0.20 + Math.random() * 0.10;
 
-    const randDirX = (Math.random() - 0.3) * 250;
-    const randFallY = 38 + Math.random() * 110;
+    const randDirX = 35 + Math.random() * 190;
+    const randFallY = 38 + Math.random() * 105;
 
     const w = Math.max(320, width);
     const h = Math.max(240, height);
 
-    // Spawn well inside the viewport away from top-left corner pins on initial load
     let x = 95 + Math.random() * Math.max(120, w - 150);
-    let y = 85 + Math.random() * Math.max(120, h - 140);
+    let y = 75 + Math.random() * Math.max(100, h * 0.72);
 
     if (!randomStart) {
-      const edge = Math.floor(Math.random() * 4);
-      if (edge === 0) {
-        x = 60 + Math.random() * Math.max(80, w - 80);
+      if (Math.random() < 0.65) {
+        x = 50 + Math.random() * Math.max(80, w - 70);
         y = -50 - Math.random() * 60;
-      } else if (edge === 1) {
-        x = -55 - Math.random() * 80;
-        y = 70 + Math.random() * Math.max(80, h - 70);
-      } else if (edge === 2) {
-        x = w + 55 + Math.random() * 80;
-        y = Math.random() * h;
       } else {
-        x = 60 + Math.random() * Math.max(80, w - 80);
-        y = -45 - Math.random() * 50;
+        x = -55 - Math.random() * 80;
+        y = 40 + Math.random() * Math.max(80, h * 0.75);
       }
     }
 
@@ -351,12 +340,22 @@
       angle: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.85 + Math.random() * 2.3),
       eddyIdx: index % eddies.length,
-      alpha: sizeTier === 0 ? 0.72 + Math.random() * 0.18 : 0.58 + Math.random() * 0.22,
+      baseAlpha: sizeTier === 0 ? 0.72 + Math.random() * 0.18 : 0.58 + Math.random() * 0.22,
       hitCooldown: 0
     };
   }
 
   const flakes = Array.from({ length: 90 }, (_, i) => createRandomFlake(i, true));
+
+  // Fade flakes smoothly near the bottom "ground" zone so they look subtle/dissolving on the surface
+  function getGroundFadeFactor(y) {
+    const groundStart = height * 0.76;
+    const groundEnd = height * 0.98;
+    if (y <= groundStart) return 1;
+    if (y >= groundEnd) return 0.08;
+    const t = (y - groundStart) / Math.max(1, groundEnd - groundStart);
+    return 1 - t * 0.92;
+  }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -389,18 +388,18 @@
     ctx.globalAlpha = c.alpha;
 
     const puffs = [
-      { dx: -72, dy: 12, r: 46 },
-      { dx: -30, dy: -8, r: 60 },
-      { dx: 18,  dy: -14, r: 66 },
-      { dx: 66,  dy: 4,  r: 52 },
-      { dx: 104, dy: 16, r: 38 },
-      { dx: 0,   dy: 16, r: 58 }
+      { dx: -76, dy: 12, r: 46 },
+      { dx: -34, dy: -8, r: 60 },
+      { dx: 12,  dy: -16, r: 68 },
+      { dx: 58,  dy: 2,  r: 54 },
+      { dx: 98,  dy: 14, r: 40 },
+      { dx: -8,  dy: 16, r: 58 }
     ];
 
     for (const p of puffs) {
       const grad = ctx.createRadialGradient(p.dx, p.dy - p.r * 0.2, p.r * 0.15, p.dx, p.dy, p.r);
-      grad.addColorStop(0, `rgba(${c.tint}, 0.85)`);
-      grad.addColorStop(0.65, `rgba(${c.tint}, 0.42)`);
+      grad.addColorStop(0, `rgba(${c.tint}, 0.88)`);
+      grad.addColorStop(0.65, `rgba(${c.tint}, 0.44)`);
       grad.addColorStop(1, `rgba(${c.tint}, 0)`);
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -419,12 +418,14 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    // 1. Soft drifting clouds
+    // 1. More clouds drifting left-to-right with organic wind variation
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
-      const span = width + 320;
-      const cx = (((c.xRatio * width + phase * c.speed) % span) + span) % span - 160;
-      const cy = c.yRatio * height + Math.sin(phase * 0.45 + i * 1.4) * 16;
+      const windWave = 1 + Math.sin(phase * c.gustFreq + c.gustPhase) * 0.35;
+      const span = width + 340;
+      const travel = phase * c.baseSpeed * windWave + Math.sin(phase * 0.35 + i) * 28;
+      const cx = (((c.xRatio * width + travel) % span) + span) % span - 170;
+      const cy = c.yRatio * height + Math.sin(phase * 0.48 + i * 1.35) * c.bobAmp;
       drawCloudBank(c, cx, cy);
     }
 
@@ -436,8 +437,9 @@
       if (p.x > width + p.r * 1.5) p.x = -p.r * 1.5;
       if (p.y > height + p.r * 1.5) p.y = -p.r * 1.5;
 
+      const groundFade = getGroundFadeFactor(p.y);
       const grad = ctx.createRadialGradient(p.x, p.y, p.r * 0.1, p.x, p.y, p.r);
-      grad.addColorStop(0, `rgba(${p.tint}, ${p.alpha})`);
+      grad.addColorStop(0, `rgba(${p.tint}, ${p.alpha * groundFade})`);
       grad.addColorStop(1, `rgba(${p.tint}, 0)`);
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -539,7 +541,8 @@
       }
       const t = burst.life / burst.maxLife;
       const curR = burst.r + (burst.maxR - burst.r) * t;
-      const alpha = (1 - t) * 0.24;
+      const groundFade = getGroundFadeFactor(burst.y);
+      const alpha = (1 - t) * 0.24 * groundFade;
 
       const grad = ctx.createRadialGradient(burst.x, burst.y, curR * 0.1, burst.x, burst.y, curR);
       grad.addColorStop(0, `rgba(224, 242, 254, ${alpha})`);
@@ -551,17 +554,18 @@
       ctx.fill();
     }
 
-    // 5. Draw fine dendrite crystals & recycle offscreen flakes
+    // 5. Draw fine dendrite crystals with ground-level fade & recycle offscreen flakes
     const margin = 130;
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
       const spr = crystalSprites[f.spriteIdx] || crystalSprites[0];
+      const groundFade = getGroundFadeFactor(f.y);
 
       ctx.save();
       ctx.translate(f.x, f.y);
       ctx.rotate(f.angle);
       ctx.scale(f.scale, f.scale);
-      ctx.globalAlpha = f.alpha;
+      ctx.globalAlpha = f.baseAlpha * groundFade;
       ctx.drawImage(spr, -spr.width / 2, -spr.height / 2);
       ctx.restore();
 
