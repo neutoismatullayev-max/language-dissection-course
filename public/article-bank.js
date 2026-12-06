@@ -85,25 +85,23 @@
       .isf-art-popover { position: fixed; z-index: 9999; max-width: 300px; background: #0f172a; color: #f8fafc; padding: 10px 12px; border-radius: 10px; box-shadow: 0 10px 25px rgba(15,23,42,0.28); font-size: 12px; line-height: 1.45; }
 
       @media (max-width: 820px) {
-        #article-bank-root [style*="display:flex"],
-        #article-bank-root [style*="display: flex"],
-        #reading-bank-root [style*="display:flex"],
-        #reading-bank-root [style*="display: flex"],
-        #writing-bank-root [style*="display:flex"],
-        #writing-bank-root [style*="display: flex"] {
-          flex-wrap: wrap !important;
+        .isf-art-shell { padding: 0 12px 104px !important; }
+        .isf-art-layout-grid {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 16px !important;
         }
-        #article-bank-root [style*="flex:1"],
-        #article-bank-root [style*="flex: 1"],
-        #reading-bank-root [style*="flex:1"],
-        #reading-bank-root [style*="flex: 1"],
-        #writing-bank-root [style*="flex:1"],
-        #writing-bank-root [style*="flex: 1"] {
-          flex: 1 1 100% !important;
-          min-width: 100% !important;
+        .isf-art-layout-grid > * {
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 0 !important;
+          flex: 1 1 auto !important;
         }
         .isf-art-main-row { flex-direction: column; }
         .isf-art-primary-col, .isf-art-side-col { flex: 1 1 100%; max-width: 100%; width: 100%; }
+      }
+      @media (max-width: 640px) {
+        .isf-art-share-menu { left: 0 !important; right: auto !important; min-width: 160px !important; }
       }
     `;
     document.head.appendChild(style);
@@ -302,8 +300,7 @@
       const shareTitle = encodeURIComponent(current.title || "Article Study");
 
       host.innerHTML = `
-        <section style="max-width:1100px;
-      enhanceRenderedArticleView(host);margin:24px auto 32px;padding:0 16px 88px;">
+        <section class="isf-art-shell" style="max-width:1100px;margin:20px auto 32px;padding:0 14px 96px;">
           <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;box-shadow:0 4px 16px rgba(15,23,42,0.04);">
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -314,7 +311,7 @@
               <div style="position:relative;">
                 <button type="button" id="art-share-btn" style="padding:6px 12px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">Share ▾</button>
                 ${shareOpen ? `
-                  <div style="position:absolute;right:0;top:36px;z-index:50;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.12);padding:6px;display:grid;gap:4px;min-width:150px;font-size:0.82rem;">
+                  <div class="isf-art-share-menu" style="position:absolute;right:0;top:36px;z-index:50;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.12);padding:6px;display:grid;gap:4px;min-width:150px;font-size:0.82rem;">
                     <a href="https://t.me/share/url?url=${pageUrl}&text=${shareTitle}" target="_blank" rel="noopener" style="padding:6px 8px;color:#0f172a;text-decoration:none;border-radius:5px;">Telegram</a>
                     <a href="https://api.whatsapp.com/send?text=${shareTitle}%20${pageUrl}" target="_blank" rel="noopener" style="padding:6px 8px;color:#0f172a;text-decoration:none;border-radius:5px;">WhatsApp</a>
                     <a href="https://twitter.com/intent/tweet?text=${shareTitle}&url=${pageUrl}" target="_blank" rel="noopener" style="padding:6px 8px;color:#0f172a;text-decoration:none;border-radius:5px;">X (Twitter)</a>
@@ -326,7 +323,7 @@
 
             ${statusMsg ? `<div style="margin-bottom:12px;padding:8px 12px;background:#fef2f2;color:#b91c1c;border-radius:8px;font-size:0.84rem;">${statusMsg}</div>` : ""}
 
-            <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start;">
+            <div class="isf-art-layout-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start;">
               <div>
                 ${current.hero_image_url ? `
                   <img src="${current.hero_image_url}" alt="${current.title}" style="width:100%;max-height:290px;object-fit:cover;border-radius:12px;margin-bottom:16px;border:1px solid #e2e8f0;" />
@@ -357,7 +354,7 @@
                 </div>
               </div>
 
-              <aside style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;display:grid;gap:10px;">
+              <aside class="isf-art-sidebar" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;">
                 <strong style="font-size:0.88rem;color:#0f172a;">More Posts</strong>
                 ${articles.map((a) => `
                   <button type="button" data-pick-art="${a.id}" style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid ${a.id === current.id ? "#0284c7" : "#e2e8f0"};background:${a.id === current.id ? "#eff6ff" : "#ffffff"};cursor:pointer;">
@@ -370,6 +367,7 @@
           </div>
         </section>
       `;
+      enhanceRenderedArticleView(host);
 
       host.querySelector("#art-share-btn").addEventListener("click", () => {
         shareOpen = !shareOpen;
