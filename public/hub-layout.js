@@ -703,7 +703,53 @@
         </div>
         <div id="isf-menu-admin-msg" class="isf-menu-admin-msg"></div>
       </div>
+      <div class="isf-menu-admin-box" id="isf-app-updates-box">
+        <div class="isf-menu-admin-title">App &amp; Updates</div>
+        <div id="isf-app-platform-note" style="font-size:0.78rem;margin-bottom:8px;line-height:1.4;"></div>
+        <div id="isf-app-version-info" style="font-size:0.76rem;opacity:0.85;margin-bottom:8px;">Build: v1.0.0 (code 1)</div>
+        <div id="isf-app-apk-actions" style="display:flex;flex-direction:column;gap:6px;">
+          <a id="isf-app-download-apk" href="/student-analyzer.apk" download="student-analyzer.apk" class="isf-menu-admin-btn" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;">Download Android APK</a>
+          <button type="button" id="isf-app-check-update" class="isf-menu-admin-btn lock">Check for Updates</button>
+        </div>
+        <div id="isf-app-update-msg" class="isf-menu-admin-msg"></div>
+      </div>
     `;
+
+    const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const platformNote = drawer.querySelector("#isf-app-platform-note");
+    const apkActions = drawer.querySelector("#isf-app-apk-actions");
+    const versionInfo = drawer.querySelector("#isf-app-version-info");
+    const checkBtn = drawer.querySelector("#isf-app-check-update");
+    const updateMsg = drawer.querySelector("#isf-app-update-msg");
+
+    if (isAppleMobile) {
+      if (apkActions) apkActions.style.display = "none";
+      if (platformNote) platformNote.textContent = "iPhone/iOS detected: use the web app directly here. Android APK downloads are hidden on iOS.";
+    } else if (platformNote) {
+      platformNote.textContent = "Download the Android APK or check for new app releases.";
+    }
+
+    if (checkBtn) {
+      checkBtn.addEventListener("click", async () => {
+        if (updateMsg) updateMsg.textContent = "Checking release info...";
+        try {
+          const res = await fetch("/app-version.json?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (versionInfo && data.versionName && data.versionCode != null) {
+            versionInfo.textContent = "Latest: v" + data.versionName + " (code " + data.versionCode + ")";
+          }
+          if (updateMsg) {
+            updateMsg.textContent = isAppleMobile
+              ? "Web app is up to date on iOS (v" + (data.versionName || "1.0.0") + ")."
+              : (data.notes || "Latest APK ready at /student-analyzer.apk");
+          }
+        } catch (_) {
+          if (updateMsg) updateMsg.textContent = "Using current release v1.0.0 (code 1).";
+        }
+      });
+    }
 
     document.body.prepend(drawer);
     document.body.prepend(backdrop);

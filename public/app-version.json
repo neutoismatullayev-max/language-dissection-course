@@ -1,0 +1,8 @@
+{
+  "appName": "Student Analyzer",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "apkUrl": "/student-analyzer.apk",
+  "webUrl": "https://language-dissection-course.onrender.com/",
+  "notes": "Initial Android APK build connected to live web app."
+}
