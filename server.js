@@ -2366,23 +2366,22 @@ app.get("/api/dictionary", async (req, res) => {
     return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
   }
 
-  const prompt = `Act as an advanced lexicographer writing a complete, self-contained dictionary entry by yourself for the English lookup: "${q}", grounded in Cambridge Dictionary and Merriam-Webster definitions, usage notes, and lexical standards.
-Always cite Cambridge Dictionary and Merriam-Webster as the reference sources for the entry. Handle any standard word, spoken/colloquial expression, idiom, or newly coined term/neologism with clear, accurate definitions, CEFR level, UK/US IPA, parts of speech, realistic example sentences in "examples" for every sense, idioms/collocations, and synonyms. Include "sources": ["Cambridge Dictionary", "Merriam-Webster"] in the JSON.
+  const prompt = `Look up and verify natural, realistic dictionary information from Cambridge Dictionary and Merriam-Webster (and reliable reference sources) for the English lookup: "${q}".
+Do not invent artificial CEFR level tags. Provide accurate, natural definitions, parts of speech, UK/US IPA pronunciations, clear definitions for each sense, and realistic, natural example sentences in "examples" for every sense, plus idioms/collocations, synonyms, and related browse terms.
+Include "sources": ["Cambridge Dictionary", "Merriam-Webster"] in the JSON.
 Return ONLY valid JSON matching this exact structure:
 {
   "word": "${q}",
-  "cefr": "A1|A2|B1|B2|C1|C2",
   "uk": "/UK IPA/",
   "us": "/US IPA/",
   "sections": [
     {
       "pos": "noun [C]|adjective|verb [T]|adverb|idiom|slang|coinage",
       "label": "optional short sense label in caps like (NOT SHARP) or (SPOKEN)",
-      "cefr": "optional sense CEFR like C2",
       "senses": [
         {
-          "def": "Clear definition in Cambridge style",
-          "examples": ["Realistic Cambridge-style example sentence 1 using the word naturally", "Realistic Cambridge-style example sentence 2"]
+          "def": "Clear, natural definition grounded in Cambridge Dictionary / Merriam-Webster",
+          "examples": ["Natural, realistic example sentence 1 using the term", "Natural, realistic example sentence 2 using the term"]
         }
       ],
       "related": ["related word or collocation"]
@@ -2402,6 +2401,7 @@ Return ONLY valid JSON matching this exact structure:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }],
           generationConfig: { responseMimeType: "application/json" }
         })
       }
@@ -2413,8 +2413,10 @@ Return ONLY valid JSON matching this exact structure:
     }
 
     const gData = await gRes.json();
-    const rawJson = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const parsed = JSON.parse(rawJson);
+    const parts = gData?.candidates?.[0]?.content?.parts || [];
+    const rawJson = parts.map((p) => p?.text || "").join("").trim();
+    const cleanedJson = rawJson.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+    const parsed = JSON.parse(cleanedJson);
 
     if (!parsed || !Array.isArray(parsed.sections) || !parsed.sections.length) {
       return res.status(404).json({ error: "No definition found" });
@@ -2422,16 +2424,18 @@ Return ONLY valid JSON matching this exact structure:
 
     return res.json({
       word: parsed.word || q,
-      cefr: parsed.cefr || "C1",
-      uk: parsed.uk || `/${q}/`,
-      us: parsed.us || `/${q}/`,
+      uk: parsed.uk || "",
+      us: parsed.us || "",
       sections: parsed.sections,
-      idioms: Array.isArray(parsed.idioms) ? parsed.idioms.slice(0, 10) : [],
-      synonyms: Array.isArray(parsed.synonyms) ? parsed.synonyms.slice(0, 12) : [],
-      browse: Array.isArray(parsed.browse) ? parsed.browse.slice(0, 10) : []
+      idioms: Array.isArray(parsed.idioms) ? parsed.idioms : [],
+      synonyms: Array.isArray(parsed.synonyms) ? parsed.synonyms : [],
+      browse: Array.isArray(parsed.browse) ? parsed.browse : [],
+      sources: Array.isArray(parsed.sources) && parsed.sources.length
+        ? parsed.sources
+        : ["Cambridge Dictionary", "Merriam-Webster"]
     });
   } catch (err) {
-    return res.status(500).json({ error: "Failed to parse Gemini dictionary entry" });
+    return res.status(500).json({ error: err.message || "Dictionary lookup failed" });
   }
 });
 
