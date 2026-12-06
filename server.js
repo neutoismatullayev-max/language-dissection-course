@@ -2328,8 +2328,8 @@ app.get("/api/dictionary", async (req, res) => {
     return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
   }
 
-  const prompt = `Act as an advanced lexicographer formatting an ad-free Cambridge Dictionary style entry for the English lookup: "${q}".
-Handle any standard word, spoken/colloquial expression, idiom, or newly coined term/neologism with clear, accurate definitions and advanced vocabulary precision. Every single sense MUST include 1 to 2 realistic example sentences in "examples".
+  const prompt = `Act as an advanced lexicographer writing a complete, self-contained dictionary entry by yourself for the English lookup: "${q}", grounded in Cambridge Dictionary and Merriam-Webster definitions, usage notes, and lexical standards.
+Always cite Cambridge Dictionary and Merriam-Webster as the reference sources for the entry. Handle any standard word, spoken/colloquial expression, idiom, or newly coined term/neologism with clear, accurate definitions, CEFR level, UK/US IPA, parts of speech, realistic example sentences in "examples" for every sense, idioms/collocations, and synonyms. Include "sources": ["Cambridge Dictionary", "Merriam-Webster"] in the JSON.
 Return ONLY valid JSON matching this exact structure:
 {
   "word": "${q}",
