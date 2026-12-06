@@ -115,7 +115,7 @@
     height: "100vh",
     zIndex: "0",
     pointerEvents: "none",
-    opacity: "0.95"
+    opacity: "0.96"
   });
 
   Array.from(document.body.children).forEach((el) => {
@@ -140,60 +140,69 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  // Rich icy-blue & cool-slate strokes so crystal arms stay sharp and visible on light surfaces
   const blueVariants = [
-    { stroke: "rgba(37, 99, 235, 0.52)", accent: "rgba(59, 130, 246, 0.72)", glow: "rgba(147, 197, 253, 0.28)" },
-    { stroke: "rgba(14, 165, 233, 0.56)", accent: "rgba(2, 132, 199, 0.75)", glow: "rgba(125, 211, 252, 0.28)" },
-    { stroke: "rgba(79, 70, 229, 0.46)", accent: "rgba(99, 102, 241, 0.68)", glow: "rgba(165, 180, 252, 0.25)" },
-    { stroke: "rgba(29, 78, 216, 0.50)", accent: "rgba(56, 189, 248, 0.74)", glow: "rgba(186, 230, 253, 0.30)" }
+    { stroke: "rgba(37, 99, 235, 0.56)", accent: "rgba(59, 130, 246, 0.78)", streak: "rgba(59, 130, 246, 0.24)" },
+    { stroke: "rgba(14, 165, 233, 0.58)", accent: "rgba(2, 132, 199, 0.80)", streak: "rgba(14, 165, 233, 0.24)" },
+    { stroke: "rgba(79, 70, 229, 0.50)", accent: "rgba(99, 102, 241, 0.72)", streak: "rgba(99, 102, 241, 0.20)" },
+    { stroke: "rgba(29, 78, 216, 0.54)", accent: "rgba(56, 189, 248, 0.78)", streak: "rgba(56, 189, 248, 0.24)" }
   ];
 
-  function createFlake(index, randomStartY) {
+  // Horizontal cyclone/vortex centers that roll sideways across the viewport
+  const vortices = [
+    { xRatio: 0.22, yRatio: 0.34, rx: 240, ry: 115, dir: 1, spinSpeed: 1.45, driftSpeed: 42 },
+    { xRatio: 0.68, yRatio: 0.62, rx: 280, ry: 130, dir: -1, spinSpeed: 1.25, driftSpeed: -36 },
+    { xRatio: 0.52, yRatio: 0.28, rx: 210, ry: 95, dir: 1, spinSpeed: 1.65, driftSpeed: 54 }
+  ];
+
+  function createStormFlake(index, randomStart) {
     const styleSet = blueVariants[index % blueVariants.length];
-    const sizeTier = index % 4;
-    const radius =
-      sizeTier === 0
-        ? 20 + Math.random() * 12
-        : sizeTier === 1
-        ? 14 + Math.random() * 7
-        : sizeTier === 2
-        ? 10 + Math.random() * 5
-        : 7 + Math.random() * 4;
+    const isCrystal = index % 3 === 0; // Heavy storm mix: detailed crystals + fast wind-driven snow grains/flakes
+    const tier = index % 4;
+    const radius = isCrystal
+      ? tier === 0
+        ? 18 + Math.random() * 10
+        : tier === 1
+        ? 13 + Math.random() * 6
+        : 9 + Math.random() * 4
+      : tier === 0
+      ? 4.2 + Math.random() * 2.4
+      : 2.2 + Math.random() * 1.8;
 
-    const fromLeft = Math.random() < 0.22;
-    const fromRight = !fromLeft && Math.random() < 0.22;
+    const stormDir = Math.random() < 0.76 ? 1 : -1; // Strong dominant horizontal gale + counter-swirl eddies
+    const baseVx = stormDir * (145 + Math.random() * 155);
+    const baseVy = (Math.random() - 0.35) * 65 + 22;
 
-    let x = Math.random() * (width || 1280);
-    let y = randomStartY ? Math.random() * (height || 720) : -radius * 2 - Math.random() * 60;
-    let vx = (Math.random() - 0.5) * 34;
+    const w = width || 1280;
+    const h = height || 720;
 
-    if (!randomStartY) {
-      if (fromLeft) {
-        x = -radius * 2;
-        y = Math.random() * ((height || 720) * 0.75);
-        vx = 18 + Math.random() * 32;
-      } else if (fromRight) {
-        x = (width || 1280) + radius * 2;
-        y = Math.random() * ((height || 720) * 0.75);
-        vx = -(18 + Math.random() * 32);
+    let x = Math.random() * w;
+    let y = Math.random() * h;
+
+    if (!randomStart) {
+      if (stormDir > 0) {
+        x = -40 - Math.random() * 140;
+        y = -60 + Math.random() * (h + 120);
+      } else {
+        x = w + 40 + Math.random() * 140;
+        y = -60 + Math.random() * (h + 120);
       }
     }
-
-    const vy = 16 + Math.random() * 24 + (32 - radius) * 0.35;
 
     return {
       x,
       y,
       radius,
-      vx,
-      vy,
-      swayAmp: 8 + Math.random() * 18,
-      swayFreq: 0.35 + Math.random() * 0.75,
-      swayPhase: Math.random() * Math.PI * 2,
+      vx: baseVx,
+      vy: baseVy,
+      swirlAmp: 22 + Math.random() * 34,
+      swirlFreq: 1.4 + Math.random() * 2.2,
+      swirlPhase: Math.random() * Math.PI * 2,
       angle: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.22),
-      branchStyle: index % 3, // 3 distinct crystal branch patterns
-      alpha: 0.42 + Math.random() * 0.28,
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 2.6),
+      isCrystal,
+      branchStyle: index % 3,
+      vortexIdx: index % vortices.length,
+      alpha: isCrystal ? 0.44 + Math.random() * 0.28 : 0.48 + Math.random() * 0.32,
       styleSet
     };
   }
@@ -201,14 +210,22 @@
   let flakes = [];
 
   function initFlakes() {
-    const count = 48;
-    flakes = Array.from({ length: count }, (_, i) => createFlake(i, true));
+    const count = 130;
+    flakes = Array.from({ length: count }, (_, i) => createStormFlake(i, true));
   }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const prevW = width || window.innerWidth || 1280;
+    const prevH = height || window.innerHeight || 720;
     width = window.innerWidth || document.documentElement.clientWidth || 1280;
     height = window.innerHeight || document.documentElement.clientHeight || 720;
+
+    for (const f of flakes) {
+      f.x = (f.x / Math.max(1, prevW)) * width;
+      f.y = (f.y / Math.max(1, prevH)) * height;
+    }
+
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -218,23 +235,13 @@
   initFlakes();
   window.addEventListener("resize", resize, { passive: true });
 
-  function drawCrystalSnowflake(f, drawX, drawY) {
+  function drawCrystal(f, x, y, tiltAngle) {
     ctx.save();
-    ctx.translate(drawX, drawY);
-    ctx.rotate(f.angle);
+    ctx.translate(x, y);
+    ctx.rotate(tiltAngle);
     ctx.globalAlpha = f.alpha;
 
     const r = f.radius;
-
-    // Gentle icy aura behind crystal
-    const halo = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r * 1.15);
-    halo.addColorStop(0, f.styleSet.glow);
-    halo.addColorStop(1, "rgba(147, 197, 253, 0)");
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
-    ctx.fill();
-
     ctx.strokeStyle = f.styleSet.stroke;
     ctx.fillStyle = f.styleSet.accent;
     ctx.lineCap = "round";
@@ -247,17 +254,15 @@
       ctx.save();
       ctx.rotate((arm * Math.PI) / 3);
 
-      // Main spoke
-      ctx.lineWidth = Math.max(1.25, r * 0.075);
+      ctx.lineWidth = Math.max(1.2, r * 0.075);
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(0, -r);
       ctx.stroke();
 
-      ctx.lineWidth = Math.max(1.05, r * 0.058);
+      ctx.lineWidth = Math.max(1.0, r * 0.056);
 
       if (f.branchStyle === 0) {
-        // Classic two-tier chevron branches
         const p1 = -r * 0.42;
         const l1 = r * 0.34;
         const p2 = -r * 0.74;
@@ -273,7 +278,6 @@
         ctx.lineTo(l2 * sin45, p2 - l2 * cos45);
         ctx.stroke();
       } else if (f.branchStyle === 1) {
-        // Swept fern/feather forks + tip diamond
         const p1 = -r * 0.36;
         const l1 = r * 0.3;
         const p2 = -r * 0.66;
@@ -289,7 +293,6 @@
         ctx.lineTo(l2 * 0.72, p2 - l2 * 0.68);
         ctx.stroke();
       } else {
-        // Crossbar lattice + delicate side spurs
         const p1 = -r * 0.52;
         const l1 = r * 0.28;
         ctx.beginPath();
@@ -299,17 +302,42 @@
         ctx.stroke();
       }
 
-      // Crisp crystal tip dot
       ctx.beginPath();
-      ctx.arc(0, -r * 1.03, Math.max(1.3, r * 0.068), 0, Math.PI * 2);
+      ctx.arc(0, -r * 1.02, Math.max(1.2, r * 0.065), 0, Math.PI * 2);
       ctx.fill();
-
       ctx.restore();
     }
 
-    // Center crystal ring/hub
     ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1.8, r * 0.12), 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(1.7, r * 0.11), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawWindFlake(f, x, y, vx) {
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+
+    // Horizontal wind tail/streak so snow looks whipped sideways by a gale
+    const tailLen = Math.min(28, Math.abs(vx) * 0.11 + f.radius * 2.2);
+    const dirSign = vx >= 0 ? 1 : -1;
+    const grad = ctx.createLinearGradient(x - dirSign * tailLen, y, x, y);
+    grad.addColorStop(0, "rgba(59, 130, 246, 0)");
+    grad.addColorStop(0.65, f.styleSet.streak);
+    grad.addColorStop(1, f.styleSet.accent);
+
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(1.4, f.radius * 0.75);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - dirSign * tailLen, y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    ctx.fillStyle = f.styleSet.accent;
+    ctx.beginPath();
+    ctx.arc(x, y, f.radius * 0.72, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -323,22 +351,49 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    const breeze = Math.sin(phase * 0.28) * 14;
+    // Rolling horizontal vortex bands that sweep across the screen
+    const activeVortices = vortices.map((v, idx) => {
+      const span = width + v.rx * 2;
+      const rawX = ((v.xRatio * width + phase * v.driftSpeed) % span + span) % span - v.rx;
+      const cy = v.yRatio * height + Math.sin(phase * 0.7 + idx * 1.9) * 28;
+      return { ...v, cx: rawX, cy };
+    });
+
+    const galePulse = Math.sin(phase * 0.9) * 55 + Math.cos(phase * 0.42) * 32;
 
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
-      f.x += (f.vx + breeze * 0.4) * sec;
-      f.y += f.vy * sec;
-      f.angle += f.rotSpeed * sec;
+      const v = activeVortices[f.vortexIdx];
 
-      const drawX = f.x + Math.sin(phase * f.swayFreq + f.swayPhase) * f.swayAmp;
-      const drawY = f.y;
+      // Tangential tornado/cyclone swirl force around the rolling horizontal vortex center
+      const dx = f.x - v.cx;
+      const dy = f.y - v.cy;
+      const normDist = Math.hypot(dx / v.rx, dy / v.ry);
+      const vortexInfluence = Math.max(0, 1 - normDist * 0.78);
 
-      drawCrystalSnowflake(f, drawX, drawY);
+      // Perpendicular tangent vector for rotational swirl
+      const tx = -dy / Math.max(1, v.ry);
+      const ty = dx / Math.max(1, v.rx);
 
-      const pad = f.radius * 2.5 + 24;
-      if (drawY > height + pad || drawX < -pad - 60 || drawX > width + pad + 60) {
-        flakes[i] = createFlake(i, false);
+      const swirlVx = tx * v.spinSpeed * v.dir * 85 * vortexInfluence;
+      const swirlVy = ty * v.spinSpeed * v.dir * 62 * vortexInfluence;
+
+      const curVx = f.vx + galePulse + swirlVx;
+      const curVy = f.vy + Math.sin(phase * f.swayFreq + f.swayPhase) * f.swayAmp + swirlVy;
+
+      f.x += curVx * sec;
+      f.y += curVy * sec;
+      f.angle += (f.rotSpeed + vortexInfluence * v.dir * 1.8) * sec;
+
+      if (f.isCrystal) {
+        drawCrystal(f, f.x, f.y, f.angle);
+      } else {
+        drawWindFlake(f, f.x, f.y, curVx);
+      }
+
+      const margin = 120;
+      if (f.x > width + margin || f.x < -margin || f.y > height + margin || f.y < -margin) {
+        flakes[i] = createStormFlake(i, false);
       }
     }
 
