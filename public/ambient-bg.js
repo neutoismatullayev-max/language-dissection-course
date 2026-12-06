@@ -1,7 +1,6 @@
 (function () {
   const path = window.location.pathname.toLowerCase();
 
-  // Per-subpage glass tint palettes so icons match each section's character
   function getPageGlassPalette(pathname) {
     if (pathname.includes("speaking")) {
       return {
@@ -113,24 +112,12 @@
     inset: "0",
     width: "100vw",
     height: "100vh",
-    zIndex: "2",
+    zIndex: "999",
     pointerEvents: "none",
     opacity: "0.96"
   });
 
-  Array.from(document.body.children).forEach((el) => {
-    if (el.id === "site-ambient-bg" || el.id === "student-menu-wrap") return;
-    const computed = window.getComputedStyle(el);
-    if (computed.position === "static") {
-      el.style.position = "relative";
-    }
-    const curZ = parseInt(computed.zIndex, 10);
-    if (!el.style.zIndex && (Number.isNaN(curZ) || curZ === 0)) {
-      el.style.zIndex = "1";
-    }
-  });
-
-  document.body.prepend(canvas);
+  document.body.appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -141,22 +128,21 @@
   let lastTime = performance.now();
 
   const blueVariants = [
-    { stroke: "rgba(37, 99, 235, 0.56)", accent: "rgba(59, 130, 246, 0.78)", streak: "rgba(59, 130, 246, 0.24)" },
-    { stroke: "rgba(14, 165, 233, 0.58)", accent: "rgba(2, 132, 199, 0.80)", streak: "rgba(14, 165, 233, 0.24)" },
-    { stroke: "rgba(79, 70, 229, 0.50)", accent: "rgba(99, 102, 241, 0.72)", streak: "rgba(99, 102, 241, 0.20)" },
-    { stroke: "rgba(29, 78, 216, 0.54)", accent: "rgba(56, 189, 248, 0.78)", streak: "rgba(56, 189, 248, 0.24)" }
+    { stroke: "rgba(37, 99, 235, 0.52)", accent: "rgba(59, 130, 246, 0.72)", streak: "rgba(59, 130, 246, 0.24)" },
+    { stroke: "rgba(14, 165, 233, 0.56)", accent: "rgba(2, 132, 199, 0.75)", streak: "rgba(14, 165, 233, 0.24)" },
+    { stroke: "rgba(79, 70, 229, 0.46)", accent: "rgba(99, 102, 241, 0.68)", streak: "rgba(99, 102, 241, 0.20)" },
+    { stroke: "rgba(29, 78, 216, 0.50)", accent: "rgba(56, 189, 248, 0.74)", streak: "rgba(56, 189, 248, 0.24)" }
   ];
 
-  // Horizontal cyclone/vortex centers that roll sideways across the viewport
   const vortices = [
-    { xRatio: 0.22, yRatio: 0.34, rx: 240, ry: 115, dir: 1, spinSpeed: 1.45, driftSpeed: 42 },
-    { xRatio: 0.68, yRatio: 0.62, rx: 280, ry: 130, dir: -1, spinSpeed: 1.25, driftSpeed: -36 },
-    { xRatio: 0.52, yRatio: 0.28, rx: 210, ry: 95, dir: 1, spinSpeed: 1.65, driftSpeed: 54 }
+    { xRatio: 0.22, yRatio: 0.34, rx: 250, ry: 120, dir: 1, spinSpeed: 1.5, driftSpeed: 46 },
+    { xRatio: 0.68, yRatio: 0.62, rx: 290, ry: 135, dir: -1, spinSpeed: 1.3, driftSpeed: -40 },
+    { xRatio: 0.52, yRatio: 0.28, rx: 220, ry: 100, dir: 1, spinSpeed: 1.7, driftSpeed: 56 }
   ];
 
   function createStormFlake(index, randomStart) {
     const styleSet = blueVariants[index % blueVariants.length];
-    const isCrystal = index % 3 === 0; // Heavy storm mix: detailed crystals + fast wind-driven snow grains/flakes
+    const isCrystal = index % 3 === 0;
     const tier = index % 4;
     const radius = isCrystal
       ? tier === 0
@@ -165,12 +151,12 @@
         ? 13 + Math.random() * 6
         : 9 + Math.random() * 4
       : tier === 0
-      ? 4.2 + Math.random() * 2.4
-      : 2.2 + Math.random() * 1.8;
+      ? 4.4 + Math.random() * 2.4
+      : 2.4 + Math.random() * 1.8;
 
-    const stormDir = Math.random() < 0.76 ? 1 : -1; // Strong dominant horizontal gale + counter-swirl eddies
-    const baseVx = stormDir * (145 + Math.random() * 155);
-    const baseVy = (Math.random() - 0.35) * 65 + 22;
+    const stormDir = Math.random() < 0.76 ? 1 : -1;
+    const baseVx = stormDir * (155 + Math.random() * 165);
+    const baseVy = (Math.random() - 0.35) * 65 + 24;
 
     const w = width || 1280;
     const h = height || 720;
@@ -194,7 +180,7 @@
       radius,
       vx: baseVx,
       vy: baseVy,
-      swirlAmp: 22 + Math.random() * 34,
+      swirlAmp: 24 + Math.random() * 34,
       swirlFreq: 1.4 + Math.random() * 2.2,
       swirlPhase: Math.random() * Math.PI * 2,
       angle: Math.random() * Math.PI * 2,
@@ -202,7 +188,7 @@
       isCrystal,
       branchStyle: index % 3,
       vortexIdx: index % vortices.length,
-      alpha: isCrystal ? 0.44 + Math.random() * 0.28 : 0.48 + Math.random() * 0.32,
+      alpha: isCrystal ? 0.38 + Math.random() * 0.24 : 0.42 + Math.random() * 0.26,
       styleSet
     };
   }
@@ -210,7 +196,7 @@
   let flakes = [];
 
   function initFlakes() {
-    const count = 130;
+    const count = 140;
     flakes = Array.from({ length: count }, (_, i) => createStormFlake(i, true));
   }
 
@@ -254,13 +240,13 @@
       ctx.save();
       ctx.rotate((arm * Math.PI) / 3);
 
-      ctx.lineWidth = Math.max(1.2, r * 0.075);
+      ctx.lineWidth = Math.max(1.25, r * 0.075);
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(0, -r);
       ctx.stroke();
 
-      ctx.lineWidth = Math.max(1.0, r * 0.056);
+      ctx.lineWidth = Math.max(1.05, r * 0.056);
 
       if (f.branchStyle === 0) {
         const p1 = -r * 0.42;
@@ -319,7 +305,6 @@
     ctx.save();
     ctx.globalAlpha = f.alpha;
 
-    // Horizontal wind tail/streak so snow looks whipped sideways by a gale
     const tailLen = Math.min(28, Math.abs(vx) * 0.11 + f.radius * 2.2);
     const dirSign = vx >= 0 ? 1 : -1;
     const grad = ctx.createLinearGradient(x - dirSign * tailLen, y, x, y);
@@ -351,7 +336,6 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    // Rolling horizontal vortex bands that sweep across the screen
     const activeVortices = vortices.map((v, idx) => {
       const span = width + v.rx * 2;
       const rawX = ((v.xRatio * width + phase * v.driftSpeed) % span + span) % span - v.rx;
@@ -365,13 +349,11 @@
       const f = flakes[i];
       const v = activeVortices[f.vortexIdx];
 
-      // Tangential tornado/cyclone swirl force around the rolling horizontal vortex center
       const dx = f.x - v.cx;
       const dy = f.y - v.cy;
       const normDist = Math.hypot(dx / v.rx, dy / v.ry);
       const vortexInfluence = Math.max(0, 1 - normDist * 0.78);
 
-      // Perpendicular tangent vector for rotational swirl
       const tx = -dy / Math.max(1, v.ry);
       const ty = dx / Math.max(1, v.rx);
 
