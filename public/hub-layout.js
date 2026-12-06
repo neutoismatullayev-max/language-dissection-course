@@ -875,6 +875,10 @@
         <div style="max-width:1120px;margin:14px auto 0;padding:12px 20px 0;border-top:1px solid rgba(148,163,184,0.22);font-size:0.78rem;color:#64748b;">
           © 2026 ISF Firdavs's. All rights reserved.
         </div>
+      <div style="max-width:1120px;margin:14px auto 0;padding:12px 20px 0;border-top:1px solid rgba(148,163,184,0.22);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:0.78rem;color:#64748b;">
+          <span>© 2026 ISF Firdavs's. All rights reserved.</span>
+          <span><a href="https://t.me/fn3ut0" target="_blank" rel="noopener noreferrer" style="color:#0284c7;text-decoration:none;font-weight:600;">Telegram</a> · <a href="https://www.reddit.com/user/YOUR_REDDIT_USERNAME/" target="_blank" rel="noopener noreferrer" style="color:#ea580c;text-decoration:none;font-weight:600;">Reddit</a></span>
+        </div>
       `;
       document.body.appendChild(footer);
     }
