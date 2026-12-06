@@ -96,10 +96,48 @@
     });
   }
 
+  function keepBackgroundBehindContent() {
+    const backdropStyleId = "site-ambient-backdrop-rules";
+    if (!document.getElementById(backdropStyleId)) {
+      const style = document.createElement("style");
+      style.id = backdropStyleId;
+      style.textContent = `
+        html, body {
+          background-color: transparent !important;
+        }
+        main, #app, #root, .page-shell, .app-shell, .container, .content, .main-content {
+          position: relative;
+          z-index: 1;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    // Make full-bleed wrapper sections transparent so the background storm shows behind content
+    // without blocking clicks or covering UI elements
+    const fullBleedNodes = document.querySelectorAll("body > div, body > section, main > section, .page, .wrapper");
+    fullBleedNodes.forEach((node) => {
+      if (node.id === "site-ambient-bg" || node.id === "ambient-canvas") return;
+      const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : { width: 0, height: 0 };
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 720;
+      if (rect.width >= vw * 0.9 && rect.height >= vh * 0.75) {
+        const cs = getComputedStyle(node);
+        if (cs.backgroundColor === "rgb(255, 255, 255)" || cs.backgroundColor === "#ffffff" || cs.backgroundColor === "#fff") {
+          node.style.backgroundColor = "transparent";
+        }
+      }
+    });
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyGlassyIcons, { once: true });
+    document.addEventListener("DOMContentLoaded", () => {
+      applyGlassyIcons();
+      keepBackgroundBehindContent();
+    }, { once: true });
   } else {
     applyGlassyIcons();
+    keepBackgroundBehindContent();
   }
 
   if (document.getElementById("site-ambient-bg")) return;
@@ -112,12 +150,12 @@
     inset: "0",
     width: "100vw",
     height: "100vh",
-    zIndex: "999",
+    zIndex: "0",
     pointerEvents: "none",
     opacity: "0.98"
   });
 
-  document.body.appendChild(canvas);
+  document.body.prepend(canvas);
 
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -127,7 +165,6 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  // Fuller cloud banks drifting left-to-right with organic wind shifts
   const clouds = Array.from({ length: 11 }, (_, i) => ({
     xRatio: ((i * 0.19) % 1.05),
     yRatio: 0.08 + ((i * 0.17) % 0.66),
@@ -140,7 +177,6 @@
     tint: i % 3 === 0 ? "186, 230, 253" : i % 3 === 1 ? "191, 219, 254" : "224, 242, 254"
   }));
 
-  // Fog / mist puffs drifting with the storm
   const fogPuffs = Array.from({ length: 16 }, (_, i) => ({
     x: 80 + ((i * 197) % 1120),
     y: 50 + ((i * 113) % 500),
@@ -153,7 +189,6 @@
 
   const collisionBursts = [];
 
-  // Crisp, fine-branched needle-tipped dendrite crystal sprite
   function buildFineDendriteSprite(sizePx, styleIdx) {
     const pad = Math.ceil(sizePx * 0.22);
     const dim = sizePx + pad * 2;
@@ -347,7 +382,6 @@
 
   const flakes = Array.from({ length: 90 }, (_, i) => createRandomFlake(i, true));
 
-  // Fade flakes smoothly near the bottom "ground" zone so they look subtle/dissolving on the surface
   function getGroundFadeFactor(y) {
     const groundStart = height * 0.76;
     const groundEnd = height * 0.98;
@@ -418,7 +452,6 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    // 1. More clouds drifting left-to-right with organic wind variation
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
       const windWave = 1 + Math.sin(phase * c.gustFreq + c.gustPhase) * 0.35;
@@ -429,7 +462,6 @@
       drawCloudBank(c, cx, cy);
     }
 
-    // 2. Soft drifting fog / mist puffs
     for (let i = 0; i < fogPuffs.length; i++) {
       const p = fogPuffs[i];
       p.x += (p.vx + Math.sin(phase * 0.6 + i) * 14) * sec;
@@ -447,7 +479,6 @@
       ctx.fill();
     }
 
-    // 3. Random swirling & falling motion
     const activeEddies = eddies.map((ed, idx) => {
       const span = width + ed.rx * 2;
       const rawX = (((ed.xRatio * width + phase * ed.driftSpeed) % span) + span) % span - ed.rx;
@@ -486,7 +517,6 @@
       f.angle += (f.rotSpeed + swirlFactor * ed.dir * 2.1) * sec;
     }
 
-    // 4. Crystal-to-crystal collision deflection & fog bursts
     for (let i = 0; i < flakes.length; i++) {
       const a = flakes[i];
       for (let j = i + 1; j < flakes.length; j++) {
@@ -554,7 +584,6 @@
       ctx.fill();
     }
 
-    // 5. Draw fine dendrite crystals with ground-level fade & recycle offscreen flakes
     const margin = 130;
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
