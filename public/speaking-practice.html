@@ -1390,25 +1390,11 @@
         const docPrompt = escapeHtml(activePrompt.prompt || "");
         const docDuration = escapeHtml(formatTime(seconds));
 
-        const oldFrame = document.getElementById("pdf-print-frame");
-        if (oldFrame) oldFrame.remove();
-
-        const iframe = document.createElement("iframe");
-        iframe.id = "pdf-print-frame";
-        iframe.setAttribute("aria-hidden", "true");
-        iframe.style.position = "fixed";
-        iframe.style.right = "0";
-        iframe.style.bottom = "0";
-        iframe.style.width = "0";
-        iframe.style.height = "0";
-        iframe.style.border = "0";
-        document.body.appendChild(iframe);
-
-        const docHtml = `<!DOCTYPE html>
+        const fullReportHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${docTitle} — Speaking Report</title>
+  <title>${docTitle} — Transcript & Analysis</title>
   <style>
     @page { size: A4; margin: 16mm 16mm; }
     * { box-sizing: border-box; }
@@ -1416,33 +1402,34 @@
       font-family: Georgia, "Times New Roman", Times, serif;
       color: #111827;
       background: #ffffff;
-      line-height: 1.65;
-      font-size: 10.5pt;
-      margin: 0;
-      padding: 6px 4px;
+      line-height: 1.68;
+      font-size: 11pt;
+      margin: 0 auto;
+      max-width: 780px;
+      padding: 28px 24px;
     }
     .pdf-header {
       border-top: 3px solid #1e3a8a;
       border-bottom: 1.5px solid #cbd5e1;
-      padding: 12px 0 14px 0;
-      margin-bottom: 20px;
+      padding: 14px 0 16px 0;
+      margin-bottom: 22px;
     }
     .pdf-title {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 19pt;
+      font-size: 20pt;
       font-weight: 700;
       letter-spacing: -0.015em;
-      margin: 0 0 6px 0;
+      margin: 0 0 8px 0;
       color: #0f172a;
     }
     .pdf-meta {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 9.5pt;
+      font-size: 10pt;
       color: #475569;
       margin: 3px 0;
     }
     .pdf-section {
-      margin-top: 20px;
+      margin-top: 22px;
     }
     .pdf-section-title {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1453,7 +1440,7 @@
       color: #1e3a8a;
       background: #f8fafc;
       border-left: 3.5px solid #1e3a8a;
-      padding: 5px 10px;
+      padding: 6px 10px;
       margin: 0 0 12px 0;
     }
     .pdf-para, .pdf-turn {
@@ -1483,29 +1470,25 @@
     ${transcriptHtml}
   </section>
   <section class="pdf-section">
-    <h2 class="pdf-section-title">Detailed Speaker Analysis</h2>
+    <h2 class="pdf-section-title">Speaking Analysis</h2>
     ${analysisHtml}
   </section>
 </body>
 </html>`;
 
-        const frameWin = iframe.contentWindow;
-        const frameDoc = iframe.contentDocument || (frameWin && frameWin.document);
-        if (!frameWin || !frameDoc) {
-          alert("Unable to prepare print document in this browser.");
-          return;
-        }
-
-        frameDoc.open();
-        frameDoc.write(docHtml);
-        frameDoc.close();
-
-        setTimeout(() => {
-          try {
-            frameWin.focus();
-            frameWin.print();
-          } catch (_) {}
-        }, 250);
+        const blob = new Blob([fullReportHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const safeSlug = (activePrompt.title || "speaking-report")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "speaking-report";
+        link.href = url;
+        link.download = `${safeSlug}-${Date.now()}.html`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
       });
     }
 
