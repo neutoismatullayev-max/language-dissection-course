@@ -2396,9 +2396,9 @@ Return ONLY valid JSON matching this exact structure:
     new Set(
       [
         process.env.GEMINI_DICT_MODEL,
+        "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash"
+        "gemini-2.5-flash"
       ].filter(Boolean)
     )
   );
@@ -2407,7 +2407,12 @@ Return ONLY valid JSON matching this exact structure:
   let lastDetail = "Gemini dictionary request failed";
 
   for (const model of candidates) {
-    for (const withSearch of [true, false]) {
+    for (const withSearch of [false, true]) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => {
+        try { controller.abort(); } catch (_) {}
+      }, 9000);
+
       try {
         const body = {
           contents: [{ parts: [{ text: prompt }] }],
@@ -2422,9 +2427,11 @@ Return ONLY valid JSON matching this exact structure:
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            signal: controller.signal
           }
         );
+        clearTimeout(timer);
 
         if (!gRes.ok) {
           lastStatus = gRes.status;
@@ -2468,7 +2475,8 @@ Return ONLY valid JSON matching this exact structure:
               : ["Cambridge Dictionary", "Merriam-Webster"]
         });
       } catch (err) {
-        lastStatus = 500;
+        clearTimeout(timer);
+        lastStatus = err?.name === "AbortError" ? 504 : 500;
         lastDetail = err?.message || "Dictionary lookup failed";
       }
     }
