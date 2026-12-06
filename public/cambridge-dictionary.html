@@ -605,6 +605,15 @@
       };
 
       const STORAGE_KEY = "cambridge_dict_saved_words_v1";
+      function escapeHtml(val) {
+        return String(val ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
       const formEl = document.getElementById("cam-search-form");
       const inputEl = document.getElementById("cam-search-input");
       const entryCardEl = document.getElementById("cam-entry-card");
@@ -745,51 +754,69 @@
       }
 
       function renderEntry(entry) {
+        if (!entry || !entryCardEl) return;
         currentEntry = entry;
-        const sectionsHtml = (entry.sections || [])
+        const wordText = String(entry.word || inputEl?.value || "").trim();
+
+        const sectionsHtml = (Array.isArray(entry.sections) ? entry.sections : [])
           .map((sec) => {
-            const sensesHtml = (sec.senses || [])
-              .map(
-                (s) => `
-                <li class="cam-sense-item">
-                  <div class="cam-def">${escapeHtml(s.def)}</div>
-                  ${(() => {
-                    const list = Array.isArray(s.examples) && s.examples.length
-                      ? s.examples
-                      : (s.example ? [s.example] : []);
-                    return list
-                      .map((ex) => `<div class="cam-example">
-                          <span>"${escapeHtml(ex)}"</span>
-                          <button type="button" class="cam-mini-play" data-speak="${escapeHtml(ex)}" data-lang="en-GB">Listen</button>
-                        </div>`)
-                      .join("");
-                  })()}
-                </li>`
-              )
+            const sensesHtml = (Array.isArray(sec?.senses) ? sec.senses : [])
+              .map((s) => {
+                const list = Array.isArray(s?.examples) && s.examples.length
+                  ? s.examples
+                  : (s?.example ? [s.example] : []);
+                const exHtml = list
+                  .map(
+                    (ex) => `<div class="cam-example">
+                        <span>"${escapeHtml(ex)}"</span>
+                        <button type="button" class="cam-mini-play" data-speak="${escapeHtml(ex)}" data-lang="UK">UK</button>
+                        <button type="button" class="cam-mini-play" data-speak="${escapeHtml(ex)}" data-lang="US">US</button>
+                      </div>`
+                  )
+                  .join("");
+                const labelBadge = s?.label
+                  ? ` <span class="cam-pos" style="margin-left:6px;">${escapeHtml(s.label)}</span>`
+                  : "";
+                return `
+                  <li class="cam-sense-item">
+                    <div class="cam-def">${escapeHtml(s?.def || "")}${labelBadge}</div>
+                    ${exHtml}
+                  </li>`;
+              })
               .join("");
+
+            const relatedHtml = Array.isArray(sec?.related) && sec.related.length
+              ? `<div class="cam-pill-row" style="margin-top:8px;">${sec.related
+                  .map((r) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(r)}">${escapeHtml(r)}</button>`)
+                  .join("")}</div>`
+              : "";
 
             return `
               <section class="cam-pos-block">
                 <div class="cam-pos-header">
-                  <span class="cam-pos">${escapeHtml(sec.pos || "entry")}</span>
+                  <span class="cam-pos">${escapeHtml(sec?.pos || "entry")}</span>
                 </div>
                 <ol class="cam-sense-list">${sensesHtml}</ol>
+                ${relatedHtml}
               </section>`;
           })
           .join("");
 
-        const idiomsHtml = (entry.idioms || [])
+        const idiomsHtml = (Array.isArray(entry.idioms) ? entry.idioms : [])
           .map((item) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(item)}">${escapeHtml(item)}</button>`)
           .join("");
 
-        const synsHtml = (entry.synonyms || [])
+        const synsHtml = (Array.isArray(entry.synonyms) ? entry.synonyms : [])
           .map((syn) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(syn)}">${escapeHtml(syn)}</button>`)
+          .join("");
+
+        const browseHtml = (Array.isArray(entry.browse) ? entry.browse : [])
+          .map((b) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(b)}">${escapeHtml(b)}</button>`)
           .join("");
 
         entryCardEl.innerHTML = `
           <div class="cam-word-head">
-            <h1 class="cam-word-title">${escapeHtml(entry.word)}</h1>
-            <span class="cam-cefr">${escapeHtml(entry.cefr || "B2")}</span>
+            <h1 class="cam-word-title">${escapeHtml(wordText)}</h1>
           </div>
 
           <div class="cam-pron-row">
@@ -801,7 +828,7 @@
             </button>
           </div>
 
-          ${sectionsHtml}
+          ${sectionsHtml || `<p style="color:var(--cam-muted);">No definitions returned for <strong>${escapeHtml(wordText)}</strong>.</p>`}
 
           ${
             idiomsHtml
@@ -815,35 +842,34 @@
               : ""
           }
 
+          ${
+            browseHtml
+              ? `<div class="cam-meta-box"><strong>Nearby &amp; Related Terms</strong><div class="cam-pill-row">${browseHtml}</div></div>`
+              : ""
+          }
+
           <div class="cam-meta-box" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <strong style="font-size:12px;color:var(--cam-muted);">Sources: Cambridge Dictionary &amp; Merriam-Webster · Lookup:</strong>
-            <a href="https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(String(entry.word || '').trim().toLowerCase().replace(/\s+/g, '-'))}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Cambridge Dictionary</a>
-            <a href="https://www.merriam-webster.com/dictionary/${encodeURIComponent(String(entry.word || '').trim().toLowerCase())}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Merriam-Webster</a>
+            <a href="https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(wordText.toLowerCase().replace(/\s+/g, "-"))}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Cambridge Dictionary</a>
+            <a href="https://www.merriam-webster.com/dictionary/${encodeURIComponent(wordText.toLowerCase())}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Merriam-Webster</a>
           </div>
         `;
 
         const ukBtn = document.getElementById("cam-uk-btn");
         const usBtn = document.getElementById("cam-us-btn");
-        if (ukBtn) ukBtn.addEventListener("click", () => playAudio(entry.word, "UK"));
-        if (usBtn) usBtn.addEventListener("click", () => playAudio(entry.word, "US"));
+        if (ukBtn) ukBtn.addEventListener("click", () => playAudio(wordText, "UK"));
+        if (usBtn) usBtn.addEventListener("click", () => playAudio(wordText, "US"));
 
         entryCardEl.querySelectorAll(".cam-mini-play").forEach((btn) => {
           btn.addEventListener("click", () => {
-            playAudio(btn.getAttribute("data-speak") || entry.word, btn.getAttribute("data-lang") || "en-GB");
-          });
-        });
-
-        entryCardEl.querySelectorAll("[data-speak]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const phrase = btn.getAttribute("data-speak") || entry.word || "";
-            const langAttr = btn.getAttribute("data-lang") || "en-GB";
-            playAudio(phrase, langAttr);
+            playAudio(btn.getAttribute("data-speak") || wordText, btn.getAttribute("data-lang") || "UK");
           });
         });
 
         entryCardEl.querySelectorAll("[data-lookup]").forEach((pill) => {
           pill.addEventListener("click", () => {
             const w = pill.getAttribute("data-lookup") || "";
+            if (!w) return;
             inputEl.value = w;
             lookupWord(w);
           });
@@ -851,40 +877,46 @@
       }
 
       async function lookupWord(rawQuery) {
-        const q = String(rawQuery || "").trim().toLowerCase();
+        const q = String(rawQuery || "").trim();
         if (!q) return;
-
-        if (SEED_ENTRIES[q]) {
-          renderEntry(SEED_ENTRIES[q]);
-          return;
-        }
+        const lowerQ = q.toLowerCase();
 
         entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Looking up <strong>${escapeHtml(q)}</strong> from Cambridge &amp; Merriam-Webster references...</p>`;
 
         const controller = new AbortController();
         const timer = setTimeout(() => {
           try { controller.abort(); } catch (_) {}
-        }, 15000);
+        }, 16000);
 
         try {
           const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}`, {
-            signal: controller.signal
+            signal: controller.signal,
+            cache: "no-store"
           });
           clearTimeout(timer);
           if (res.ok) {
             const data = await res.json();
-            if (data && data.word && Array.isArray(data.sections) && data.sections.length) {
-              renderEntry(data);
+            if (data && Array.isArray(data.sections) && data.sections.length) {
+              renderEntry({ ...data, word: data.word || q });
               return;
             }
           }
+          if (SEED_ENTRIES[lowerQ]) {
+            renderEntry(SEED_ENTRIES[lowerQ]);
+            return;
+          }
           const errData = await res.json().catch(() => ({}));
-          entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Could not load a dictionary entry for <strong>${escapeHtml(q)}</strong> (${escapeHtml(errData.error || ("HTTP " + res.status))}). Please try again.</p>`;
+          entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Could not load a dictionary entry for <strong>${escapeHtml(q)}</strong> (${escapeHtml(errData.detail || errData.error || ("HTTP " + res.status))}). Please try again.</p>`;
         } catch (err) {
           clearTimeout(timer);
+          if (SEED_ENTRIES[lowerQ]) {
+            renderEntry(SEED_ENTRIES[lowerQ]);
+            return;
+          }
           entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Dictionary lookup for <strong>${escapeHtml(q)}</strong> took too long or failed. Please try again.</p>`;
         }
       }
+
       function getSavedWords() {
         try {
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
