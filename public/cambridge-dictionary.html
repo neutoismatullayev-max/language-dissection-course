@@ -1092,12 +1092,12 @@ function renderEntry(entry) {
           return;
         }
 
-        entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Looking up <strong>${escapeHtml(q)}</strong>...</p>`;
+        entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Looking up <strong>${escapeHtml(q)}</strong> from Cambridge &amp; Merriam-Webster references...</p>`;
 
         const controller = new AbortController();
         const timer = setTimeout(() => {
           try { controller.abort(); } catch (_) {}
-        }, 1500);
+        }, 15000);
 
         try {
           const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}`, {
@@ -1111,31 +1111,13 @@ function renderEntry(entry) {
               return;
             }
           }
-        } catch (_) {
+          const errData = await res.json().catch(() => ({}));
+          entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Could not load a dictionary entry for <strong>${escapeHtml(q)}</strong> (${escapeHtml(errData.error || ("HTTP " + res.status))}). Please try again.</p>`;
+        } catch (err) {
           clearTimeout(timer);
+          entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Dictionary lookup for <strong>${escapeHtml(q)}</strong> took too long or failed. Please try again.</p>`;
         }
-
-        renderEntry({
-          word: q,
-          cefr: "B2",
-          uk: `/${q}/`,
-          us: `/${q}/`,
-          sections: [
-            {
-              pos: "entry",
-              senses: [
-                {
-                  def: `Definition entry for "${q}".`,
-                  example: `The word "${q}" appeared in the passage we reviewed today.`
-                }
-              ]
-            }
-          ],
-          idioms: [],
-          synonyms: []
-        });
       }
-
       function getSavedWords() {
         try {
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
