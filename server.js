@@ -2921,6 +2921,7 @@ app.post("/api/youtube-note", (req, res) => {
   const payload = {
     videoId: String((req.body && req.body.videoId) || "").trim(),
     html: String((req.body && req.body.html) || ""),
+    lang: String((req.body && req.body.lang) || "en").trim() || "en",
     updatedAt: new Date().toISOString()
   };
   fs.writeFileSync(YT_NOTE_FILE, JSON.stringify(payload, null, 2), "utf8");

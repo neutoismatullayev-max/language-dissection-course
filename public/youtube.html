@@ -117,16 +117,53 @@
       .panel { border: none; background: #fff; padding: 0; box-shadow: none; }
       #editor { background: #fff; color: #000; border: none; padding: 0; min-height: auto; }
     }
+
+    /* Additive: liquid Back button & language control */
+    .liquid-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(59, 130, 246, 0.14));
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px rgba(0, 0, 0, 0.32);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .liquid-back-btn:hover {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(59, 130, 246, 0.22));
+    }
+    .lang-select {
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #141d38;
+      color: var(--text);
+      font-size: 0.85rem;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="topbar">
-      <div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button id="liquidBackBtn" class="liquid-back-btn no-print" type="button">← Back</button>
+        <div>
         <h1>ISF YouTube Analysis & Notes</h1>
         <div id="modeBadge" class="status" style="margin-top:2px;">Viewer Mode (Read-Only)</div>
+        </div>
       </div>
       <div class="actions">
+        <select id="langSelect" class="lang-select no-print" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="uz">UZ</option>
+          <option value="ru">RU</option>
+        </select>
         <button id="pdfBtn" class="secondary" type="button">Download PDF</button>
         <input id="ownerKey" class="token-input no-print" type="password" placeholder="Owner passkey..." style="width:150px;" />
         <button id="unlockBtn" class="secondary no-print" type="button">Owner Edit</button>
@@ -298,6 +335,85 @@
     });
 
     loadPublishedNote();
+
+    // Additive: liquid Back button, laptop shortcuts, and active lang support
+    (function () {
+      const backBtn = document.getElementById("liquidBackBtn");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.location.href = "/";
+          }
+        });
+      }
+
+      const langSelect = document.getElementById("langSelect");
+      function applyPageLang(code) {
+        const clean = (code || "en").trim() || "en";
+        document.documentElement.lang = clean;
+        if (langSelect && langSelect.value !== clean) {
+          const exists = Array.from(langSelect.options).some(o => o.value === clean);
+          if (!exists) {
+            const opt = document.createElement("option");
+            opt.value = clean;
+            opt.textContent = clean.toUpperCase();
+            langSelect.appendChild(opt);
+          }
+          langSelect.value = clean;
+        }
+      }
+
+      if (langSelect) {
+        const urlLang = new URLSearchParams(window.location.search).get("lang");
+        const initialLang = urlLang || document.documentElement.lang || "en";
+        applyPageLang(initialLang);
+        langSelect.addEventListener("change", () => {
+          applyPageLang(langSelect.value);
+        });
+      }
+
+      const editorEl = document.getElementById("editor");
+      if (editorEl) {
+        editorEl.addEventListener("keydown", (e) => {
+          if (!isOwner) return;
+          const mod = e.ctrlKey || e.metaKey;
+          if (!mod || e.altKey) return;
+          const key = e.key.toLowerCase();
+          if (key === "b") {
+            e.preventDefault();
+            document.execCommand("bold", false, null);
+          } else if (key === "i") {
+            e.preventDefault();
+            document.execCommand("italic", false, null);
+          } else if (key === "u") {
+            e.preventDefault();
+            document.execCommand("underline", false, null);
+          }
+        });
+      }
+
+      // Sync lang when note loads or saves without altering existing handlers
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (url.includes("/api/youtube-note") && (init.method || "GET").toUpperCase() === "POST" && !url.includes("/verify") && init.body) {
+          try {
+            const parsed = JSON.parse(init.body);
+            parsed.lang = (langSelect && langSelect.value) || document.documentElement.lang || "en";
+            init = { ...init, body: JSON.stringify(parsed) };
+          } catch (_) {}
+        }
+        const resp = await origFetch(input, init);
+        if (url.includes("/api/youtube-note") && (init.method || "GET").toUpperCase() === "GET") {
+          resp.clone().json().then((data) => {
+            if (data && data.lang) applyPageLang(data.lang);
+          }).catch(() => {});
+        }
+        return resp;
+      };
+    })();
   </script>
 </body>
 </html>
