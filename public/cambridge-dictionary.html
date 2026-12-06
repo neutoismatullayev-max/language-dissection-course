@@ -806,6 +806,8 @@
             window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(cleanText);
             utter.lang = targetLang;
+            utter.rate = 1.1;
+            utter.pitch = 1.0;
             const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
             const match = pickPreferredVoice(voices, targetLang);
             if (match) utter.voice = match;
@@ -880,7 +882,7 @@
           activeController = controller;
           const timeoutId = setTimeout(() => {
             try { controller.abort(); } catch (_) {}
-          }, 8000);
+          }, 2200);
 
           try {
             const endpoint = `/api/dictionary/audio?text=${encodeURIComponent(cleanText)}&accent=${accent}`;
@@ -920,7 +922,7 @@
           const dictController = new AbortController();
           const dictTimer = setTimeout(() => {
             try { dictController.abort(); } catch (_) {}
-          }, 2000);
+          }, 900);
           const dictAudioUrl = await resolveDictionaryApiAudioUrl(cleanText, accent, dictController.signal);
           clearTimeout(dictTimer);
           if (seq !== audioSeq || playbackStarted) return;
@@ -1023,6 +1025,12 @@ function renderEntry(entry) {
               ? `<div class="cam-meta-box"><strong>Synonyms &amp; Related Words</strong><div class="cam-pill-row">${synsHtml}</div></div>`
               : ""
           }
+
+          <div class="cam-meta-box" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <strong style="font-size:12px;color:var(--cam-muted);">Exact External Lookup:</strong>
+            <a href="https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(String(entry.word || '').trim().toLowerCase().replace(/\s+/g, '-'))}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Cambridge Dictionary</a>
+            <a href="https://www.merriam-webster.com/dictionary/${encodeURIComponent(String(entry.word || '').trim().toLowerCase())}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Merriam-Webster</a>
+          </div>
         `;
 
         const ukBtn = document.getElementById("cam-uk-btn");
@@ -1049,10 +1057,23 @@ function renderEntry(entry) {
         const q = String(rawQuery || "").trim().toLowerCase();
         if (!q) return;
 
+        if (SEED_ENTRIES[q]) {
+          renderEntry(SEED_ENTRIES[q]);
+          return;
+        }
+
         entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Looking up <strong>${escapeHtml(q)}</strong>...</p>`;
 
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+          try { controller.abort(); } catch (_) {}
+        }, 1500);
+
         try {
-          const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}`);
+          const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}`, {
+            signal: controller.signal
+          });
+          clearTimeout(timer);
           if (res.ok) {
             const data = await res.json();
             if (data && data.word && Array.isArray(data.sections) && data.sections.length) {
@@ -1060,11 +1081,8 @@ function renderEntry(entry) {
               return;
             }
           }
-        } catch (_) {}
-
-        if (SEED_ENTRIES[q]) {
-          renderEntry(SEED_ENTRIES[q]);
-          return;
+        } catch (_) {
+          clearTimeout(timer);
         }
 
         renderEntry({
