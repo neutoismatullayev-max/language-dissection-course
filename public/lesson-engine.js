@@ -340,7 +340,7 @@
         </div>
       <div style="max-width:1120px;margin:14px auto 0;padding:12px 0 0;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:0.78rem;color:#64748b;">
           <span>© 2026 ISF Firdavs's. All rights reserved.</span>
-          <span><a href="https://t.me/fn3ut0" target="_blank" rel="noopener noreferrer" style="color:#0284c7;text-decoration:none;font-weight:600;">Telegram</a> · <a href="https://www.reddit.com/user/YOUR_REDDIT_USERNAME/" target="_blank" rel="noopener noreferrer" style="color:#ea580c;text-decoration:none;font-weight:600;">Reddit</a></span>
+          <span><a href="https://t.me/fn3ut0" target="_blank" rel="noopener noreferrer" style="color:#0284c7;text-decoration:none;font-weight:600;">Telegram</a> · <a href="https://www.reddit.com/user/No-Comparison-9536/" target="_blank" rel="noopener noreferrer" style="color:#ea580c;text-decoration:none;font-weight:600;">Reddit</a></span>
         </div>
       </footer>
     `;
