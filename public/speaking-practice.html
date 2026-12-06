@@ -692,6 +692,36 @@
         statusEl.textContent = "Mic listening · Partner ready";
       }
     }
+
+    function stopPartnerAudioImmediate() {
+      if (partnerAudioEl) {
+        partnerAudioEl.muted = true;
+      }
+      if (dataChannel && dataChannel.readyState === "open") {
+        try {
+          dataChannel.send(JSON.stringify({ type: "response.cancel" }));
+        } catch (_) {}
+      }
+    }
+
+    function allowPartnerAudio() {
+      if (partnerAudioEl) {
+        partnerAudioEl.muted = false;
+      }
+    }
+
+    function syncVisualState() {
+      muteBtn.setAttribute("aria-pressed", String(muted));
+      muteLabel.textContent = muted ? "Unmute" : "Mute";
+      setMicEnabled(!ended && !muted);
+      setOrbState(muted || ended ? "muted" : orbState);
+    }
+
+    function cleanupRealtime() {
+      if (dataChannel) {
+        try { dataChannel.close(); } catch (_) {}
+        dataChannel = null;
+      }
       if (pc) {
         try { pc.close(); } catch (_) {}
         pc = null;
@@ -1349,6 +1379,7 @@
         .join("");
     }
 
+    const dlBtn = document.getElementById("download-transcript-btn");
     if (dlBtn) {
       dlBtn.addEventListener("click", () => {
         const activePrompt = getActivePrompt();
@@ -1464,7 +1495,6 @@
           try { printWin.print(); } catch (_) {}
         }, 250);
       });
-
     }
 
     window.addEventListener("beforeunload", cleanupRealtime);
