@@ -426,6 +426,15 @@ app.get('/speaking-guide', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'speaking-guide.html'));
 });
 
+app.get("/download-apk", (req, res) => {
+  const ua = req.get("user-agent") || "";
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    return res.redirect(302, "/");
+  }
+  res.setHeader("Content-Disposition", "attachment; filename=student-analyzer.apk");
+  return res.redirect(302, "/student-analyzer.apk");
+});
+
 const { createSpeakingLiveRouter } = require("./routes/speakingLive");
 const { createSpeakingTranscribeRouter } = require('./routes/speakingTranscribe');
 app.use(createSpeakingLiveRouter({
