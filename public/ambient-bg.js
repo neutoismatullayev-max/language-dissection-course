@@ -127,18 +127,32 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  // Soft storm & sky clouds drifting in the background
+  // Drifting sky/storm clouds & soft fog banks
   const clouds = [
-    { xRatio: 0.10, yRatio: 0.14, scale: 1.25, speed: 18, alpha: 0.24, tint: "186, 230, 253" },
-    { xRatio: 0.45, yRatio: 0.22, scale: 1.45, speed: 24, alpha: 0.20, tint: "191, 219, 254" },
-    { xRatio: 0.80, yRatio: 0.16, scale: 1.15, speed: 15, alpha: 0.22, tint: "165, 180, 252" },
-    { xRatio: 0.26, yRatio: 0.58, scale: 1.35, speed: 28, alpha: 0.16, tint: "186, 230, 253" },
-    { xRatio: 0.72, yRatio: 0.70, scale: 1.50, speed: 22, alpha: 0.17, tint: "191, 219, 254" }
+    { xRatio: 0.14, yRatio: 0.16, scale: 1.3,  speed: 18, alpha: 0.22, tint: "186, 230, 253" },
+    { xRatio: 0.48, yRatio: 0.24, scale: 1.5,  speed: 24, alpha: 0.18, tint: "191, 219, 254" },
+    { xRatio: 0.82, yRatio: 0.18, scale: 1.2,  speed: 15, alpha: 0.20, tint: "165, 180, 252" },
+    { xRatio: 0.30, yRatio: 0.60, scale: 1.4,  speed: 26, alpha: 0.15, tint: "186, 230, 253" },
+    { xRatio: 0.72, yRatio: 0.72, scale: 1.55, speed: 21, alpha: 0.16, tint: "191, 219, 254" }
   ];
 
-  // Builds a detailed macro-style icy-blue dendrite crystal with faceted plates & stepped tips
-  function buildDendriteSprite(sizePx, styleIdx, blurPx) {
-    const pad = Math.ceil(sizePx * 0.24 + blurPx * 2);
+  // Fog / mist puffs that drift across the storm and react to crystal collisions
+  const fogPuffs = Array.from({ length: 16 }, (_, i) => ({
+    x: Math.random() * 1280,
+    y: Math.random() * 720,
+    r: 55 + (i % 5) * 28,
+    vx: 22 + (i % 4) * 10,
+    vy: 8 + (i % 3) * 6,
+    alpha: 0.09 + (i % 4) * 0.03,
+    tint: i % 2 === 0 ? "219, 234, 254" : "186, 230, 253"
+  }));
+
+  // Sparkle/ice-dust bursts spawned when crystals collide
+  const collisionBursts = [];
+
+  // Crisp, sharp-edged macro dendrite snowflake sprites (no blur on sharp tiers)
+  function buildSharpDendriteSprite(sizePx, styleIdx) {
+    const pad = Math.ceil(sizePx * 0.22);
     const dim = sizePx + pad * 2;
     const off = document.createElement("canvas");
     off.width = dim;
@@ -150,52 +164,41 @@
     const cy = dim / 2;
     const r = sizePx * 0.46;
 
-    octx.save();
-    octx.translate(cx, cy);
-    if (blurPx > 0) {
-      octx.filter = `blur(${blurPx}px)`;
-    }
-
     const palettes = [
       {
-        outerFill: "rgba(59, 130, 246, 0.22)",
-        innerPlate: "rgba(147, 197, 253, 0.34)",
-        stroke: "rgba(29, 78, 216, 0.88)",
-        highlight: "rgba(224, 242, 254, 0.92)",
-        core: "rgba(30, 64, 175, 0.92)"
+        outerPlate: "rgba(59, 130, 246, 0.26)",
+        innerPlate: "rgba(147, 197, 253, 0.42)",
+        stroke: "rgba(29, 78, 216, 0.94)",
+        highlight: "rgba(224, 242, 254, 0.96)",
+        core: "rgba(30, 58, 138, 0.96)"
       },
       {
-        outerFill: "rgba(14, 165, 233, 0.22)",
-        innerPlate: "rgba(125, 211, 252, 0.36)",
-        stroke: "rgba(3, 105, 161, 0.90)",
-        highlight: "rgba(240, 249, 255, 0.94)",
-        core: "rgba(12, 74, 110, 0.92)"
+        outerPlate: "rgba(14, 165, 233, 0.26)",
+        innerPlate: "rgba(125, 211, 252, 0.44)",
+        stroke: "rgba(3, 105, 161, 0.95)",
+        highlight: "rgba(240, 249, 255, 0.98)",
+        core: "rgba(12, 74, 110, 0.96)"
       },
       {
-        outerFill: "rgba(79, 70, 229, 0.20)",
-        innerPlate: "rgba(165, 180, 252, 0.32)",
-        stroke: "rgba(55, 48, 163, 0.86)",
-        highlight: "rgba(238, 242, 255, 0.90)",
-        core: "rgba(49, 46, 129, 0.90)"
+        outerPlate: "rgba(79, 70, 229, 0.24)",
+        innerPlate: "rgba(165, 180, 252, 0.40)",
+        stroke: "rgba(55, 48, 163, 0.92)",
+        highlight: "rgba(238, 242, 255, 0.95)",
+        core: "rgba(49, 46, 129, 0.94)"
       }
     ];
     const pal = palettes[styleIdx % palettes.length];
 
-    // Subtle icy crystal backing glow so intricate facets read clearly on light & dark surfaces
-    const glow = octx.createRadialGradient(0, 0, r * 0.05, 0, 0, r * 1.12);
-    glow.addColorStop(0, "rgba(219, 234, 254, 0.45)");
-    glow.addColorStop(0.6, "rgba(147, 197, 253, 0.16)");
-    glow.addColorStop(1, "rgba(147, 197, 253, 0)");
-    octx.fillStyle = glow;
-    octx.beginPath();
-    octx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
-    octx.fill();
+    octx.save();
+    octx.translate(cx, cy);
+    octx.lineCap = "butt";
+    octx.lineJoin = "miter";
 
-    // Central hexagonal ice plate
+    // Central hexagonal crystal facet
     octx.beginPath();
     for (let k = 0; k < 6; k++) {
       const a = (k * Math.PI) / 3 - Math.PI / 2;
-      const pr = r * 0.22;
+      const pr = r * 0.23;
       const px = Math.cos(a) * pr;
       const py = Math.sin(a) * pr;
       if (k === 0) octx.moveTo(px, py);
@@ -205,49 +208,47 @@
     octx.fillStyle = pal.innerPlate;
     octx.fill();
     octx.strokeStyle = pal.stroke;
-    octx.lineWidth = Math.max(1.1, r * 0.026);
+    octx.lineWidth = Math.max(1.25, r * 0.028);
     octx.stroke();
 
-    // Six intricate dendrite arms with faceted plates and chiseled crown tips
+    // Six sharp branched crystal arms
     for (let arm = 0; arm < 6; arm++) {
       octx.save();
       octx.rotate((arm * Math.PI) / 3);
 
       // Faceted shoulder plate along each arm
       const w1 = r * 0.16;
-      const w2 = r * 0.25;
+      const w2 = r * 0.26;
       const w3 = r * 0.14;
       octx.beginPath();
-      octx.moveTo(-w1, -r * 0.22);
-      octx.lineTo(-w2, -r * 0.48);
-      octx.lineTo(-w3, -r * 0.72);
-      octx.lineTo(0, -r * 0.60);
-      octx.lineTo(w3, -r * 0.72);
-      octx.lineTo(w2, -r * 0.48);
-      octx.lineTo(w1, -r * 0.22);
+      octx.moveTo(-w1, -r * 0.23);
+      octx.lineTo(-w2, -r * 0.49);
+      octx.lineTo(-w3, -r * 0.73);
+      octx.lineTo(0, -r * 0.61);
+      octx.lineTo(w3, -r * 0.73);
+      octx.lineTo(w2, -r * 0.49);
+      octx.lineTo(w1, -r * 0.23);
       octx.closePath();
-      octx.fillStyle = pal.outerFill;
+      octx.fillStyle = pal.outerPlate;
       octx.fill();
       octx.strokeStyle = pal.stroke;
-      octx.lineWidth = Math.max(1.0, r * 0.022);
+      octx.lineWidth = Math.max(1.1, r * 0.024);
       octx.stroke();
 
-      // Secondary dendrite side-fronds & angled spurs
+      // Sharp dendrite side branches & sub-needles
       const levels = [
-        { y: -r * 0.36, span: r * 0.34, tilt: 0.58 },
-        { y: -r * 0.58, span: r * 0.30, tilt: 0.64 },
-        { y: -r * 0.78, span: r * 0.19, tilt: 0.72 }
+        { y: -r * 0.36, span: r * 0.36, tilt: 0.58 },
+        { y: -r * 0.58, span: r * 0.32, tilt: 0.64 },
+        { y: -r * 0.78, span: r * 0.21, tilt: 0.72 }
       ];
 
       octx.strokeStyle = pal.stroke;
-      octx.lineWidth = Math.max(1.15, r * 0.028);
-      octx.lineCap = "round";
+      octx.lineWidth = Math.max(1.25, r * 0.03);
 
       for (const lv of levels) {
         const dx = Math.sin(lv.tilt) * lv.span;
         const dy = -Math.cos(lv.tilt) * lv.span;
 
-        // Left & right side branches
         octx.beginPath();
         octx.moveTo(0, lv.y);
         octx.lineTo(-dx, lv.y + dy);
@@ -255,60 +256,58 @@
         octx.lineTo(dx, lv.y + dy);
         octx.stroke();
 
-        // Fine sub-twigs off each side branch
-        const midX = dx * 0.55;
-        const midY = dy * 0.55;
-        const twig = lv.span * 0.36;
-        octx.lineWidth = Math.max(0.85, r * 0.018);
+        const midX = dx * 0.56;
+        const midY = dy * 0.56;
+        const twig = lv.span * 0.38;
+        octx.lineWidth = Math.max(0.95, r * 0.02);
         octx.beginPath();
         octx.moveTo(-midX, lv.y + midY);
-        octx.lineTo(-midX - twig * 0.75, lv.y + midY - twig * 0.55);
+        octx.lineTo(-midX - twig * 0.78, lv.y + midY - twig * 0.52);
         octx.moveTo(-midX, lv.y + midY);
-        octx.lineTo(-midX - twig * 0.25, lv.y + midY - twig * 0.9);
+        octx.lineTo(-midX - twig * 0.22, lv.y + midY - twig * 0.92);
         octx.moveTo(midX, lv.y + midY);
-        octx.lineTo(midX + twig * 0.75, lv.y + midY - twig * 0.55);
+        octx.lineTo(midX + twig * 0.78, lv.y + midY - twig * 0.52);
         octx.moveTo(midX, lv.y + midY);
-        octx.lineTo(midX + twig * 0.25, lv.y + midY - twig * 0.9);
+        octx.lineTo(midX + twig * 0.22, lv.y + midY - twig * 0.92);
         octx.stroke();
-        octx.lineWidth = Math.max(1.15, r * 0.028);
+        octx.lineWidth = Math.max(1.25, r * 0.03);
       }
 
-      // Main spine
+      // Main central spine
       octx.beginPath();
       octx.moveTo(0, -r * 0.18);
       octx.lineTo(0, -r * 0.92);
       octx.stroke();
 
-      // Faceted hexagonal/chiseled crystal tip at the end of the arm
-      const tipW = r * 0.13;
+      // Sharp chiseled crown tip
+      const tipW = r * 0.135;
       octx.beginPath();
-      octx.moveTo(0, -r * 1.06);
+      octx.moveTo(0, -r * 1.08);
       octx.lineTo(tipW, -r * 0.94);
-      octx.lineTo(tipW * 0.75, -r * 0.80);
-      octx.lineTo(0, -r * 0.85);
-      octx.lineTo(-tipW * 0.75, -r * 0.80);
+      octx.lineTo(tipW * 0.72, -r * 0.80);
+      octx.lineTo(0, -r * 0.86);
+      octx.lineTo(-tipW * 0.72, -r * 0.80);
       octx.lineTo(-tipW, -r * 0.94);
       octx.closePath();
       octx.fillStyle = pal.innerPlate;
       octx.fill();
       octx.strokeStyle = pal.stroke;
-      octx.lineWidth = Math.max(1.0, r * 0.022);
+      octx.lineWidth = Math.max(1.1, r * 0.024);
       octx.stroke();
 
-      // Crisp inner ice highlight along the main spine
+      // Crisp inner frost highlight
       octx.beginPath();
       octx.moveTo(0, -r * 0.24);
-      octx.lineTo(0, -r * 0.98);
+      octx.lineTo(0, -r * 1.0);
       octx.strokeStyle = pal.highlight;
-      octx.lineWidth = Math.max(0.7, r * 0.014);
+      octx.lineWidth = Math.max(0.8, r * 0.016);
       octx.stroke();
 
       octx.restore();
     }
 
-    // Center star/hex detail
     octx.beginPath();
-    octx.arc(0, 0, Math.max(1.5, r * 0.075), 0, Math.PI * 2);
+    octx.arc(0, 0, Math.max(1.6, r * 0.08), 0, Math.PI * 2);
     octx.fillStyle = pal.core;
     octx.fill();
 
@@ -316,66 +315,66 @@
     return off;
   }
 
-  const sprites = [
-    buildDendriteSprite(92, 0, 0),
-    buildDendriteSprite(88, 1, 0),
-    buildDendriteSprite(84, 2, 0),
-    buildDendriteSprite(68, 0, 1.2),
-    buildDendriteSprite(64, 1, 1.5),
-    buildDendriteSprite(96, 1, 4.5) // soft bokeh crystal like the background flakes in the photo
+  const sharpSprites = [
+    buildSharpDendriteSprite(118, 0),
+    buildSharpDendriteSprite(114, 1),
+    buildSharpDendriteSprite(110, 2)
   ];
 
-  // Horizontal swirling vortex pockets across the screen
-  const vortices = [
-    { xRatio: 0.22, yRatio: 0.30, rx: 290, ry: 140, dir: 1,  spinSpeed: 1.65, driftSpeed: 54 },
-    { xRatio: 0.72, yRatio: 0.56, rx: 330, ry: 155, dir: -1, spinSpeed: 1.45, driftSpeed: -48 },
-    { xRatio: 0.48, yRatio: 0.24, rx: 270, ry: 120, dir: 1,  spinSpeed: 1.85, driftSpeed: 62 },
-    { xRatio: 0.58, yRatio: 0.76, rx: 310, ry: 130, dir: -1, spinSpeed: 1.55, driftSpeed: -50 }
-  ];
+  // Randomized swirling eddies across the screen
+  const eddies = Array.from({ length: 5 }, (_, i) => ({
+    xRatio: 0.15 + i * 0.18,
+    yRatio: 0.2 + ((i * 37) % 60) / 100,
+    rx: 230 + (i % 3) * 70,
+    ry: 120 + (i % 2) * 45,
+    dir: i % 2 === 0 ? 1 : -1,
+    spinSpeed: 1.2 + (i % 4) * 0.35,
+    driftSpeed: (i % 2 === 0 ? 1 : -1) * (35 + (i % 3) * 18)
+  }));
 
-  function createFallingFlake(index, randomStart) {
-    const depthRoll = index % 5;
-    // Mix sharp foreground/mid crystals, slightly softer depth crystals, and bokeh background crystals
-    const spriteIdx =
-      depthRoll === 0
-        ? index % 3
-        : depthRoll === 1
-        ? index % 3
-        : depthRoll === 2
-        ? 3 + (index % 2)
-        : depthRoll === 3
-        ? 3 + (index % 2)
-        : 5;
+  function createRandomFlake(index, randomStart) {
+    const spriteIdx = index % sharpSprites.length;
+    const sizeTier = index % 4;
 
+    // Bigger sharp crystals like the reference photo (with varied sizes)
     const scale =
-      spriteIdx === 5
-        ? 0.55 + Math.random() * 0.75
-        : depthRoll === 0
-        ? 0.58 + Math.random() * 0.44
-        : depthRoll === 1
-        ? 0.36 + Math.random() * 0.24
-        : 0.22 + Math.random() * 0.16;
+      sizeTier === 0
+        ? 0.72 + Math.random() * 0.42
+        : sizeTier === 1
+        ? 0.52 + Math.random() * 0.26
+        : sizeTier === 2
+        ? 0.38 + Math.random() * 0.18
+        : 0.28 + Math.random() * 0.14;
 
-    const stormDir = Math.random() < 0.75 ? 1 : -1;
-    const baseVx = stormDir * (120 + Math.random() * 145);
-    const baseVy = 48 + Math.random() * 78; // steady falling + swirling wind
+    // Random horizontal & falling trajectories
+    const randDirX = (Math.random() - 0.32) * 260;
+    const randFallY = 35 + Math.random() * 115;
 
     const w = Math.max(320, width);
     const h = Math.max(240, height);
 
-    let x = Math.random() * w;
-    let y = Math.random() * h;
+    // Spawn inside viewport on initial load so nothing sits pinned on a corner
+    let x = 30 + Math.random() * Math.max(100, w - 60);
+    let y = 30 + Math.random() * Math.max(100, h - 60);
 
     if (!randomStart) {
-      if (Math.random() < 0.45) {
-        x = -50 + Math.random() * (w + 100);
-        y = -55 - Math.random() * 90;
-      } else if (stormDir > 0) {
-        x = -55 - Math.random() * 130;
-        y = -50 + Math.random() * (h + 90);
+      const edge = Math.floor(Math.random() * 4);
+      if (edge === 0) {
+        // Top edge
+        x = Math.random() * w;
+        y = -55 - Math.random() * 70;
+      } else if (edge === 1) {
+        // Left edge
+        x = -55 - Math.random() * 90;
+        y = Math.random() * h;
+      } else if (edge === 2) {
+        // Right edge
+        x = w + 55 + Math.random() * 90;
+        y = Math.random() * h;
       } else {
-        x = w + 55 + Math.random() * 130;
-        y = -50 + Math.random() * (h + 90);
+        // Upper-mid random entry so falling/swirling feels organic
+        x = Math.random() * w;
+        y = -40 - Math.random() * 50;
       }
     }
 
@@ -384,36 +383,23 @@
       y,
       spriteIdx,
       scale,
-      vx: baseVx,
-      vy: baseVy,
-      swirlAmp: 22 + Math.random() * 32,
-      swirlFreq: 1.1 + Math.random() * 1.8,
+      radius: (sharpSprites[spriteIdx].width * 0.34) * scale,
+      vx: randDirX,
+      vy: randFallY,
+      impVx: 0,
+      impVy: 0,
+      swirlAmp: 26 + Math.random() * 42,
+      swirlFreq: 0.9 + Math.random() * 2.2,
       swirlPhase: Math.random() * Math.PI * 2,
       angle: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 2.1),
-      vortexIdx: index % vortices.length,
-      alpha:
-        spriteIdx === 5
-          ? 0.28 + Math.random() * 0.22
-          : depthRoll === 0
-          ? 0.76 + Math.random() * 0.2
-          : 0.62 + Math.random() * 0.24
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 2.4),
+      eddyIdx: index % eddies.length,
+      alpha: sizeTier === 0 ? 0.78 + Math.random() * 0.18 : 0.66 + Math.random() * 0.22,
+      hitCooldown: 0
     };
   }
 
-  // Dense swarm of swirling, falling dendrite snowflakes
-  const flakes = Array.from({ length: 135 }, (_, i) => createFallingFlake(i, true));
-
-  // Fine drifting snow specks & wind streaks between the crystals
-  const specks = Array.from({ length: 160 }, (_, i) => ({
-    x: Math.random() * 1280,
-    y: Math.random() * 720,
-    r: 1.1 + (i % 4) * 0.65,
-    vx: 140 + Math.random() * 160,
-    vy: 45 + Math.random() * 75,
-    alpha: 0.32 + Math.random() * 0.36,
-    blue: i % 2 === 0
-  }));
+  const flakes = Array.from({ length: 95 }, (_, i) => createRandomFlake(i, true));
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -426,9 +412,9 @@
       f.x = (f.x / prevW) * width;
       f.y = (f.y / prevH) * height;
     }
-    for (const s of specks) {
-      s.x = (s.x / prevW) * width;
-      s.y = (s.y / prevH) * height;
+    for (const p of fogPuffs) {
+      p.x = (p.x / prevW) * width;
+      p.y = (p.y / prevH) * height;
     }
 
     canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -476,66 +462,150 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    // 1. Drifting storm/sky clouds behind the snow
+    // 1. Soft drifting clouds
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
-      const span = width + 300;
-      const cx = (((c.xRatio * width + phase * c.speed) % span) + span) % span - 150;
-      const cy = c.yRatio * height + Math.sin(phase * 0.45 + i * 1.4) * 14;
+      const span = width + 320;
+      const cx = (((c.xRatio * width + phase * c.speed) % span) + span) % span - 160;
+      const cy = c.yRatio * height + Math.sin(phase * 0.45 + i * 1.4) * 16;
       drawCloudBank(c, cx, cy);
     }
 
-    // 2. Fine drifting snow specks & wind streaks
-    for (let i = 0; i < specks.length; i++) {
-      const s = specks[i];
-      s.x += s.vx * sec;
-      s.y += (s.vy + Math.sin(phase * 2 + i) * 18) * sec;
-      if (s.x > width + 30 || s.y > height + 30) {
-        s.x = Math.random() < 0.5 ? -20 : Math.random() * width;
-        s.y = s.x < 0 ? Math.random() * height : -20;
-      }
-      ctx.save();
-      ctx.globalAlpha = s.alpha;
-      ctx.fillStyle = s.blue ? "rgba(37, 99, 235, 0.78)" : "rgba(186, 230, 253, 0.88)";
+    // 2. Soft drifting fog / mist puffs
+    for (let i = 0; i < fogPuffs.length; i++) {
+      const p = fogPuffs[i];
+      p.x += (p.vx + Math.sin(phase * 0.6 + i) * 14) * sec;
+      p.y += (p.vy + Math.cos(phase * 0.5 + i) * 10) * sec;
+      if (p.x > width + p.r * 1.5) p.x = -p.r * 1.5;
+      if (p.y > height + p.r * 1.5) p.y = -p.r * 1.5;
+
+      const grad = ctx.createRadialGradient(p.x, p.y, p.r * 0.1, p.x, p.y, p.r);
+      grad.addColorStop(0, `rgba(${p.tint}, ${p.alpha})`);
+      grad.addColorStop(1, `rgba(${p.tint}, 0)`);
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
 
-    // 3. Swirling, falling crowd of detailed dendrite crystal snowflakes
-    const activeVortices = vortices.map((v, idx) => {
-      const span = width + v.rx * 2;
-      const rawX = (((v.xRatio * width + phase * v.driftSpeed) % span) + span) % span - v.rx;
-      const cy = v.yRatio * height + Math.sin(phase * 0.75 + idx * 1.7) * 32;
-      return { ...v, cx: rawX, cy };
+    // 3. Random swirling & falling movement + crystal-to-crystal collisions
+    const activeEddies = eddies.map((ed, idx) => {
+      const span = width + ed.rx * 2;
+      const rawX = (((ed.xRatio * width + phase * ed.driftSpeed) % span) + span) % span - ed.rx;
+      const cy = ed.yRatio * height + Math.sin(phase * 0.8 + idx * 2.1) * 36;
+      return { ...ed, cx: rawX, cy };
     });
-
-    const galePulse = Math.sin(phase * 0.9) * 52 + Math.cos(phase * 0.42) * 30;
 
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
-      const v = activeVortices[f.vortexIdx];
+      const ed = activeEddies[f.eddyIdx];
 
-      const dx = f.x - v.cx;
-      const dy = f.y - v.cy;
-      const normDist = Math.hypot(dx / v.rx, dy / v.ry);
-      const vortexInfluence = Math.max(0, 1 - normDist * 0.75);
+      if (f.hitCooldown > 0) f.hitCooldown -= sec;
 
-      const tx = -dy / Math.max(1, v.ry);
-      const ty = dx / Math.max(1, v.rx);
+      const dx = f.x - ed.cx;
+      const dy = f.y - ed.cy;
+      const normDist = Math.hypot(dx / ed.rx, dy / ed.ry);
+      const swirlFactor = Math.max(0, 1 - normDist * 0.72);
 
-      const swirlVx = tx * v.spinSpeed * v.dir * 92 * vortexInfluence;
-      const swirlVy = ty * v.spinSpeed * v.dir * 68 * vortexInfluence;
+      const tx = -dy / Math.max(1, ed.ry);
+      const ty = dx / Math.max(1, ed.rx);
 
-      const curVx = f.vx + galePulse + swirlVx;
-      const curVy = f.vy + Math.sin(phase * f.swayFreq + f.swayPhase) * f.swayAmp + swirlVy;
+      const swirlVx = tx * ed.spinSpeed * ed.dir * 96 * swirlFactor;
+      const swirlVy = ty * ed.spinSpeed * ed.dir * 78 * swirlFactor;
+
+      // Decay collision impulse smoothly
+      f.impVx *= Math.pow(0.18, sec);
+      f.impVy *= Math.pow(0.18, sec);
+
+      const gustX = Math.sin(phase * 1.1 + i * 0.7) * 38;
+      const gustY = Math.cos(phase * 0.85 + i * 1.1) * 26;
+
+      const curVx = f.vx + swirlVx + gustX + f.impVx;
+      const curVy = f.vy + Math.sin(phase * f.swirlFreq + f.swirlPhase) * f.swirlAmp + swirlVy + gustY + f.impVy;
 
       f.x += curVx * sec;
       f.y += curVy * sec;
-      f.angle += (f.rotSpeed + vortexInfluence * v.dir * 1.8) * sec;
+      f.angle += (f.rotSpeed + swirlFactor * ed.dir * 2.1) * sec;
+    }
 
-      const spr = sprites[f.spriteIdx] || sprites[0];
+    // Pairwise crystal collision & fog-puff scatter
+    for (let i = 0; i < flakes.length; i++) {
+      const a = flakes[i];
+      for (let j = i + 1; j < flakes.length; j++) {
+        const b = flakes[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minDist = (a.radius + b.radius) * 0.78;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq > 0.0001 && distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq);
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = minDist - dist;
+
+          // Separate slightly so crystals don't lock on top of each other
+          a.x -= nx * overlap * 0.5;
+          a.y -= ny * overlap * 0.5;
+          b.x += nx * overlap * 0.5;
+          b.y += ny * overlap * 0.5;
+
+          // Elastic-like deflection + spin kick
+          const bounce = 58;
+          a.impVx -= nx * bounce;
+          a.impVy -= ny * bounce;
+          b.impVx += nx * bounce;
+          b.impVy += ny * bounce;
+
+          a.rotSpeed += (Math.random() - 0.5) * 2.4;
+          b.rotSpeed += (Math.random() - 0.5) * 2.4;
+
+          if (a.hitCooldown <= 0 && b.hitCooldown <= 0 && collisionBursts.length < 40) {
+            a.hitCooldown = 0.25;
+            b.hitCooldown = 0.25;
+            const mx = (a.x + b.x) * 0.5;
+            const my = (a.y + b.y) * 0.5;
+            collisionBursts.push({
+              x: mx,
+              y: my,
+              r: 10 + Math.random() * 14,
+              maxR: 34 + Math.random() * 24,
+              life: 0,
+              maxLife: 0.45
+            });
+          }
+        }
+      }
+    }
+
+    // Draw collision fog/mist rings
+    for (let i = collisionBursts.length - 1; i >= 0; i--) {
+      const burst = collisionBursts[i];
+      burst.life += sec;
+      if (burst.life >= burst.maxLife) {
+        collisionBursts.splice(i, 1);
+        continue;
+      }
+      const t = burst.life / burst.maxLife;
+      const curR = burst.r + (burst.maxR - burst.r) * t;
+      const alpha = (1 - t) * 0.28;
+
+      const grad = ctx.createRadialGradient(burst.x, burst.y, curR * 0.1, burst.x, burst.y, curR);
+      grad.addColorStop(0, `rgba(224, 242, 254, ${alpha})`);
+      grad.addColorStop(0.7, `rgba(147, 197, 253, ${alpha * 0.5})`);
+      grad.addColorStop(1, "rgba(147, 197, 253, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(burst.x, burst.y, curR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Draw sharp dendrite snowflakes & recycle offscreen ones randomly
+    const margin = 130;
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      const spr = sharpSprites[f.spriteIdx] || sharpSprites[0];
+
       ctx.save();
       ctx.translate(f.x, f.y);
       ctx.rotate(f.angle);
@@ -544,9 +614,8 @@
       ctx.drawImage(spr, -spr.width / 2, -spr.height / 2);
       ctx.restore();
 
-      const margin = 120;
       if (f.x > width + margin || f.x < -margin || f.y > height + margin || f.y < -margin) {
-        flakes[i] = createFallingFlake(i, false);
+        flakes[i] = createRandomFlake(i, false);
       }
     }
 
