@@ -73,8 +73,6 @@
                 <h2 style="margin:6px 0 0;font-size:1.55rem;color:#0f172a;">Editable Reading Passages &amp; Study Instructions</h2>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                <input id="rdg-token" type="password" value="${getToken()}" placeholder="Admin Token" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;" />
-                
                 <button type="button" id="rdg-add" style="padding:7px 12px;border:none;background:#059669;color:#fff;border-radius:6px;font-size:0.82rem;cursor:pointer;font-weight:600;">+ New Passage</button>
               </div>
             </div>
@@ -129,11 +127,6 @@
           </div>
         </section>
       `;
-
-        setToken(host.querySelector("#rdg-token").value);
-        statusMsg = "";
-        refresh();
-      });
 
       host.querySelector("#rdg-add").addEventListener("click", async () => {
         const title = prompt("Reading passage title:");
