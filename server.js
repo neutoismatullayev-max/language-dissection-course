@@ -2205,19 +2205,14 @@ app.post('/api/speaking-practice/analyze', async (req, res) => {
       return res.status(400).json({ error: 'No spoken transcript available yet to analyze.' });
     }
 
-    const analyzeModel = String(process.env.GEMINI_TEXT_MODEL || 'gemini-3.8-flash').trim();
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(analyzeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: `Write a thorough, natural, comprehensive speaking critique focused strictly on what **You** said across the entire conversation (do NOT analyze or critique the Partner's speech; use the Partner's lines only as conversational context).
+    const candidateModels = Array.from(
+      new Set([
+        String(process.env.GEMINI_TEXT_MODEL || 'gemini-3.8-flash').trim(),
+        'gemini-3.5-flash-lite',
+      ].filter(Boolean))
+    );
+
+    const critiquePrompt = `Write a thorough, natural, comprehensive speaking critique focused strictly on what **You** said across the entire conversation (do NOT analyze or critique the Partner's speech; use the Partner's lines only as conversational context).
 Use **bold** for section titles and labels, *italics* for analytical commentary and quoted lines from the speaker, and __underlined__ text for key corrections and upgraded expressions (do NOT use raw # markdown headers or monospace code blocks).
 
 Topic: ${title} (${prompt})
@@ -2229,23 +2224,58 @@ Cover all of these sections thoroughly and in depth:
 2) **Topic Adherence & Coherence** — how well your turns stayed on topic or shifted, noting specific moments with *italics* quotes.
 3) **Pacing, Fillers & Turn-by-Turn Breakdown** — examine fillers, repetitions, false starts, and phrasing across your turns in detail with *italics* quotes and __underlined__ fixes.
 4) **Grammar & Precision Fixes** — list specific spoken slips from your turns in *italics* paired with natural, precise rewrites using __underlined__ key words/phrases and brief clear explanations.
-5) **Upgraded Phrases to Try Next** — give natural, higher-precision expressions suited to this topic with *italics* example sentences and __underlined__ target phrases.`,
+5) **Upgraded Phrases to Try Next** — give natural, higher-precision expressions suited to this topic with *italics* example sentences and __underlined__ target phrases.`;
+
+    let lastStatus = 500;
+    let lastError = 'Analysis request failed.';
+
+    for (const analyzeModel of candidateModels) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => {
+        try { controller.abort(); } catch (_) {}
+      }, 20000);
+
+      try {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(analyzeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: 'user',
+                  parts: [{ text: critiquePrompt }],
                 },
               ],
-            },
-          ],
-        }),
-      }
-    );
+            }),
+          }
+        );
 
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) {
-      return res.status(resp.status).json({ error: data?.error?.message || 'Analysis request failed.' });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          const text =
+            data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() ||
+            'No analysis generated.';
+          return res.json({ analysis: text, model: analyzeModel });
+        }
+
+        lastStatus = resp.status;
+        lastError = data?.error?.message || 'Analysis request failed.';
+        const retryable = resp.status === 503 || resp.status === 429 || /high demand|overloaded|unavailable/i.test(lastError);
+        if (!retryable) {
+          return res.status(resp.status).json({ error: lastError });
+        }
+      } catch (fetchErr) {
+        lastStatus = 504;
+        lastError = fetchErr?.name === 'AbortError' ? 'Analysis request timed out.' : (fetchErr?.message || 'Analysis request failed.');
+      } finally {
+        clearTimeout(timer);
+      }
     }
-    const text =
-      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() ||
-      'No analysis generated.';
-    return res.json({ analysis: text });
+
+    return res.status(lastStatus).json({ error: lastError });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Failed to analyze conversation.' });
   }

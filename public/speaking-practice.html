@@ -1237,7 +1237,7 @@
         );
         return;
       }
-      analysisEl.innerHTML = formatRichInline("**Analyzing** conversation transcript with *Gemini*...");
+      analysisEl.innerHTML = formatRichInline("**Analyzing**...");
       try {
         const res = await fetch("/api/speaking-practice/analyze", {
           method: "POST",
