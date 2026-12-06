@@ -806,7 +806,7 @@
             window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(cleanText);
             utter.lang = targetLang;
-            utter.rate = 1.1;
+            utter.rate = 1.0;
             utter.pitch = 1.0;
             const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
             const match = pickPreferredVoice(voices, targetLang);
@@ -882,7 +882,7 @@
           activeController = controller;
           const timeoutId = setTimeout(() => {
             try { controller.abort(); } catch (_) {}
-          }, 2200);
+          }, 1200);
 
           try {
             const endpoint = `/api/dictionary/audio?text=${encodeURIComponent(cleanText)}&accent=${accent}`;
@@ -913,26 +913,56 @@
           }
         };
 
-        if (audioUrl) {
-          await startAudioElement(audioUrl, playFromServerGemini);
-          return;
-        }
+        const fastSpeechTimer = setTimeout(() => {
+          if (seq === audioSeq && !playbackStarted) {
+            fallbackToBrowserSpeech();
+          }
+        }, 450);
 
-        if (!/\s/.test(cleanText)) {
-          const dictController = new AbortController();
-          const dictTimer = setTimeout(() => {
-            try { dictController.abort(); } catch (_) {}
-          }, 900);
-          const dictAudioUrl = await resolveDictionaryApiAudioUrl(cleanText, accent, dictController.signal);
-          clearTimeout(dictTimer);
-          if (seq !== audioSeq || playbackStarted) return;
-          if (dictAudioUrl) {
-            await startAudioElement(dictAudioUrl, playFromServerGemini);
+        const cancelSpeechIfAudioPlays = () => {
+          clearTimeout(fastSpeechTimer);
+          try {
+            if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+              window.speechSynthesis.cancel();
+            }
+          } catch (_) {}
+        };
+
+        try {
+          if (audioUrl) {
+            await startAudioElement(audioUrl, () => {
+              clearTimeout(fastSpeechTimer);
+              playFromServerGemini();
+            });
+            if (playbackStarted) cancelSpeechIfAudioPlays();
             return;
           }
-        }
 
-        await playFromServerGemini();
+          if (!/\s/.test(cleanText)) {
+            const dictController = new AbortController();
+            const dictTimer = setTimeout(() => {
+              try { dictController.abort(); } catch (_) {}
+            }, 600);
+            const dictAudioUrl = await resolveDictionaryApiAudioUrl(cleanText, accent, dictController.signal);
+            clearTimeout(dictTimer);
+            if (seq !== audioSeq) return;
+            if (dictAudioUrl && !playbackStarted) {
+              await startAudioElement(dictAudioUrl, () => {
+                clearTimeout(fastSpeechTimer);
+                playFromServerGemini();
+              });
+              if (playbackStarted) cancelSpeechIfAudioPlays();
+              return;
+            }
+          }
+
+          if (!playbackStarted) {
+            await playFromServerGemini();
+            if (playbackStarted) cancelSpeechIfAudioPlays();
+          }
+        } finally {
+          clearTimeout(fastSpeechTimer);
+        }
       }
 
       function escapeHtml(str) {
