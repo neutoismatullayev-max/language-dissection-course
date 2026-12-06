@@ -1253,7 +1253,9 @@
           analysisEl.innerHTML = formatRichInline(`**Analysis error:** ${data.error || res.status}`);
           return;
         }
-        analysisEl.innerHTML = formatRichInline(data.analysis || "No analysis returned.");
+        const rawOut = data.analysis || "No analysis returned.";
+        analysisEl.dataset.rawMarkdown = rawOut;
+        analysisEl.innerHTML = formatRichInline(rawOut);
       } catch (err) {
         analysisEl.innerHTML = formatRichInline(`**Analysis error:** ${err.message || "Request failed."}`);
       }
@@ -1346,26 +1348,153 @@
       });
     }
 
-    const dlBtn = document.getElementById("download-transcript-btn");
+    function renderEditorialMarkdownHtml(raw) {
+      const lines = String(raw || "").split(/\r?\n/);
+      return lines
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed === "---") {
+            return '<div class="pdf-spacer"></div>';
+          }
+          return `<p class="pdf-para">${formatRichInline(line)}</p>`;
+        })
+        .join("");
+    }
+
+    function renderFormattedTranscriptHtml(linesArr) {
+      if (!Array.isArray(linesArr) || !linesArr.length) {
+        return '<p class="pdf-para"><em>(No transcript lines captured yet)</em></p>';
+      }
+      return linesArr
+        .map((rawLine) => {
+          const str = String(rawLine || "");
+          const colonIdx = str.indexOf(":");
+          if (colonIdx > 0 && colonIdx < 24) {
+            const speaker = str.slice(0, colonIdx).trim();
+            const body = str.slice(colonIdx + 1).trim();
+            return `<p class="pdf-turn"><strong>${escapeHtml(speaker)}:</strong> <em>"${escapeHtml(body)}"</em></p>`;
+          }
+          return `<p class="pdf-turn"><em>${formatRichInline(str)}</em></p>`;
+        })
+        .join("");
+    }
+
     if (dlBtn) {
       dlBtn.addEventListener("click", () => {
         const activePrompt = getActivePrompt();
-        const content = [
-          `Title: ${activePrompt.title}`,
-          `Prompt: ${activePrompt.prompt}`,
-          `Duration: ${formatTime(seconds)}`,
-          "",
-          "--- LIVE TRANSCRIPT ---",
-          liveTranscriptLines.length ? liveTranscriptLines.join("\n") : "(No transcript lines captured yet)",
-          "",
-          "--- NOTES & ANALYSIS ---",
-          analysisEl.innerText || ""
-        ].join("\n");
-        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `speaking-transcript-${Date.now()}.txt`;
+        const rawAnalysis = analysisEl ? (analysisEl.dataset.rawMarkdown || analysisEl.innerText || "") : "";
+        const transcriptHtml = renderFormattedTranscriptHtml(liveTranscriptLines);
+        const analysisHtml = renderEditorialMarkdownHtml(rawAnalysis);
+        const docTitle = escapeHtml(activePrompt.title || "Speaking Practice Session");
+        const docPrompt = escapeHtml(activePrompt.prompt || "");
+        const docDuration = escapeHtml(formatTime(seconds));
+
+        const printWin = window.open("", "_blank", "noopener,noreferrer,width=900,height=720");
+        if (!printWin) {
+          alert("Pop-up blocked: please allow pop-ups to export the formatted PDF report.");
+          return;
+        }
+
+        printWin.document.open();
+        printWin.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${docTitle} — Speaking Report</title>
+  <style>
+    @page { size: A4; margin: 18mm 18mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #18202c;
+      background: #ffffff;
+      line-height: 1.62;
+      font-size: 11pt;
+      margin: 0;
+      padding: 8px 4px;
+    }
+    .pdf-header {
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .pdf-title {
+      font-size: 18pt;
+      font-weight: 700;
+      margin: 0 0 6px 0;
+      color: #0f172a;
+    }
+    .pdf-meta {
+      font-size: 10pt;
+      color: #475569;
+      margin: 2px 0;
+    }
+    .pdf-section {
+      margin-top: 18px;
+    }
+    .pdf-section-title {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #1e3a8a;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 4px;
+      margin: 0 0 10px 0;
+    }
+    .pdf-para, .pdf-turn {
+      margin: 0 0 8px 0;
+    }
+    .pdf-spacer {
+      height: 8px;
+    }
+    .note-underline, u {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .no-print {
+      margin-bottom: 14px;
+      display: flex;
+      gap: 8px;
+    }
+    .print-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #1e3a8a;
+      background: #1e3a8a;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    @media print {
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button type="button" class="print-btn" onclick="window.print()">Save as PDF / Print</button>
+  </div>
+  <header class="pdf-header">
+    <h1 class="pdf-title">${docTitle}</h1>
+    <p class="pdf-meta"><strong>Prompt:</strong> <em>${docPrompt}</em></p>
+    <p class="pdf-meta"><strong>Duration:</strong> <strong>${docDuration}</strong></p>
+  </header>
+  <section class="pdf-section">
+    <h2 class="pdf-section-title">Live Transcript</h2>
+    ${transcriptHtml}
+  </section>
+  <section class="pdf-section">
+    <h2 class="pdf-section-title">Detailed Speaker Analysis</h2>
+    ${analysisHtml}
+  </section>
+</body>
+</html>`);
+        printWin.document.close();
+        printWin.focus();
+        setTimeout(() => {
+          try { printWin.print(); } catch (_) {}
+        }, 250);
+      });
+    }script-${Date.now()}.txt`;
         a.click();
         URL.revokeObjectURL(url);
       });

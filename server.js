@@ -2217,12 +2217,19 @@ app.post('/api/speaking-practice/analyze', async (req, res) => {
               role: 'user',
               parts: [
                 {
-                  text: `Analyze this speaking practice session concisely using **bold**, *italics*, and __underlined__ key expressions (no raw # headers):
+                  text: `Write a thorough, natural, comprehensive speaking critique focused strictly on what **You** said across the entire conversation (do NOT analyze or critique the Partner's speech; use the Partner's lines only as conversational context).
+Use **bold** for section titles and labels, *italics* for analytical commentary and quoted lines from the speaker, and __underlined__ text for key corrections and upgraded expressions (do NOT use raw # markdown headers or monospace code blocks).
+
 Topic: ${title} (${prompt})
-Transcript:
+Full Transcript:
 ${transcript}
 
-Provide: 1) **Strengths & Flow**, 2) **Grammar & Precision Fixes**, and 3) __Upgraded Phrases__ to try next.`,
+Cover all of these sections thoroughly and in depth:
+1) **Strengths & Flow** — what worked naturally in your delivery, engagement, and ideas, quoting exact phrases you said in *italics*.
+2) **Topic Adherence & Coherence** — how well your turns stayed on topic or shifted, noting specific moments with *italics* quotes.
+3) **Pacing, Fillers & Turn-by-Turn Breakdown** — examine fillers, repetitions, false starts, and phrasing across your turns in detail with *italics* quotes and __underlined__ fixes.
+4) **Grammar & Precision Fixes** — list specific spoken slips from your turns in *italics* paired with natural, precise rewrites using __underlined__ key words/phrases and brief clear explanations.
+5) **Upgraded Phrases to Try Next** — give natural, higher-precision expressions suited to this topic with *italics* example sentences and __underlined__ target phrases.`,
                 },
               ],
             },
