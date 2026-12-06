@@ -146,6 +146,30 @@
       color: var(--text);
       font-size: 0.85rem;
     }
+
+    /* Additive: smooth high-refresh liquid motion & glass styling */
+    .liquid-back-btn {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+    .liquid-back-btn:active {
+      transform: translate3d(0, 1px, 0) scale(0.97);
+    }
+    .panel, .topbar button, .topbar input.token-input {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .liquid-back-btn, .panel, .topbar button, .topbar input.token-input {
+        transition: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -159,11 +183,6 @@
         </div>
       </div>
       <div class="actions">
-        <select id="langSelect" class="lang-select no-print" aria-label="Language">
-          <option value="en">EN</option>
-          <option value="uz">UZ</option>
-          <option value="ru">RU</option>
-        </select>
         <button id="pdfBtn" class="secondary" type="button">Download PDF</button>
         <input id="ownerKey" class="token-input no-print" type="password" placeholder="Owner passkey..." style="width:150px;" />
         <button id="unlockBtn" class="secondary no-print" type="button">Owner Edit</button>
@@ -413,6 +432,88 @@
         }
         return resp;
       };
+    })();
+
+    // Additive: sync /youtube with shared /site-lang.js switcher & persisted note lang
+    (function () {
+      const LANG_KEY = "site_ui_lang_v1";
+
+      function getCurrentSiteLang() {
+        const sel = document.getElementById("ui-lang-select");
+        if (sel && sel.value) return sel.value;
+        try {
+          return localStorage.getItem(LANG_KEY) || document.documentElement.lang || "en";
+        } catch (_) {
+          return document.documentElement.lang || "en";
+        }
+      }
+
+      function setSiteLang(code) {
+        const clean = String(code || "en").trim().toLowerCase() || "en";
+        try {
+          localStorage.setItem(LANG_KEY, clean);
+        } catch (_) {}
+        document.documentElement.setAttribute("lang", clean);
+
+        const sel = document.getElementById("ui-lang-select");
+        if (sel && sel.value !== clean) {
+          const exists = Array.from(sel.options).some(o => o.value === clean);
+          if (exists) {
+            sel.value = clean;
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }
+      }
+
+      // Attach /site-lang.js script if not already present on /youtube
+      if (!document.querySelector('script[src="/site-lang.js"]')) {
+        const s = document.createElement("script");
+        s.src = "/site-lang.js";
+        s.defer = true;
+        document.body.appendChild(s);
+      }
+
+      // Ensure POST /api/youtube-note includes active site lang and GET /api/youtube-note applies saved lang once ready
+      let pendingNoteLang = null;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        const method = ((init && init.method) || "GET").toUpperCase();
+
+        if (url.includes("/api/youtube-note") && method === "POST" && !url.includes("/verify") && init && init.body) {
+          try {
+            const parsed = JSON.parse(init.body);
+            parsed.lang = getCurrentSiteLang();
+            init = { ...init, body: JSON.stringify(parsed) };
+          } catch (_) {}
+        }
+
+        const resp = await origFetch(input, init);
+
+        if (url.includes("/api/youtube-note") && method === "GET") {
+          resp.clone().json().then((data) => {
+            if (data && data.lang) {
+              pendingNoteLang = String(data.lang).trim().toLowerCase();
+              const sel = document.getElementById("ui-lang-select");
+              if (sel) {
+                setSiteLang(pendingNoteLang);
+              }
+            }
+          }).catch(() => {});
+        }
+
+        return resp;
+      };
+
+      const observer = new MutationObserver(() => {
+        const sel = document.getElementById("ui-lang-select");
+        if (sel && pendingNoteLang) {
+          const target = pendingNoteLang;
+          pendingNoteLang = null;
+          setSiteLang(target);
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
     })();
   </script>
 </body>
