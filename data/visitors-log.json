@@ -1,0 +1,47 @@
+{
+  "unique": [
+    "127.0.0.1|Unknown OS|Browser"
+  ],
+  "visits": [
+    {
+      "time": "2026-12-05T20:49:45.669Z",
+      "method": "GET",
+      "path": "/api/dictionary/audio",
+      "location": "unknown",
+      "os": "Unknown OS",
+      "browser": "Browser",
+      "deviceType": "Desktop",
+      "student": null
+    },
+    {
+      "time": "2026-12-05T20:33:14.532Z",
+      "method": "GET",
+      "path": "/api/dictionary/audio",
+      "location": "unknown",
+      "os": "Unknown OS",
+      "browser": "Browser",
+      "deviceType": "Desktop",
+      "student": null
+    },
+    {
+      "time": "2026-12-05T20:33:02.412Z",
+      "method": "GET",
+      "path": "/api/dictionary/audio",
+      "location": "unknown",
+      "os": "Unknown OS",
+      "browser": "Browser",
+      "deviceType": "Desktop",
+      "student": null
+    },
+    {
+      "time": "2026-12-05T20:32:03.748Z",
+      "method": "GET",
+      "path": "/api/dictionary/audio",
+      "location": "unknown",
+      "os": "Unknown OS",
+      "browser": "Browser",
+      "deviceType": "Desktop",
+      "student": null
+    }
+  ]
+}
