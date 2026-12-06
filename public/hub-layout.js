@@ -675,6 +675,24 @@
             </div>
             <div id="isf-menu-passcode-status" style="font-size:11px;opacity:0.8;"></div>
           </div>
+          <div id="isf-menu-2fa-box" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.3);display:flex;flex-direction:column;gap:6px;">
+            <button type="button" id="isf-menu-2fa-toggle" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);font-size:11px;font-weight:600;cursor:pointer;text-align:left;">2FA & Passcode Rotation</button>
+            <div id="isf-menu-2fa-panel" style="display:none;flex-direction:column;gap:6px;font-size:11px;">
+              <div style="display:flex;gap:4px;">
+                <input type="text" id="isf-menu-2fa-secret" placeholder="2FA Secret (Base32)" autocomplete="off" style="flex:1;min-width:0;padding:5px 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);font-size:11px;" />
+                <button type="button" id="isf-menu-2fa-gen" style="padding:5px 7px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);font-size:11px;cursor:pointer;">Gen</button>
+              </div>
+              <input type="text" id="isf-menu-2fa-pin" placeholder="Optional 2nd Backup PIN" autocomplete="off" style="padding:5px 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);font-size:11px;" />
+              <button type="button" id="isf-menu-2fa-save" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.45);font-size:11px;font-weight:600;cursor:pointer;">Save 2FA Setup</button>
+              <div style="padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);display:flex;flex-direction:column;gap:5px;">
+                <input type="text" id="isf-menu-2fa-code" placeholder="6-digit 2FA code (required)" autocomplete="off" style="padding:5px 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);font-size:11px;" />
+                <input type="text" id="isf-menu-new-passcode" placeholder="New universal passcode" autocomplete="off" style="padding:5px 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);font-size:11px;" />
+                <input type="text" id="isf-menu-one-time-code" placeholder="Optional one-time user code" autocomplete="off" style="padding:5px 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);font-size:11px;" />
+                <button type="button" id="isf-menu-rotate-btn" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.45);font-size:11px;font-weight:600;cursor:pointer;">Verify 2FA & Update</button>
+              </div>
+              <div id="isf-menu-2fa-meta" style="opacity:0.85;word-break:break-word;"></div>
+            </div>
+          </div>
         </div>
         <div id="isf-menu-admin-active" style="display:none;">
           <button type="button" id="isf-menu-admin-lock" class="isf-menu-admin-btn lock">Lock Editorial</button>
@@ -854,6 +872,9 @@
             </ul>
           </div>
         </div>
+        <div style="max-width:1120px;margin:14px auto 0;padding:12px 20px 0;border-top:1px solid rgba(148,163,184,0.22);font-size:0.78rem;color:#64748b;">
+          © 2026 ISF Firdavs's. All rights reserved.
+        </div>
       `;
       document.body.appendChild(footer);
     }
@@ -921,4 +942,98 @@
       });
 
       refreshPasscodeStatus();
+    })();
+
+
+    (function initMenuTwoFaManager() {
+      const toggleBtn = document.getElementById("isf-menu-2fa-toggle");
+      const panel = document.getElementById("isf-menu-2fa-panel");
+      const secretInput = document.getElementById("isf-menu-2fa-secret");
+      const genBtn = document.getElementById("isf-menu-2fa-gen");
+      const pinInput = document.getElementById("isf-menu-2fa-pin");
+      const saveBtn = document.getElementById("isf-menu-2fa-save");
+      const codeInput = document.getElementById("isf-menu-2fa-code");
+      const newPassInput = document.getElementById("isf-menu-new-passcode");
+      const otcInput = document.getElementById("isf-menu-one-time-code");
+      const rotateBtn = document.getElementById("isf-menu-rotate-btn");
+      const metaEl = document.getElementById("isf-menu-2fa-meta");
+      if (!toggleBtn || !panel || !metaEl) return;
+
+      function withDeviceAccess(cb) {
+        if (window.DeviceAccess) return cb();
+        const s = document.createElement("script");
+        s.src = "/device-entitlement.js";
+        s.onload = () => cb();
+        document.head.appendChild(s);
+      }
+
+      function renderMeta(msg = "") {
+        withDeviceAccess(() => {
+          if (!window.DeviceAccess || !window.DeviceAccess.getTwoFaStatus) return;
+          const st = window.DeviceAccess.getTwoFaStatus();
+          if (secretInput && st.secret && !secretInput.value) secretInput.value = st.secret;
+          const otcCount = (st.activeOneTimeCodes || []).length;
+          const parts = [
+            st.configured ? "2FA: Active" : "2FA: Not set yet",
+            st.activePasscode ? "Passcode: Set" : "Passcode: Default",
+            "Active 1-time codes: " + otcCount,
+          ];
+          if (msg) parts.push(msg);
+          metaEl.textContent = parts.join(" · ");
+        });
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        const open = panel.style.display === "flex";
+        panel.style.display = open ? "none" : "flex";
+        renderMeta();
+      });
+
+      if (genBtn && secretInput) {
+        genBtn.addEventListener("click", () => {
+          const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+          let s = "";
+          for (let i = 0; i < 20; i++) s += chars[Math.floor(Math.random() * chars.length)];
+          secretInput.value = s;
+        });
+      }
+
+      if (saveBtn) {
+        saveBtn.addEventListener("click", () => {
+          withDeviceAccess(() => {
+            try {
+              window.DeviceAccess.setupTwoFa({
+                secret: secretInput ? secretInput.value : "",
+                backupPin: pinInput ? pinInput.value : "",
+              });
+              if (pinInput) pinInput.value = "";
+              renderMeta("Saved 2FA config.");
+            } catch (err) {
+              renderMeta(err.message || "2FA setup error.");
+            }
+          });
+        });
+      }
+
+      if (rotateBtn) {
+        rotateBtn.addEventListener("click", async () => {
+          withDeviceAccess(async () => {
+            try {
+              await window.DeviceAccess.rotatePasscodeWith2FA({
+                twoFaCode: codeInput ? codeInput.value : "",
+                newPasscode: newPassInput ? newPassInput.value : "",
+                oneTimeCode: otcInput ? otcInput.value : "",
+              });
+              if (codeInput) codeInput.value = "";
+              if (newPassInput) newPassInput.value = "";
+              if (otcInput) otcInput.value = "";
+              renderMeta("Updated after 2FA.");
+            } catch (err) {
+              renderMeta(err.message || "2FA check failed.");
+            }
+          });
+        });
+      }
+
+      renderMeta();
     })();

@@ -338,6 +338,9 @@
             ${Object.values(THEMES).map((item) => `<a href="${item.route}" style="color:${item.primary};text-decoration:none;font-weight:600;">${item.label}</a>`).join('')}
           </div>
         </div>
+        <div style="max-width:1120px;margin:14px auto 0;padding-top:12px;border-top:1px solid #f1f5f9;font-size:0.78rem;color:#64748b;">
+          © 2026 ISF Firdavs's. All rights reserved.
+        </div>
       </footer>
     `;
   }
