@@ -651,7 +651,12 @@
           <div style="font-weight:800;font-size:0.98rem;">Menu</div>
           <div style="font-size:0.76rem;color:var(--isf-muted);">Study tracks &amp; Mentor</div>
         </div>
-        <button type="button" class="isf-glass-btn" id="isf-ref-drawer-close" style="height:30px;padding:0 10px;">✕</button>
+        <span class="isf-menu-user" style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 5px;border-radius:999px;background:rgba(30,41,59,0.72);border:1px solid rgba(148,163,184,0.35);margin-left:auto;margin-right:8px;">
+            <img src="/avatar-firdavs.jpg" alt="Firdavs" width="26" height="26" style="width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 25%;display:block;flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+            <span aria-hidden="true" style="display:none;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#0f172a;color:#f8fafc;flex-shrink:0;">F</span>
+            <span style="font-size:0.86rem;font-weight:700;color:#f8fafc;white-space:nowrap;">Firdavs</span>
+          </span>
+          <button type="button" class="isf-glass-btn" id="isf-ref-drawer-close" style="height:30px;padding:0 10px;">✕</button>
       </div>
       ${NAV_ITEMS.map((n) => {
         const active = currentPath === n.href ? "active" : "";
