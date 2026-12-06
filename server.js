@@ -408,6 +408,8 @@ const STUDY_DATA_FILE = path.join(DATA_DIR, 'study-store.json');
 
 app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+const historyRouter = require("./routes/history");
+app.use("/api/history", historyRouter);
 
 // Dedicated openable pages
 app.get('/articles', (_req, res) => {
