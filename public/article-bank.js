@@ -36,6 +36,201 @@
     return data;
   }
 
+  
+  // isf-art-responsive-signals-v1
+  const SIGNAL_GLOSSES = {
+    however: "Contrast / shift: introduces a counter-point or limitation to what came before.",
+    therefore: "Logical result: signals a conclusion drawn from earlier evidence or premises.",
+    moreover: "Addition (stronger): adds another supporting point in the same direction.",
+    furthermore: "Addition: introduces a further point or detail extending the argument.",
+    consequently: "Cause & effect: marks an outcome following directly from an action or condition.",
+    nevertheless: "Concession: holds a point true despite an opposing fact or argument.",
+    although: "Subordinating contrast: frames a limiting condition alongside a main claim.",
+    whereas: "Direct contrast: sets two ideas, groups, or mechanisms side by side.",
+    "in contrast": "Comparison shift: highlights a sharp difference between two items.",
+    "for instance": "Illustration: introduces a concrete example to ground an abstract claim.",
+    crucial: "Importance marker: flags a decisive factor or high-stakes requirement.",
+    significant: "Magnitude/meaning marker: signals a notable or measurable effect.",
+    potential: "Possibility/capacity: points to what could happen or be achieved.",
+    instead: "Replacement/alternative: contrasts a chosen option with another possibility.",
+    thus: "Inference/summary: leads into a direct deduction or wrap-up statement.",
+    yet: "Contrast/pivot: introduces an unexpected turn or tension."
+  };
+
+  function ensureArticleSignalStyles() {
+    if (document.getElementById("isf-art-signal-style")) return;
+    const style = document.createElement("style");
+    style.id = "isf-art-signal-style";
+    style.textContent = `
+      #article-bank-root, #article-bank-root * { box-sizing: border-box; }
+      .isf-art-main-row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+      .isf-art-primary-col { flex: 1 1 320px; min-width: 0; }
+      .isf-art-side-col { flex: 0 1 300px; min-width: 0; width: 100%; max-width: 340px; }
+      .isf-art-headline { word-break: normal; overflow-wrap: break-word; hyphens: none; line-height: 1.22; }
+      .isf-art-signal { font-weight: 700; color: #0f172a; background: rgba(251, 191, 36, 0.22); border-bottom: 1.5px solid #d97706; border-radius: 3px; padding: 0 3px; cursor: pointer; }
+      .isf-art-signal:hover { background: rgba(251, 191, 36, 0.42); }
+      .isf-art-meaning-strip { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+      .isf-art-popover { position: fixed; z-index: 9999; max-width: 300px; background: #0f172a; color: #f8fafc; padding: 10px 12px; border-radius: 10px; box-shadow: 0 10px 25px rgba(15,23,42,0.28); font-size: 12px; line-height: 1.45; }
+      @media (max-width: 780px) {
+        .isf-art-main-row { flex-direction: column; }
+        .isf-art-side-col { max-width: 100%; width: 100%; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function highlightSignalWords(htmlOrText) {
+    const raw = String(htmlOrText || "");
+    const pattern = /\b(however|therefore|moreover|furthermore|consequently|nevertheless|although|whereas|in contrast|for instance|crucial|significant|potential|instead|thus|yet)\b/gi;
+    return raw.replace(pattern, (match) => {
+      const key = match.toLowerCase();
+      return `<span class="isf-art-signal" data-signal-word="${match.replace(/"/g, "&quot;")}" data-signal-key="${key}">${match}</span>`;
+    });
+  }
+
+  function enhanceRenderedArticleView(host) {
+    if (!host) return;
+    ensureArticleSignalStyles();
+
+    // Prevent narrow flex/grid columns from turning headlines into single-word towers
+    host.querySelectorAll("h1, h2, h3").forEach((h) => {
+      h.classList.add("isf-art-headline");
+      if (h.parentElement) {
+        h.parentElement.style.minWidth = "0";
+        h.parentElement.style.flex = "1 1 280px";
+      }
+    });
+
+    // Highlight signal words inside text nodes without breaking tags or inputs
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (["SCRIPT", "STYLE", "INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(p.tagName)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        if (p.classList && p.classList.contains("isf-art-signal")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+
+    const textNodes = [];
+    let current;
+    while ((current = walker.nextNode())) {
+      if (/\b(however|therefore|moreover|furthermore|consequently|nevertheless|although|whereas|in contrast|for instance|crucial|significant|potential|instead|thus|yet)\b/i.test(current.nodeValue)) {
+        textNodes.push(current);
+      }
+    }
+
+    textNodes.forEach((tn) => {
+      const span = document.createElement("span");
+      span.innerHTML = highlightSignalWords(tn.nodeValue);
+      tn.parentNode.replaceChild(span, tn);
+    });
+
+    // Ensure a clean Word & Signal Meanings strip exists beneath the main content
+    let strip = host.querySelector("#isf-art-meanings-below");
+    if (!strip) {
+      strip = document.createElement("div");
+      strip.id = "isf-art-meanings-below";
+      strip.className = "isf-art-meaning-strip";
+      strip.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <strong style="font-size:0.84rem;color:#0f172a;">Word & Signal Meanings (Click any highlighted word)</strong>
+          <button type="button" id="isf-art-clear-meanings" style="border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">Clear</button>
+        </div>
+        <div id="isf-art-meanings-items" style="display:flex;flex-direction:column;gap:6px;font-size:0.82rem;color:#334155;">
+          <div style="color:#64748b;">Tap any bolded signal word in the article to see its meaning here and in a quick pop-up.</div>
+        </div>
+      `;
+      host.appendChild(strip);
+      const clearBtn = strip.querySelector("#isf-art-clear-meanings");
+      const itemsBox = strip.querySelector("#isf-art-meanings-items");
+      if (clearBtn && itemsBox) {
+        clearBtn.addEventListener("click", () => {
+          itemsBox.innerHTML = '<div style="color:#64748b;">Tap any bolded signal word in the article to see its meaning here and in a quick pop-up.</div>';
+        });
+      }
+    }
+
+    if (!host.dataset.isfSignalClickBound) {
+      host.dataset.isfSignalClickBound = "1";
+      host.addEventListener("click", async (e) => {
+        const sigEl = e.target && e.target.closest ? e.target.closest(".isf-art-signal") : null;
+        if (!sigEl) return;
+
+        const word = sigEl.getAttribute("data-signal-word") || sigEl.textContent || "";
+        const key = (sigEl.getAttribute("data-signal-key") || word).toLowerCase();
+        let meaning = SIGNAL_GLOSSES[key] || "";
+
+        if (!meaning) {
+          meaning = "Looking up meaning...";
+        }
+
+        // Remove any prior pop-up
+        const oldPop = document.getElementById("isf-art-word-popover");
+        if (oldPop) oldPop.remove();
+
+        const pop = document.createElement("div");
+        pop.id = "isf-art-word-popover";
+        pop.className = "isf-art-popover";
+        const rect = sigEl.getBoundingClientRect();
+        const left = Math.min(window.innerWidth - 312, Math.max(12, rect.left));
+        const top = Math.min(window.innerHeight - 130, rect.bottom + 8);
+        pop.style.left = left + "px";
+        pop.style.top = top + "px";
+        pop.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+            <strong>${word}</strong>
+            <button type="button" id="isf-art-pop-close" style="border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:14px;line-height:1;">×</button>
+          </div>
+          <div id="isf-art-pop-body">${meaning}</div>
+        `;
+        document.body.appendChild(pop);
+        const closeBtn = pop.querySelector("#isf-art-pop-close");
+        if (closeBtn) closeBtn.addEventListener("click", () => pop.remove());
+
+        if (!SIGNAL_GLOSSES[key]) {
+          try {
+            const res = await fetch("/api/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                message: `Give a concise 1-sentence meaning and usage note for the word/phrase "${word}" in context.`,
+                mode: "Articles",
+                language: "auto",
+              }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.reply) meaning = String(data.reply).trim();
+            }
+          } catch (_) {}
+          const popBody = pop.querySelector("#isf-art-pop-body");
+          if (popBody) popBody.textContent = meaning;
+        }
+
+        const itemsBox = host.querySelector("#isf-art-meanings-items");
+        if (itemsBox) {
+          if (itemsBox.textContent && itemsBox.textContent.includes("Tap any bolded signal word")) {
+            itemsBox.innerHTML = "";
+          }
+          const existing = Array.from(itemsBox.querySelectorAll("[data-meaning-key]")).find(
+            (el) => el.getAttribute("data-meaning-key") === key
+          );
+          if (!existing) {
+            const row = document.createElement("div");
+            row.setAttribute("data-meaning-key", key);
+            row.style.cssText = "padding:6px 8px;border-radius:6px;background:#ffffff;border:1px solid #e2e8f0;";
+            row.innerHTML = `<strong>${word}:</strong> <span>${meaning}</span>`;
+            itemsBox.prepend(row);
+          }
+        }
+      });
+    }
+  }
+
   function mountArticleBank(hostId = "article-bank-root") {
     const host = document.getElementById(hostId);
     if (!host) return;
@@ -74,7 +269,8 @@
       const shareTitle = encodeURIComponent(current.title || "Article Study");
 
       host.innerHTML = `
-        <section style="max-width:1100px;margin:24px auto 32px;padding:0 16px 88px;">
+        <section style="max-width:1100px;
+      enhanceRenderedArticleView(host);margin:24px auto 32px;padding:0 16px 88px;">
           <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;box-shadow:0 4px 16px rgba(15,23,42,0.04);">
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
