@@ -1130,7 +1130,7 @@
     el.style.top = "0px";
     el.style.right = "auto";
     el.style.bottom = "auto";
-    el.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    el.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
   }
 
   function applySavedOrDefaultPosition(el) {
@@ -1154,47 +1154,33 @@
     let startY = 0;
     let baseLeft = 0;
     let baseTop = 0;
-    let pendingLeft = 0;
-    let pendingTop = 0;
-    let rafId = null;
+    let currentLeft = 0;
+    let currentTop = 0;
     let suppressNextChange = false;
-
-    function flushFrame() {
-      rafId = null;
-      if (!dragging) return;
-      const clamped = clampPosition(pendingLeft, pendingTop, el);
-      pendingLeft = clamped.left;
-      pendingTop = clamped.top;
-      setSmoothCoords(el, clamped.left, clamped.top);
-    }
 
     function onMove(e) {
       if (!dragging) return;
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches && e.touches.length ? e.touches[0].clientY : e.clientY;
       const dx = clientX - startX;
       const dy = clientY - startY;
-      if (!moved && Math.hypot(dx, dy) < 5) return;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
       if (!moved) {
         moved = true;
+        el.style.transition = "none";
         el.style.cursor = "grabbing";
         el.style.touchAction = "none";
       }
       if (e.cancelable) e.preventDefault();
-      pendingLeft = baseLeft + dx;
-      pendingTop = baseTop + dy;
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(flushFrame);
-      }
+      const clamped = clampPosition(baseLeft + dx, baseTop + dy, el);
+      currentLeft = clamped.left;
+      currentTop = clamped.top;
+      setSmoothCoords(el, currentLeft, currentTop);
     }
 
     function onEnd() {
       if (!dragging) return;
       dragging = false;
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
-      }
       el.style.cursor = "grab";
       el.style.touchAction = "auto";
       window.removeEventListener("pointermove", onMove, { passive: false });
@@ -1205,7 +1191,7 @@
       window.removeEventListener("touchcancel", onEnd);
 
       if (moved) {
-        const finalPos = clampPosition(pendingLeft, pendingTop, el);
+        const finalPos = clampPosition(currentLeft, currentTop, el);
         setSmoothCoords(el, finalPos.left, finalPos.top);
         try {
           localStorage.setItem(POS_KEY, JSON.stringify(finalPos));
@@ -1222,12 +1208,13 @@
       const rect = el.getBoundingClientRect();
       dragging = true;
       moved = false;
-      startX = e.touches ? e.touches[0].clientX : e.clientX;
-      startY = e.touches ? e.touches[0].clientY : e.clientY;
+      startX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+      startY = e.touches && e.touches.length ? e.touches[0].clientY : e.clientY;
       baseLeft = rect.left;
       baseTop = rect.top;
-      pendingLeft = baseLeft;
-      pendingTop = baseTop;
+      currentLeft = baseLeft;
+      currentTop = baseTop;
+      el.style.transition = "none";
       setSmoothCoords(el, baseLeft, baseTop);
 
       window.addEventListener("pointermove", onMove, { passive: false });
@@ -1254,7 +1241,7 @@
 
     window.addEventListener("resize", () => {
       if (el.style.transform && el.style.transform.includes("translate3d")) {
-        const m = el.style.transform.match(/translate3d\((-?\d+)px,\s*(-?\d+)px/);
+        const m = el.style.transform.match(/translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/);
         if (m) {
           const pos = clampPosition(parseFloat(m[1]), parseFloat(m[2]), el);
           setSmoothCoords(el, pos.left, pos.top);
@@ -1270,7 +1257,7 @@
     select.setAttribute("aria-label", "Interface language");
     select.title = "Drag smoothly · Tap or click to change UI language";
     select.style.cssText =
-      "position:fixed;right:14px;bottom:14px;z-index:9999;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:#0f172a;color:#f8fafc;font-size:12px;font-weight:600;cursor:grab;box-shadow:0 4px 12px rgba(0,0,0,0.2);user-select:none;-webkit-user-select:none;will-change:transform;";
+      "position:fixed;right:14px;bottom:14px;z-index:9999;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:#0f172a;color:#f8fafc;font-size:12px;font-weight:600;cursor:grab;box-shadow:0 4px 12px rgba(0,0,0,0.2);user-select:none;-webkit-user-select:none;will-change:transform;transition:none;";
 
     [
       { val: "en", label: "EN (Main)" },
