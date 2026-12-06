@@ -1110,13 +1110,129 @@
     if (sel) sel.value = active;
   }
 
+  const POS_KEY = "ui_lang_pos";
+
+  function clampPosition(left, top, el) {
+    const pad = 8;
+    const rect = el.getBoundingClientRect();
+    const w = rect.width || 92;
+    const h = rect.height || 34;
+    const maxLeft = Math.max(pad, window.innerWidth - w - pad);
+    const maxTop = Math.max(pad, window.innerHeight - h - pad);
+    return {
+      left: Math.min(Math.max(pad, left), maxLeft),
+      top: Math.min(Math.max(pad, top), maxTop)
+    };
+  }
+
+  function applySavedOrDefaultPosition(el) {
+    try {
+      const raw = localStorage.getItem(POS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed?.left === "number" && typeof parsed?.top === "number") {
+          el.style.right = "auto";
+          el.style.bottom = "auto";
+          const pos = clampPosition(parsed.left, parsed.top, el);
+          el.style.left = pos.left + "px";
+          el.style.top = pos.top + "px";
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function enableDraggable(el) {
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+    let suppressNextChange = false;
+
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      const rect = el.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      originLeft = rect.left;
+      originTop = rect.top;
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.left = originLeft + "px";
+      el.style.top = originTop + "px";
+      el.style.touchAction = "none";
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    el.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      moved = true;
+      const pos = clampPosition(originLeft + dx, originTop + dy, el);
+      el.style.left = pos.left + "px";
+      el.style.top = pos.top + "px";
+    });
+
+    const finishDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      el.style.touchAction = "auto";
+      try {
+        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      if (moved) {
+        const rect = el.getBoundingClientRect();
+        const pos = clampPosition(rect.left, rect.top, el);
+        el.style.left = pos.left + "px";
+        el.style.top = pos.top + "px";
+        try {
+          localStorage.setItem(POS_KEY, JSON.stringify(pos));
+        } catch (_) {}
+        suppressNextChange = true;
+        setTimeout(() => {
+          suppressNextChange = false;
+        }, 120);
+      }
+    };
+
+    el.addEventListener("pointerup", finishDrag);
+    el.addEventListener("pointercancel", finishDrag);
+
+    el.addEventListener(
+      "change",
+      (e) => {
+        if (suppressNextChange) {
+          e.stopImmediatePropagation();
+          suppressNextChange = false;
+        }
+      },
+      true
+    );
+
+    window.addEventListener("resize", () => {
+      if (el.style.left && el.style.top) {
+        const pos = clampPosition(parseFloat(el.style.left), parseFloat(el.style.top), el);
+        el.style.left = pos.left + "px";
+        el.style.top = pos.top + "px";
+      }
+    });
+  }
+
   function mountSwitcher() {
     if (document.getElementById("ui-lang-select")) return;
     const select = document.createElement("select");
     select.id = "ui-lang-select";
     select.setAttribute("aria-label", "Interface language");
+    select.title = "Drag to move · Tap or click to change UI language";
     select.style.cssText =
-      "position:fixed;right:14px;bottom:14px;z-index:9999;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:#0f172a;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.2);";
+      "position:fixed;right:14px;bottom:14px;z-index:9999;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.45);background:#0f172a;color:#f8fafc;font-size:12px;font-weight:600;cursor:grab;box-shadow:0 4px 12px rgba(0,0,0,0.2);user-select:none;-webkit-user-select:none;";
 
     [
       { val: "en", label: "EN (Main)" },
@@ -1138,6 +1254,8 @@
     });
 
     document.body.appendChild(select);
+    applySavedOrDefaultPosition(select);
+    enableDraggable(select);
     applyUiLanguage(select.value);
   }
 
