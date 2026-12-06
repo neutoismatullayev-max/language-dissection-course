@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISF YouTube Notes & Analysis</title>
+  <style>
+    :root {
+      --bg: #0a0e1c;
+      --panel: #121930;
+      --border: rgba(130, 170, 255, 0.2);
+      --text: #eef4ff;
+      --muted: #9fb0d6;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input.token-input {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      border-color: transparent;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #1c2747;
+      border: 1px solid var(--border);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .yt-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .yt-bar input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0b1020;
+      color: var(--text);
+    }
+    iframe {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 0;
+      border-radius: 10px;
+      background: #050811;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar button {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      background: #1a2442;
+      border: 1px solid var(--border);
+    }
+    #editor {
+      min-height: 320px;
+      padding: 16px;
+      border-radius: 10px;
+      background: #0b1020;
+      border: 1px solid rgba(130, 170, 255, 0.14);
+      line-height: 1.65;
+      outline: none;
+    }
+    #editor[contenteditable="false"] {
+      opacity: 0.96;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .topbar .actions, .yt-bar, .toolbar, .status, .no-print { display: none !important; }
+      .panel { border: none; background: #fff; padding: 0; box-shadow: none; }
+      #editor { background: #fff; color: #000; border: none; padding: 0; min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>ISF YouTube Analysis & Notes</h1>
+        <div id="modeBadge" class="status" style="margin-top:2px;">Viewer Mode (Read-Only)</div>
+      </div>
+      <div class="actions">
+        <button id="pdfBtn" class="secondary" type="button">Download PDF</button>
+        <input id="ownerKey" class="token-input no-print" type="password" placeholder="Owner passkey..." style="width:150px;" />
+        <button id="unlockBtn" class="secondary no-print" type="button">Owner Edit</button>
+        <button id="saveBtn" class="no-print" type="button" style="display:none;">Save & Publish</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div id="ytControls" class="yt-bar no-print" style="display:none;">
+        <input id="ytUrl" type="text" placeholder="Paste YouTube URL or 11-char video ID..." />
+        <button id="loadVideoBtn" type="button">Set Video</button>
+      </div>
+      <iframe id="ytPlayer" src="" allowfullscreen></iframe>
+    </div>
+
+    <div class="panel">
+      <div id="editorToolbar" class="toolbar no-print" style="display:none;">
+        <button type="button" data-cmd="bold" title="Ctrl+B"><b>B</b></button>
+        <button type="button" data-cmd="italic" title="Ctrl+I"><i>I</i></button>
+        <button type="button" data-cmd="underline" title="Ctrl+U"><u>U</u></button>
+        <button type="button" data-block="H2">H2</button>
+        <button type="button" data-block="H3">H3</button>
+        <button type="button" data-cmd="insertUnorderedList">• List</button>
+        <button type="button" data-cmd="insertOrderedList">1. List</button>
+        <button type="button" data-block="BLOCKQUOTE">Quote</button>
+        <button type="button" id="hrBtn">Divider</button>
+        <button type="button" id="clearBtn" class="secondary">Clear</button>
+      </div>
+
+      <div id="editor" contenteditable="false">
+        <p>Loading analysis notes...</p>
+      </div>
+      <div id="statusMsg" class="status"></div>
+    </div>
+  </div>
+
+  <script>
+    let isOwner = false;
+    let ownerSecret = "";
+    let currentVideoId = "";
+
+    function extractVideoId(input) {
+      const s = (input || "").trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : "";
+    }
+
+    function applyVideo(vid) {
+      currentVideoId = vid;
+      const iframe = document.getElementById("ytPlayer");
+      iframe.src = vid ? `https://www.youtube.com/embed/${vid}` : "";
+    }
+
+    async function loadPublishedNote() {
+      const status = document.getElementById("statusMsg");
+      try {
+        const res = await fetch("/api/youtube-note");
+        if (!res.ok) throw new Error("No published note yet");
+        const data = await res.json();
+        if (data.videoId) {
+          applyVideo(data.videoId);
+          document.getElementById("ytUrl").value = `https://youtu.be/${data.videoId}`;
+        }
+        document.getElementById("editor").innerHTML =
+          data.html || "<p>No analysis published yet.</p>";
+        status.textContent = data.updatedAt
+          ? `Last updated: ${new Date(data.updatedAt).toLocaleString()}`
+          : "";
+      } catch (e) {
+        document.getElementById("editor").innerHTML = "<p>No analysis published yet.</p>";
+        status.textContent = e.message;
+      }
+    }
+
+    function setOwnerMode(enabled, secret = "") {
+      isOwner = enabled;
+      ownerSecret = secret;
+      const editor = document.getElementById("editor");
+      editor.contentEditable = enabled ? "true" : "false";
+      document.getElementById("modeBadge").textContent = enabled
+        ? "Owner Mode (Only you can edit & publish)"
+        : "Viewer Mode (Read-Only)";
+      document.getElementById("ytControls").style.display = enabled ? "flex" : "none";
+      document.getElementById("editorToolbar").style.display = enabled ? "flex" : "none";
+      document.getElementById("saveBtn").style.display = enabled ? "inline-block" : "none";
+    }
+
+    document.getElementById("unlockBtn").addEventListener("click", async () => {
+      const secret = document.getElementById("ownerKey").value.trim();
+      const status = document.getElementById("statusMsg");
+      if (!secret) {
+        status.textContent = "Enter your owner passkey first.";
+        return;
+      }
+      const res = await fetch("/api/youtube-note/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: secret })
+      });
+      if (res.ok) {
+        setOwnerMode(true, secret);
+        status.textContent = "Unlocked editor. Shortcuts like Ctrl+B / Ctrl+I / Ctrl+U are active.";
+      } else {
+        setOwnerMode(false, "");
+        status.textContent = "Invalid owner passkey.";
+      }
+    });
+
+    document.getElementById("loadVideoBtn").addEventListener("click", () => {
+      if (!isOwner) return;
+      const vid = extractVideoId(document.getElementById("ytUrl").value);
+      if (!vid) {
+        document.getElementById("statusMsg").textContent = "Invalid YouTube link or ID.";
+        return;
+      }
+      applyVideo(vid);
+      document.getElementById("statusMsg").textContent = `Loaded video ID: ${vid}`;
+    });
+
+    document.querySelectorAll("#editorToolbar button[data-cmd]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!isOwner) return;
+        document.execCommand(btn.dataset.cmd, false, null);
+        document.getElementById("editor").focus();
+      });
+    });
+
+    document.querySelectorAll("#editorToolbar button[data-block]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!isOwner) return;
+        document.execCommand("formatBlock", false, btn.dataset.block);
+        document.getElementById("editor").focus();
+      });
+    });
+
+    document.getElementById("hrBtn").addEventListener("click", () => {
+      if (!isOwner) return;
+      document.execCommand("insertHorizontalRule", false, null);
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      if (!isOwner) return;
+      if (confirm("Clear all notes in editor?")) {
+        document.getElementById("editor").innerHTML = "<p></p>";
+      }
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      if (!isOwner) return;
+      const status = document.getElementById("statusMsg");
+      const html = document.getElementById("editor").innerHTML;
+      const res = await fetch("/api/youtube-note", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-owner-key": ownerSecret
+        },
+        body: JSON.stringify({ videoId: currentVideoId, html })
+      });
+      const data = await res.json();
+      status.textContent = res.ok
+        ? `Published at ${new Date(data.updatedAt).toLocaleTimeString()}`
+        : (data.error || "Save failed");
+    });
+
+    document.getElementById("pdfBtn").addEventListener("click", () => {
+      window.print();
+    });
+
+    loadPublishedNote();
+  </script>
+</body>
+</html>

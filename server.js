@@ -2885,3 +2885,44 @@ app.post('/api/feedback', async (req, res) => {
     return res.status(500).json({ error: err.message || 'Could not post comment.' });
   }
 });
+
+const YT_NOTE_FILE = require("path").join(__dirname, "data", "youtube-note.json");
+const OWNER_KEY = process.env.YOUTUBE_OWNER_KEY || "change-me-in-env";
+
+app.get("/youtube", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "youtube.html"));
+});
+
+app.get("/api/youtube-note", (req, res) => {
+  if (!fs.existsSync(YT_NOTE_FILE)) {
+    return res.json({ videoId: "", html: "", updatedAt: null });
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(YT_NOTE_FILE, "utf8"));
+    return res.json(raw);
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to read note" });
+  }
+});
+
+app.post("/api/youtube-note/verify", (req, res) => {
+  const provided = (req.body && req.body.key) || "";
+  if (provided && provided === OWNER_KEY) {
+    return res.json({ ok: true });
+  }
+  return res.status(401).json({ error: "Unauthorized" });
+});
+
+app.post("/api/youtube-note", (req, res) => {
+  const provided = req.header("x-owner-key") || "";
+  if (!provided || provided !== OWNER_KEY) {
+    return res.status(401).json({ error: "Only the owner can publish notes" });
+  }
+  const payload = {
+    videoId: String((req.body && req.body.videoId) || "").trim(),
+    html: String((req.body && req.body.html) || ""),
+    updatedAt: new Date().toISOString()
+  };
+  fs.writeFileSync(YT_NOTE_FILE, JSON.stringify(payload, null, 2), "utf8");
+  return res.json(payload);
+});
