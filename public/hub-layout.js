@@ -425,22 +425,21 @@
         min-height: 1.2em;
       }
       .isf-ref-footer {
-        margin-top: 48px;
-        background: #e9eef5;
-        border-top: 1px solid var(--isf-line);
-        padding: 28px 20px;
-        color: var(--isf-muted);
-        font-size: 0.85rem;
+        margin-top: 28px;
+        padding: 24px 20px 22px;
+        background: #f1f5f9;
+        border-top: 1px solid #e2e8f0;
+        font-size: 0.8rem;
       }
       .isf-ref-footer-inner {
-        max-width: 1240px;
+        max-width: 1120px;
         margin: 0 auto;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+        gap: 14px 20px;
       }
-      .isf-ref-footer h4 { margin: 0 0 10px; color: var(--isf-ink); font-size: 0.88rem; }
-      .isf-ref-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .isf-ref-footer h4 { margin: 0 0 7px; color: var(--isf-ink); font-size: 0.82rem; font-weight: 700; }
+      .isf-ref-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.78rem; }
       .isf-ref-footer a { color: var(--isf-muted); text-decoration: none; }
       .isf-ref-footer a:hover { color: var(--isf-blue); }
       @media (max-width: 860px) {
@@ -835,7 +834,7 @@
             </div>
           </div>
           </div>
-        <div style="max-width:1120px;margin:14px auto 0;padding:12px 20px 0;border-top:1px solid rgba(148,163,184,0.22);font-size:0.78rem;color:#64748b;">© 2026 ISF Firdavs's. All rights reserved.</div>
+        <div style="max-width:1120px;margin:18px auto 0;padding:12px 20px 0;border-top:1px solid rgba(148,163,184,0.22);font-size:0.74rem;color:#64748b;">© 2026 ISF Firdavs's. All rights reserved.</div>
       `;
       topbar.insertAdjacentElement("afterend", hero);
     }
