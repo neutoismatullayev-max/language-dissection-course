@@ -2684,6 +2684,85 @@ app.get("/api/dictionary/audio", async (req, res) => {
       process.exit(1);
     });
 }
+app.post("/api/translate", async (req, res) => {
+  const targetLang = String(req.body?.targetLang || req.body?.lang || "en").trim();
+  const items = Array.isArray(req.body?.texts)
+    ? req.body.texts.map((t) => String(t ?? "").trim()).filter(Boolean).slice(0, 80)
+    : [];
+
+  if (!items.length) {
+    return res.status(400).json({ error: "No texts provided" });
+  }
+  if (!targetLang || targetLang.toLowerCase() === "en" || targetLang.toLowerCase() === "english") {
+    return res.json({ translations: items });
+  }
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+  }
+
+  const prompt = `Translate each UI string in this JSON array into ${targetLang}. Keep tone natural, concise, and faithful to the original meaning. Preserve placeholders like {0}, %s, or punctuation. Return ONLY a JSON array of strings of the exact same length and order:
+${JSON.stringify(items)}`;
+
+  const models = Array.from(
+    new Set(
+      [
+        process.env.GEMINI_TRANSLATE_MODEL,
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash"
+      ].filter(Boolean)
+    )
+  );
+
+  for (const model of models) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      try { controller.abort(); } catch (_) {}
+    }, 10000);
+
+    try {
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          }),
+          signal: controller.signal
+        }
+      );
+      clearTimeout(timer);
+      if (!gRes.ok) continue;
+
+      const gData = await gRes.json();
+      const rawText = (gData?.candidates?.[0]?.content?.parts || [])
+        .map((p) => p?.text || "")
+        .join("")
+        .trim();
+      const cleaned = rawText
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/```\s*$/i, "")
+        .trim();
+      const startArr = cleaned.indexOf("[");
+      const endArr = cleaned.lastIndexOf("]");
+      const slice = startArr !== -1 && endArr !== -1 ? cleaned.slice(startArr, endArr + 1) : cleaned;
+      const parsed = JSON.parse(slice);
+
+      if (Array.isArray(parsed) && parsed.length === items.length) {
+        return res.json({
+          translations: parsed.map((val, i) => (typeof val === "string" && val.trim() ? val.trim() : items[i]))
+        });
+      }
+    } catch (_) {
+      clearTimeout(timer);
+    }
+  }
+
+  return res.status(502).json({ error: "Translation failed" });
+});
+
 
 module.exports = async (req, res) => {
   await ensureStorage();
