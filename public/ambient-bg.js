@@ -102,32 +102,20 @@
       const style = document.createElement("style");
       style.id = backdropStyleId;
       style.textContent = `
-        html, body {
-          background-color: transparent !important;
+        html {
+          background-color: #f8fafc !important;
         }
-        main, #app, #root, .page-shell, .app-shell, .container, .content, .main-content {
+        body {
+          background-color: transparent !important;
           position: relative;
           z-index: 1;
+        }
+        #site-ambient-bg {
+          z-index: -1 !important;
         }
       `;
       document.head.appendChild(style);
     }
-
-    // Make full-bleed wrapper sections transparent so the background storm shows behind content
-    // without blocking clicks or covering UI elements
-    const fullBleedNodes = document.querySelectorAll("body > div, body > section, main > section, .page, .wrapper");
-    fullBleedNodes.forEach((node) => {
-      if (node.id === "site-ambient-bg" || node.id === "ambient-canvas") return;
-      const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : { width: 0, height: 0 };
-      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-      const vh = window.innerHeight || document.documentElement.clientHeight || 720;
-      if (rect.width >= vw * 0.9 && rect.height >= vh * 0.75) {
-        const cs = getComputedStyle(node);
-        if (cs.backgroundColor === "rgb(255, 255, 255)" || cs.backgroundColor === "#ffffff" || cs.backgroundColor === "#fff") {
-          node.style.backgroundColor = "transparent";
-        }
-      }
-    });
   }
 
   if (document.readyState === "loading") {
@@ -150,7 +138,7 @@
     inset: "0",
     width: "100vw",
     height: "100vh",
-    zIndex: "0",
+    zIndex: "-1",
     pointerEvents: "none",
     opacity: "0.98"
   });
