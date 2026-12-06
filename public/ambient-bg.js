@@ -114,7 +114,7 @@
     height: "100vh",
     zIndex: "999",
     pointerEvents: "none",
-    opacity: "0.96"
+    opacity: "0.98"
   });
 
   document.body.appendChild(canvas);
@@ -127,36 +127,36 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  const blueVariants = [
-    { stroke: "rgba(37, 99, 235, 0.52)", accent: "rgba(59, 130, 246, 0.72)", streak: "rgba(59, 130, 246, 0.24)" },
-    { stroke: "rgba(14, 165, 233, 0.56)", accent: "rgba(2, 132, 199, 0.75)", streak: "rgba(14, 165, 233, 0.24)" },
-    { stroke: "rgba(79, 70, 229, 0.46)", accent: "rgba(99, 102, 241, 0.68)", streak: "rgba(99, 102, 241, 0.20)" },
-    { stroke: "rgba(29, 78, 216, 0.50)", accent: "rgba(56, 189, 248, 0.74)", streak: "rgba(56, 189, 248, 0.24)" }
+  const blueTones = [
+    { stroke: "rgba(37, 99, 235, 0.68)", tip: "rgba(29, 78, 216, 0.92)", glow: "rgba(147, 197, 253, 0.24)" },
+    { stroke: "rgba(14, 165, 233, 0.72)", tip: "rgba(2, 132, 199, 0.94)", glow: "rgba(125, 211, 252, 0.26)" },
+    { stroke: "rgba(59, 130, 246, 0.66)", tip: "rgba(30, 64, 175, 0.90)", glow: "rgba(186, 230, 253, 0.24)" },
+    { stroke: "rgba(79, 70, 229, 0.60)", tip: "rgba(67, 56, 202, 0.88)", glow: "rgba(165, 180, 252, 0.22)" }
   ];
 
+  // Horizontal tornado vortex pockets sweeping across the viewport
   const vortices = [
-    { xRatio: 0.22, yRatio: 0.34, rx: 250, ry: 120, dir: 1, spinSpeed: 1.5, driftSpeed: 46 },
-    { xRatio: 0.68, yRatio: 0.62, rx: 290, ry: 135, dir: -1, spinSpeed: 1.3, driftSpeed: -40 },
-    { xRatio: 0.52, yRatio: 0.28, rx: 220, ry: 100, dir: 1, spinSpeed: 1.7, driftSpeed: 56 }
+    { xRatio: 0.2, yRatio: 0.3, rx: 280, ry: 135, dir: 1, spinSpeed: 1.7, driftSpeed: 54 },
+    { xRatio: 0.72, yRatio: 0.58, rx: 320, ry: 150, dir: -1, spinSpeed: 1.45, driftSpeed: -48 },
+    { xRatio: 0.48, yRatio: 0.24, rx: 260, ry: 115, dir: 1, spinSpeed: 1.9, driftSpeed: 64 },
+    { xRatio: 0.55, yRatio: 0.76, rx: 300, ry: 125, dir: -1, spinSpeed: 1.55, driftSpeed: -52 }
   ];
 
-  function createStormFlake(index, randomStart) {
-    const styleSet = blueVariants[index % blueVariants.length];
-    const isCrystal = index % 3 === 0;
+  function createThinTipFlake(index, randomStart) {
+    const tone = blueTones[index % blueTones.length];
     const tier = index % 4;
-    const radius = isCrystal
-      ? tier === 0
-        ? 18 + Math.random() * 10
+    const radius =
+      tier === 0
+        ? 18 + Math.random() * 11
         : tier === 1
         ? 13 + Math.random() * 6
-        : 9 + Math.random() * 4
-      : tier === 0
-      ? 4.4 + Math.random() * 2.4
-      : 2.4 + Math.random() * 1.8;
+        : tier === 2
+        ? 9.5 + Math.random() * 4
+        : 7 + Math.random() * 3;
 
-    const stormDir = Math.random() < 0.76 ? 1 : -1;
-    const baseVx = stormDir * (155 + Math.random() * 165);
-    const baseVy = (Math.random() - 0.35) * 65 + 24;
+    const stormDir = Math.random() < 0.78 ? 1 : -1;
+    const baseVx = stormDir * (160 + Math.random() * 170);
+    const baseVy = (Math.random() - 0.35) * 68 + 26;
 
     const w = width || 1280;
     const h = height || 720;
@@ -166,10 +166,10 @@
 
     if (!randomStart) {
       if (stormDir > 0) {
-        x = -40 - Math.random() * 140;
+        x = -45 - Math.random() * 160;
         y = -60 + Math.random() * (h + 120);
       } else {
-        x = w + 40 + Math.random() * 140;
+        x = w + 45 + Math.random() * 160;
         y = -60 + Math.random() * (h + 120);
       }
     }
@@ -180,24 +180,23 @@
       radius,
       vx: baseVx,
       vy: baseVy,
-      swirlAmp: 24 + Math.random() * 34,
-      swirlFreq: 1.4 + Math.random() * 2.2,
+      swirlAmp: 24 + Math.random() * 36,
+      swirlFreq: 1.3 + Math.random() * 2.1,
       swirlPhase: Math.random() * Math.PI * 2,
       angle: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 2.6),
-      isCrystal,
-      branchStyle: index % 3,
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 2.4),
+      variant: index % 3,
       vortexIdx: index % vortices.length,
-      alpha: isCrystal ? 0.38 + Math.random() * 0.24 : 0.42 + Math.random() * 0.26,
-      styleSet
+      alpha: tier === 0 ? 0.54 + Math.random() * 0.22 : 0.44 + Math.random() * 0.24,
+      tone
     };
   }
 
   let flakes = [];
 
   function initFlakes() {
-    const count = 140;
-    flakes = Array.from({ length: count }, (_, i) => createStormFlake(i, true));
+    const count = 125;
+    flakes = Array.from({ length: count }, (_, i) => createThinTipFlake(i, true));
   }
 
   function resize() {
@@ -221,15 +220,28 @@
   initFlakes();
   window.addEventListener("resize", resize, { passive: true });
 
-  function drawCrystal(f, x, y, tiltAngle) {
+  // Draws sharp, needle/spike-tipped 6-pointed snowflakes
+  function drawThinTipSnowflake(f, x, y, tiltAngle) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tiltAngle);
     ctx.globalAlpha = f.alpha;
 
     const r = f.radius;
-    ctx.strokeStyle = f.styleSet.stroke;
-    ctx.fillStyle = f.styleSet.accent;
+    const tipLen = r * 0.28;
+    const halfSpike = Math.max(1.1, r * 0.085);
+
+    // Subtle cool blue halo so crystals pop on bright backgrounds
+    const halo = ctx.createRadialGradient(0, 0, r * 0.05, 0, 0, r * 1.25);
+    halo.addColorStop(0, f.tone.glow);
+    halo.addColorStop(1, "rgba(147, 197, 253, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = f.tone.stroke;
+    ctx.fillStyle = f.tone.tip;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
@@ -240,19 +252,28 @@
       ctx.save();
       ctx.rotate((arm * Math.PI) / 3);
 
-      ctx.lineWidth = Math.max(1.25, r * 0.075);
+      // Main shaft
+      ctx.lineWidth = Math.max(1.15, r * 0.068);
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(0, -r);
+      ctx.lineTo(0, -r * 0.82);
       ctx.stroke();
 
-      ctx.lineWidth = Math.max(1.05, r * 0.056);
+      // Sharp thin spike tip extending past the shaft
+      ctx.beginPath();
+      ctx.moveTo(-halfSpike, -r * 0.78);
+      ctx.lineTo(0, -r - tipLen);
+      ctx.lineTo(halfSpike, -r * 0.78);
+      ctx.closePath();
+      ctx.fill();
 
-      if (f.branchStyle === 0) {
-        const p1 = -r * 0.42;
+      // Delicate thin-tipped side barbs
+      ctx.lineWidth = Math.max(0.95, r * 0.05);
+      if (f.variant === 0) {
+        const p1 = -r * 0.38;
         const l1 = r * 0.34;
-        const p2 = -r * 0.74;
-        const l2 = r * 0.22;
+        const p2 = -r * 0.68;
+        const l2 = r * 0.24;
         ctx.beginPath();
         ctx.moveTo(0, p1);
         ctx.lineTo(-l1 * sin45, p1 - l1 * cos45);
@@ -263,66 +284,37 @@
         ctx.moveTo(0, p2);
         ctx.lineTo(l2 * sin45, p2 - l2 * cos45);
         ctx.stroke();
-      } else if (f.branchStyle === 1) {
-        const p1 = -r * 0.36;
-        const l1 = r * 0.3;
-        const p2 = -r * 0.66;
+      } else if (f.variant === 1) {
+        const p1 = -r * 0.34;
+        const l1 = r * 0.32;
+        const p2 = -r * 0.64;
         const l2 = r * 0.26;
         ctx.beginPath();
         ctx.moveTo(0, p1);
-        ctx.lineTo(-l1 * 0.82, p1 - l1 * 0.56);
+        ctx.lineTo(-l1 * 0.85, p1 - l1 * 0.52);
         ctx.moveTo(0, p1);
-        ctx.lineTo(l1 * 0.82, p1 - l1 * 0.56);
+        ctx.lineTo(l1 * 0.85, p1 - l1 * 0.52);
         ctx.moveTo(0, p2);
-        ctx.lineTo(-l2 * 0.72, p2 - l2 * 0.68);
+        ctx.lineTo(-l2 * 0.78, p2 - l2 * 0.62);
         ctx.moveTo(0, p2);
-        ctx.lineTo(l2 * 0.72, p2 - l2 * 0.68);
+        ctx.lineTo(l2 * 0.78, p2 - l2 * 0.62);
         ctx.stroke();
       } else {
-        const p1 = -r * 0.52;
-        const l1 = r * 0.28;
+        const p1 = -r * 0.48;
+        const l1 = r * 0.3;
         ctx.beginPath();
         ctx.moveTo(-l1 * sin45, p1 - l1 * cos45);
-        ctx.lineTo(0, p1 + l1 * 0.35);
+        ctx.lineTo(0, p1 + l1 * 0.25);
         ctx.lineTo(l1 * sin45, p1 - l1 * cos45);
         ctx.stroke();
       }
 
-      ctx.beginPath();
-      ctx.arc(0, -r * 1.02, Math.max(1.2, r * 0.065), 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     }
 
+    // Small sharp crystal center
     ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1.7, r * 0.11), 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  function drawWindFlake(f, x, y, vx) {
-    ctx.save();
-    ctx.globalAlpha = f.alpha;
-
-    const tailLen = Math.min(28, Math.abs(vx) * 0.11 + f.radius * 2.2);
-    const dirSign = vx >= 0 ? 1 : -1;
-    const grad = ctx.createLinearGradient(x - dirSign * tailLen, y, x, y);
-    grad.addColorStop(0, "rgba(59, 130, 246, 0)");
-    grad.addColorStop(0.65, f.styleSet.streak);
-    grad.addColorStop(1, f.styleSet.accent);
-
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = Math.max(1.4, f.radius * 0.75);
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x - dirSign * tailLen, y);
-    ctx.lineTo(x, y);
-    ctx.stroke();
-
-    ctx.fillStyle = f.styleSet.accent;
-    ctx.beginPath();
-    ctx.arc(x, y, f.radius * 0.72, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(1.4, r * 0.09), 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -338,12 +330,12 @@
 
     const activeVortices = vortices.map((v, idx) => {
       const span = width + v.rx * 2;
-      const rawX = ((v.xRatio * width + phase * v.driftSpeed) % span + span) % span - v.rx;
-      const cy = v.yRatio * height + Math.sin(phase * 0.7 + idx * 1.9) * 28;
+      const rawX = (((v.xRatio * width + phase * v.driftSpeed) % span) + span) % span - v.rx;
+      const cy = v.yRatio * height + Math.sin(phase * 0.75 + idx * 1.7) * 32;
       return { ...v, cx: rawX, cy };
     });
 
-    const galePulse = Math.sin(phase * 0.9) * 55 + Math.cos(phase * 0.42) * 32;
+    const galePulse = Math.sin(phase * 0.95) * 60 + Math.cos(phase * 0.44) * 35;
 
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
@@ -352,30 +344,26 @@
       const dx = f.x - v.cx;
       const dy = f.y - v.cy;
       const normDist = Math.hypot(dx / v.rx, dy / v.ry);
-      const vortexInfluence = Math.max(0, 1 - normDist * 0.78);
+      const vortexInfluence = Math.max(0, 1 - normDist * 0.75);
 
       const tx = -dy / Math.max(1, v.ry);
       const ty = dx / Math.max(1, v.rx);
 
-      const swirlVx = tx * v.spinSpeed * v.dir * 85 * vortexInfluence;
-      const swirlVy = ty * v.spinSpeed * v.dir * 62 * vortexInfluence;
+      const swirlVx = tx * v.spinSpeed * v.dir * 95 * vortexInfluence;
+      const swirlVy = ty * v.spinSpeed * v.dir * 70 * vortexInfluence;
 
       const curVx = f.vx + galePulse + swirlVx;
       const curVy = f.vy + Math.sin(phase * f.swayFreq + f.swayPhase) * f.swayAmp + swirlVy;
 
       f.x += curVx * sec;
       f.y += curVy * sec;
-      f.angle += (f.rotSpeed + vortexInfluence * v.dir * 1.8) * sec;
+      f.angle += (f.rotSpeed + vortexInfluence * v.dir * 1.9) * sec;
 
-      if (f.isCrystal) {
-        drawCrystal(f, f.x, f.y, f.angle);
-      } else {
-        drawWindFlake(f, f.x, f.y, curVx);
-      }
+      drawThinTipSnowflake(f, f.x, f.y, f.angle);
 
-      const margin = 120;
+      const margin = 130;
       if (f.x > width + margin || f.x < -margin || f.y > height + margin || f.y < -margin) {
-        flakes[i] = createStormFlake(i, false);
+        flakes[i] = createThinTipFlake(i, false);
       }
     }
 
