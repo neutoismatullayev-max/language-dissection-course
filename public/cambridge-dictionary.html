@@ -1074,6 +1074,14 @@ function renderEntry(entry) {
           });
         });
 
+        entryCardEl.querySelectorAll("[data-speak]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const phrase = btn.getAttribute("data-speak") || entry.word || "";
+            const langAttr = btn.getAttribute("data-lang") || "en-GB";
+            playAudio(phrase, langAttr);
+          });
+        });
+
         entryCardEl.querySelectorAll("[data-lookup]").forEach((pill) => {
           pill.addEventListener("click", () => {
             const w = pill.getAttribute("data-lookup") || "";

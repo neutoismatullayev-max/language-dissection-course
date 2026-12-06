@@ -2477,6 +2477,68 @@ Return ONLY valid JSON matching this exact structure:
   return res.status(lastStatus).json({ error: "Gemini dictionary request failed", detail: lastDetail });
 });
 
+app.post("/api/dictionary/pronounce", async (req, res) => {
+  const text = String(req.body?.text || "").trim().slice(0, 300);
+  const accent = String(req.body?.accent || "UK").toUpperCase() === "US" ? "US" : "UK";
+  if (!text) {
+    return res.status(400).json({ error: "Missing text to pronounce" });
+  }
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
+  }
+
+  const prompt = `Pronounce the following English ${accent === "US" ? "American" : "British"} dictionary audio clearly and naturally. Say ONLY this text without adding commentary: ${text}`;
+  const ttsModels = Array.from(
+    new Set(
+      [
+        process.env.GEMINI_TTS_MODEL,
+        "gemini-2.5-flash-preview-tts",
+        "gemini-2.5-flash"
+      ].filter(Boolean)
+    )
+  );
+
+  for (const model of ttsModels) {
+    try {
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: accent === "US" ? "Puck" : "Aoede"
+                  }
+                }
+              }
+            }
+          })
+        }
+      );
+
+      if (!gRes.ok) continue;
+      const gData = await gRes.json();
+      const parts = gData?.candidates?.[0]?.content?.parts || [];
+      for (const part of parts) {
+        const inline = part?.inlineData || part?.inline_data;
+        if (inline && inline.data) {
+          return res.json({
+            audioBase64: inline.data,
+            mimeType: inline.mimeType || inline.mime_type || "audio/L16;rate=24000"
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  return res.status(502).json({ error: "Gemini pronunciation audio unavailable" });
+});
+
 function pcmToWav(pcmBuffer, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
   const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
   const blockAlign = (numChannels * bitsPerSample) / 8;
