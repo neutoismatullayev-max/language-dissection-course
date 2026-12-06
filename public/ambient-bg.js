@@ -8,12 +8,8 @@
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(219,234,254,0.46) 55%, rgba(196,181,253,0.36))",
         border: "rgba(147, 197, 253, 0.78)",
         shadow: "0 6px 18px rgba(59, 130, 246, 0.16), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        ribbons: [
-          "rgba(59, 130, 246, 0.105)",
-          "rgba(139, 92, 246, 0.09)",
-          "rgba(56, 189, 248, 0.085)",
-          "rgba(244, 114, 182, 0.075)"
-        ]
+        snowStroke: "rgba(147, 197, 253, 0.65)",
+        snowFill: "rgba(240, 249, 255, 0.85)"
       };
     }
     if (pathname.includes("reading") || pathname.includes("writing") || pathname.includes("article")) {
@@ -21,12 +17,8 @@
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(204,251,241,0.48) 55%, rgba(186,230,253,0.36))",
         border: "rgba(94, 234, 212, 0.78)",
         shadow: "0 6px 18px rgba(20, 184, 166, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        ribbons: [
-          "rgba(20, 184, 166, 0.105)",
-          "rgba(14, 165, 233, 0.09)",
-          "rgba(16, 185, 129, 0.085)",
-          "rgba(168, 85, 247, 0.075)"
-        ]
+        snowStroke: "rgba(125, 211, 252, 0.65)",
+        snowFill: "rgba(248, 250, 252, 0.88)"
       };
     }
     if (pathname.includes("mentor") || pathname.includes("dissection")) {
@@ -34,12 +26,8 @@
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(243,232,255,0.48) 55%, rgba(252,231,243,0.38))",
         border: "rgba(216, 180, 254, 0.8)",
         shadow: "0 6px 18px rgba(139, 92, 246, 0.15), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        ribbons: [
-          "rgba(139, 92, 246, 0.105)",
-          "rgba(236, 72, 153, 0.09)",
-          "rgba(59, 130, 246, 0.085)",
-          "rgba(251, 191, 36, 0.075)"
-        ]
+        snowStroke: "rgba(196, 181, 253, 0.62)",
+        snowFill: "rgba(250, 245, 255, 0.88)"
       };
     }
     if (pathname.includes("words") || pathname.includes("cambridge") || pathname.includes("lessons")) {
@@ -47,38 +35,20 @@
         bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(254,243,199,0.5) 55%, rgba(224,242,254,0.38))",
         border: "rgba(253, 211, 77, 0.8)",
         shadow: "0 6px 18px rgba(217, 119, 6, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-        ribbons: [
-          "rgba(245, 158, 11, 0.105)",
-          "rgba(59, 130, 246, 0.09)",
-          "rgba(236, 72, 153, 0.08)",
-          "rgba(20, 184, 166, 0.08)"
-        ]
+        snowStroke: "rgba(186, 230, 253, 0.68)",
+        snowFill: "rgba(255, 255, 255, 0.9)"
       };
     }
     return {
       bg: "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(224,231,255,0.46) 55%, rgba(204,251,241,0.36))",
       border: "rgba(165, 180, 252, 0.78)",
       shadow: "0 6px 18px rgba(79, 70, 229, 0.14), inset 0 1px 1.5px rgba(255,255,255,0.95)",
-      ribbons: [
-        "rgba(99, 102, 241, 0.105)",
-        "rgba(20, 184, 166, 0.095)",
-        "rgba(236, 72, 153, 0.08)",
-        "rgba(245, 158, 11, 0.08)"
-      ]
+      snowStroke: "rgba(165, 216, 255, 0.65)",
+      snowFill: "rgba(248, 250, 252, 0.88)"
     };
   }
 
   const palette = getPageGlassPalette(path);
-
-  // Consistent betta fish look across all pages (pearl-white & blue body, crimson & cobalt flowing veil fins)
-  const canonicalBetta = {
-    bodyLight: "rgba(252, 253, 255, 0.96)",
-    bodyBlue: "rgba(37, 99, 235, 0.82)",
-    crimson: "rgba(220, 38, 38, 0.88)",
-    cobalt: "rgba(29, 78, 216, 0.82)",
-    goldTip: "rgba(251, 191, 36, 0.75)",
-    whiteVeil: "rgba(255, 255, 255, 0.78)"
-  };
 
   function applyGlassyIcons() {
     const styleId = "site-glassy-icon-styles";
@@ -126,7 +96,6 @@
       if (el.dataset.glassApplied === "1") return;
       if (el.closest("#site-ambient-bg")) return;
 
-      // Skip huge container SVGs or full-width wrappers
       const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 24, height: 24 };
       if (rect.width > 120 || rect.height > 120) return;
 
@@ -156,7 +125,7 @@
     height: "100vh",
     zIndex: "0",
     pointerEvents: "none",
-    opacity: "0.86"
+    opacity: "0.9"
   });
 
   Array.from(document.body.children).forEach((el) => {
@@ -181,31 +150,22 @@
   let phase = 0;
   let lastTime = performance.now();
 
-  const fishes = Array.from({ length: 3 }, (_, i) => {
-    const dir = i % 2 === 0 ? 1 : -1;
+  const flakes = Array.from({ length: 24 }, (_, i) => {
+    const tier = i % 3;
+    const radius = tier === 0 ? 22 + (i % 4) * 5 : tier === 1 ? 14 + (i % 3) * 3 : 8 + (i % 3) * 2;
     return {
-      x: ((i * 0.34 + 0.16) % 1) * 1280,
-      yRatio: 0.24 + i * 0.24,
-      scale: 0.72 + (i % 2) * 0.18,
-      speedPxPerSec: (18 + i * 5) * dir,
-      dir,
-      bobAmp: 15 + i * 5,
-      bobFreq: 0.58 + i * 0.14,
-      tailFreq: 4.4 + i * 0.55,
-      seed: i * 1.9,
-      alpha: 0.26
+      xRatio: ((i * 0.173) + 0.05) % 1,
+      yRatio: ((i * 0.237) + 0.04) % 1,
+      radius,
+      fallSpeed: tier === 0 ? 18 + (i % 3) * 4 : tier === 1 ? 26 + (i % 3) * 5 : 34 + (i % 3) * 6,
+      swayAmp: tier === 0 ? 22 + (i % 3) * 6 : 14 + (i % 3) * 4,
+      swayFreq: 0.45 + (i % 4) * 0.14,
+      rotSpeed: ((i % 2 === 0 ? 1 : -1) * (0.14 + (i % 4) * 0.05)),
+      angle: (i * 0.78) % (Math.PI * 2),
+      seed: i * 1.37,
+      alpha: tier === 0 ? 0.34 : tier === 1 ? 0.26 : 0.2
     };
   });
-
-  const bubbles = Array.from({ length: 14 }, (_, i) => ({
-    xRatio: ((i * 0.21) + 0.08) % 1,
-    yRatio: ((i * 0.29) + 0.12) % 1,
-    radius: 8 + (i % 4) * 4,
-    riseSpeed: 0.00008 + (i % 3) * 0.000025,
-    swayAmp: 12 + (i % 3) * 6,
-    swayFreq: 0.65 + (i % 3) * 0.18,
-    seed: i * 1.51
-  }));
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -219,134 +179,70 @@
   resize();
   window.addEventListener("resize", resize, { passive: true });
 
-  function drawRibbon(yFactor, amplitude, freq, speed, color, lineW) {
-    ctx.beginPath();
-    const steps = 80;
-    const baseY = height * yFactor;
-    for (let i = 0; i <= steps; i++) {
-      const x = (i / steps) * width;
-      const w1 = Math.sin(x * freq + phase * speed) * amplitude;
-      const w2 = Math.cos(x * (freq * 0.5) - phase * (speed * 0.65) + yFactor * 5) * (amplitude * 0.42);
-      const y = baseY + w1 + w2;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineW;
-    ctx.lineCap = "round";
-    ctx.stroke();
-  }
-
-  // Soft, feathered multi-layer betta fish with smooth edges and no harsh seams
-  function drawBettaFish(fish, cx, cy) {
+  function drawSnowflake(flake, cx, cy) {
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.scale(fish.scale * fish.dir, fish.scale);
-    ctx.globalAlpha = fish.alpha;
+    ctx.rotate(flake.angle);
+    ctx.globalAlpha = flake.alpha;
 
-    const wag = Math.sin(phase * fish.tailFreq + fish.seed) * 0.28;
-    const finWave = Math.cos(phase * (fish.tailFreq * 0.82) + fish.seed) * 0.18;
+    const r = flake.radius;
+    const softGlow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.25);
+    softGlow.addColorStop(0, palette.snowFill);
+    softGlow.addColorStop(0.65, "rgba(224, 242, 254, 0.22)");
+    softGlow.addColorStop(1, "rgba(224, 242, 254, 0)");
 
-    // Soft feathered outer tail veil (gradual radial/linear fade so edges never look jagged)
-    ctx.save();
-    ctx.translate(-20, 0);
-    ctx.rotate(wag * 0.5);
-
-    const outerTailGrad = ctx.createLinearGradient(4, 0, -54, 0);
-    outerTailGrad.addColorStop(0, canonicalBetta.crimson);
-    outerTailGrad.addColorStop(0.38, canonicalBetta.cobalt);
-    outerTailGrad.addColorStop(0.75, canonicalBetta.whiteVeil);
-    outerTailGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-    ctx.fillStyle = outerTailGrad;
+    ctx.fillStyle = softGlow;
     ctx.beginPath();
-    ctx.moveTo(4, -3);
-    ctx.bezierCurveTo(-18, -26 + wag * 16, -46, -24 + wag * 22, -52, -4 + wag * 12);
-    ctx.bezierCurveTo(-56, 16 + wag * 20, -26, 28 + wag * 16, 4, 4);
-    ctx.closePath();
+    ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner flowing crimson & gold fin ray
-    const innerTailGrad = ctx.createLinearGradient(2, 0, -36, 6);
-    innerTailGrad.addColorStop(0, canonicalBetta.crimson);
-    innerTailGrad.addColorStop(0.65, canonicalBetta.goldTip);
-    innerTailGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+    ctx.strokeStyle = palette.snowStroke;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(1.2, r * 0.075);
 
-    ctx.fillStyle = innerTailGrad;
+    for (let arm = 0; arm < 6; arm++) {
+      ctx.save();
+      ctx.rotate((arm * Math.PI) / 3);
+
+      // Main crystal stem
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.stroke();
+
+      // Primary and secondary symmetric branches
+      const b1Pos = -r * 0.42;
+      const b1Len = r * 0.34;
+      const b2Pos = -r * 0.72;
+      const b2Len = r * 0.22;
+
+      ctx.lineWidth = Math.max(1, r * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(0, b1Pos);
+      ctx.lineTo(-b1Len * Math.sin(Math.PI / 4), b1Pos - b1Len * Math.cos(Math.PI / 4));
+      ctx.moveTo(0, b1Pos);
+      ctx.lineTo(b1Len * Math.sin(Math.PI / 4), b1Pos - b1Len * Math.cos(Math.PI / 4));
+
+      ctx.moveTo(0, b2Pos);
+      ctx.lineTo(-b2Len * Math.sin(Math.PI / 4), b2Pos - b2Len * Math.cos(Math.PI / 4));
+      ctx.moveTo(0, b2Pos);
+      ctx.lineTo(b2Len * Math.sin(Math.PI / 4), b2Pos - b2Len * Math.cos(Math.PI / 4));
+      ctx.stroke();
+
+      // Delicate tip accent
+      ctx.fillStyle = palette.snowFill;
+      ctx.beginPath();
+      ctx.arc(0, -r * 1.02, Math.max(1.2, r * 0.065), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Center crystal hub
+    ctx.fillStyle = palette.snowFill;
     ctx.beginPath();
-    ctx.moveTo(3, 1);
-    ctx.bezierCurveTo(-14, 6 + wag * 8, -28, 20 + wag * 14, -34, 14 + wag * 12);
-    ctx.bezierCurveTo(-20, 12 + wag * 8, -6, 5, 3, 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // Soft feathered dorsal fin
-    ctx.save();
-    ctx.translate(-3, -9);
-    ctx.rotate(finWave * 0.3);
-    const dorsalGrad = ctx.createLinearGradient(8, 2, -22, -18);
-    dorsalGrad.addColorStop(0, canonicalBetta.cobalt);
-    dorsalGrad.addColorStop(0.6, canonicalBetta.crimson);
-    dorsalGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = dorsalGrad;
-    ctx.beginPath();
-    ctx.moveTo(10, 2);
-    ctx.bezierCurveTo(2, -21 + finWave * 9, -20, -19 + finWave * 11, -22, 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // Soft feathered anal fin underneath
-    ctx.save();
-    ctx.translate(-5, 8);
-    ctx.rotate(-finWave * 0.3);
-    const analGrad = ctx.createLinearGradient(8, -2, -24, 20);
-    analGrad.addColorStop(0, canonicalBetta.crimson);
-    analGrad.addColorStop(0.65, canonicalBetta.cobalt);
-    analGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = analGrad;
-    ctx.beginPath();
-    ctx.moveTo(10, -2);
-    ctx.bezierCurveTo(0, 22 - finWave * 9, -24, 20 - finWave * 11, -22, -2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // Smooth pearl-white & cobalt-marbled body with soft edge blending
-    const bodyGrad = ctx.createLinearGradient(-22, -10, 24, 10);
-    bodyGrad.addColorStop(0, canonicalBetta.cobalt);
-    bodyGrad.addColorStop(0.32, canonicalBetta.bodyLight);
-    bodyGrad.addColorStop(0.68, canonicalBetta.bodyLight);
-    bodyGrad.addColorStop(1, "rgba(254, 226, 226, 0.92)");
-
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.moveTo(24, 0);
-    ctx.bezierCurveTo(14, -11.5, -8, -11.5, -22, 0);
-    ctx.bezierCurveTo(-8, 11.5, 14, 11.5, 24, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    // Soft cobalt scale mottling along mid-body
-    ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
-    ctx.beginPath();
-    ctx.ellipse(2, -2, 8, 4.5, -0.15, 0, Math.PI * 2);
-    ctx.ellipse(-8, 2, 7, 4, 0.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Soft translucent pectoral fin
-    ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
-    ctx.beginPath();
-    ctx.moveTo(5, 3);
-    ctx.quadraticCurveTo(-5, 13 + wag * 5, -9, 5);
-    ctx.closePath();
-    ctx.fill();
-
-    // Gentle dark eye
-    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-    ctx.beginPath();
-    ctx.arc(15.5, -2.2, 2, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(1.6, r * 0.11), 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -359,45 +255,18 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    drawRibbon(0.24, 28, 0.004, 0.68, palette.ribbons[0], 28);
-    drawRibbon(0.48, 36, 0.0035, -0.55, palette.ribbons[1], 32);
-    drawRibbon(0.70, 30, 0.0045, 0.78, palette.ribbons[2], 26);
-    drawRibbon(0.87, 22, 0.0052, -0.5, palette.ribbons[3], 20);
+    const margin = 48;
+    for (const flake of flakes) {
+      flake.yRatio += (flake.fallSpeed * (dt / 1000)) / Math.max(1, height);
+      flake.angle += flake.rotSpeed * (dt / 1000);
 
-    for (const b of bubbles) {
-      b.yRatio -= b.riseSpeed * dt;
-      if (b.yRatio < -0.06) b.yRatio = 1.06;
-      const bx = b.xRatio * width + Math.sin(phase * b.swayFreq + b.seed) * b.swayAmp;
-      const by = b.yRatio * height;
-
-      const grad = ctx.createRadialGradient(
-        bx - b.radius * 0.3,
-        by - b.radius * 0.3,
-        b.radius * 0.1,
-        bx,
-        by,
-        b.radius
-      );
-      grad.addColorStop(0, "rgba(255, 255, 255, 0.48)");
-      grad.addColorStop(0.65, "rgba(186, 230, 253, 0.16)");
-      grad.addColorStop(1, "rgba(216, 180, 254, 0)");
-
-      ctx.beginPath();
-      ctx.arc(bx, by, b.radius, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-    }
-
-    for (const fish of fishes) {
-      fish.x += (fish.speedPxPerSec * dt) / 1000;
-      const margin = 100;
-      if (fish.dir > 0 && fish.x > width + margin) {
-        fish.x = -margin;
-      } else if (fish.dir < 0 && fish.x < -margin) {
-        fish.x = width + margin;
+      if (flake.yRatio * height > height + margin) {
+        flake.yRatio = -margin / Math.max(1, height);
       }
-      const cy = fish.yRatio * height + Math.sin(phase * fish.bobFreq + fish.seed) * fish.bobAmp;
-      drawBettaFish(fish, fish.x, cy);
+
+      const cx = flake.xRatio * width + Math.sin(phase * flake.swayFreq + flake.seed) * flake.swayAmp;
+      const cy = flake.yRatio * height;
+      drawSnowflake(flake, cx, cy);
     }
 
     requestAnimationFrame(render);
