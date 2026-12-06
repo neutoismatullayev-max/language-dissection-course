@@ -631,8 +631,7 @@
           } catch (_) {}
           activeAudio = null;
         }
-        if ("speechSynthesis" in window) {
-          try { window.speechSynthesis.cancel(); } catch (_) {}
+        catch (_) {}
         }
       }
 
@@ -800,18 +799,18 @@
         const fallbackToBrowserSpeech = () => {
           if (fallbackTriggered || playbackStarted) return;
           if (seq !== audioSeq) return;
-          if (!("speechSynthesis" in window)) return;
+          if (!("
           fallbackTriggered = true;
           try {
-            window.speechSynthesis.cancel();
+            
             const utter = new SpeechSynthesisUtterance(cleanText);
             utter.lang = targetLang;
             utter.rate = 1.0;
             utter.pitch = 1.0;
-            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+            const voices = 
             const match = pickPreferredVoice(voices, targetLang);
             if (match) utter.voice = match;
-            window.speechSynthesis.speak(utter);
+            
           } catch (_) {}
         };
 
@@ -908,7 +907,7 @@
             if (activeController === controller) activeController = null;
             if (seq !== audioSeq || playbackStarted) return;
             if (err && err.name === "AbortError" && seq !== audioSeq) return;
-            console.warn("Server audio failed, falling back to browser speechSynthesis:", err);
+            console.warn("Server audio failed, falling back to browser 
             fallbackToBrowserSpeech();
           }
         };
@@ -922,8 +921,8 @@
         const cancelSpeechIfAudioPlays = () => {
           clearTimeout(fastSpeechTimer);
           try {
-            if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
-              window.speechSynthesis.cancel();
+            if ("
+              
             }
           } catch (_) {}
         };
@@ -1065,8 +1064,8 @@ function renderEntry(entry) {
 
         const ukBtn = document.getElementById("cam-uk-btn");
         const usBtn = document.getElementById("cam-us-btn");
-        if (ukBtn) ukBtn.addEventListener("click", () => playAudio(entry.word, "en-GB", entry.ukAudio || ""));
-        if (usBtn) usBtn.addEventListener("click", () => playAudio(entry.word, "en-US", entry.usAudio || ""));
+        if (ukBtn) ukBtn.addEventListener("click", () => playAudio(entry.word, "UK"));
+        if (usBtn) usBtn.addEventListener("click", () => playAudio(entry.word, "US"));
 
         entryCardEl.querySelectorAll(".cam-mini-play").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -1202,8 +1201,8 @@ function renderEntry(entry) {
         }
       });
 
-      if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
-        window.speechSynthesis.addEventListener("voiceschanged", () => {});
+      if ("
+        
       }
 
       renderEntry(SEED_ENTRIES.counterfeit);

@@ -2479,7 +2479,9 @@ Return ONLY valid JSON matching this exact structure:
 
 app.post("/api/dictionary/pronounce", async (req, res) => {
   const text = String(req.body?.text || "").trim().slice(0, 300);
-  const accent = String(req.body?.accent || "UK").toUpperCase() === "US" ? "US" : "UK";
+  const rawAccent = String(req.body?.accent || "UK").trim().toLowerCase();
+  const accent = rawAccent.includes("us") || rawAccent.includes("american") || rawAccent === "en-us" ? "US" : "UK";
+
   if (!text) {
     return res.status(400).json({ error: "Missing text to pronounce" });
   }
@@ -2487,7 +2489,14 @@ app.post("/api/dictionary/pronounce", async (req, res) => {
     return res.status(500).json({ error: "GEMINI_API_KEY is not configured" });
   }
 
-  const prompt = `Pronounce the following English ${accent === "US" ? "American" : "British"} dictionary audio clearly and naturally. Say ONLY this text without adding commentary: ${text}`;
+  const voiceName = accent === "US"
+    ? (process.env.GEMINI_TTS_US_VOICE || "Puck")
+    : (process.env.GEMINI_TTS_UK_VOICE || "Aoede");
+
+  const prompt = accent === "US"
+    ? `Speak this clearly in a natural American English male voice. Say ONLY these exact words with no extra words: ${text}`
+    : `Speak this clearly in a natural British English female voice. Say ONLY these exact words with no extra words: ${text}`;
+
   const ttsModels = Array.from(
     new Set(
       [
@@ -2511,9 +2520,7 @@ app.post("/api/dictionary/pronounce", async (req, res) => {
               responseModalities: ["AUDIO"],
               speechConfig: {
                 voiceConfig: {
-                  prebuiltVoiceConfig: {
-                    voiceName: accent === "US" ? "Puck" : "Aoede"
-                  }
+                  prebuiltVoiceConfig: { voiceName }
                 }
               }
             }
@@ -2529,7 +2536,9 @@ app.post("/api/dictionary/pronounce", async (req, res) => {
         if (inline && inline.data) {
           return res.json({
             audioBase64: inline.data,
-            mimeType: inline.mimeType || inline.mime_type || "audio/L16;rate=24000"
+            mimeType: inline.mimeType || inline.mime_type || "audio/L16;rate=24000",
+            accent,
+            voiceName
           });
         }
       }
