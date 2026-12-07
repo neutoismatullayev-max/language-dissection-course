@@ -508,48 +508,114 @@
       return `${m}:${s}`;
     }
 
+    const isTouchOrMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.maxTouchPoints > 0 && window.innerWidth < 900);
+    let baseTranscript = "";
+    let lastAudioUrl = "";
+    let isSpeakingBusy = false;
+
+    function stopRecordingUi(statusMsg, isErr = false) {
+      isRecording = false;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      recordBtn.textContent = "Start Recording";
+      if (statusMsg) setStatus(statusMsg, isErr);
+    }
+
+    function spawnRecognition() {
+      const rec = new SpeechRecognition();
+      rec.lang = "en-US";
+      // Mobile Safari/WebViews handle non-continuous sessions with auto-restart far more reliably
+      rec.continuous = !isTouchOrMobile;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+
+      rec.onresult = (event) => {
+        let finalChunk = "";
+        let interimChunk = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0]?.transcript || "";
+          if (event.results[i].isFinal) {
+            finalChunk += piece + " ";
+          } else {
+            interimChunk += piece;
+          }
+        }
+        if (finalChunk.trim()) {
+          baseTranscript = (baseTranscript + " " + finalChunk.trim()).trim();
+        }
+        const liveText = (baseTranscript + (interimChunk ? " " + interimChunk.trim() : "")).trim();
+        sampleInput.value = liveText;
+        computeLocalMetrics(liveText);
+      };
+
+      rec.onerror = (e) => {
+        const errCode = e && e.error ? e.error : "unknown";
+        if (errCode === "no-speech" && isRecording && isTouchOrMobile) {
+          return;
+        }
+        try { rec.abort(); } catch (_) {}
+        recognition = null;
+        stopRecordingUi(`Microphone error (${errCode}); try again or paste text.`, true);
+      };
+
+      rec.onend = () => {
+        if (!isRecording) {
+          recognition = null;
+          return;
+        }
+        // Keep continuous listening alive across mobile browser auto-pauses
+        setTimeout(() => {
+          if (!isRecording) return;
+          try {
+            recognition = spawnRecognition();
+            recognition.start();
+          } catch (_) {
+            recognition = null;
+            stopRecordingUi("Recording stopped.", false);
+          }
+        }, 120);
+      };
+
+      return rec;
+    }
+
     recordBtn.addEventListener("click", () => {
       if (!SpeechRecognition) {
-        setStatus("Speech recognition is not supported in this browser; paste a transcript instead.", true);
+        setStatus("Speech recognition is not supported here; paste or type your passage instead.", true);
         return;
       }
 
       if (!isRecording) {
-        recognition = new SpeechRecognition();
-        recognition.lang = "en-US";
-        recognition.continuous = true;
-        recognition.interimResults = true;
-
-        recognition.onresult = (event) => {
-          let finalTranscript = "";
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            if (event.results[i].isFinal) {
-              finalTranscript += event.results[i][0].transcript + " ";
-            }
-          }
-          if (finalTranscript) {
-            sampleInput.value = (sampleInput.value + " " + finalTranscript).trim();
-            computeLocalMetrics(sampleInput.value);
-          }
-        };
-
-        recognition.onerror = (e) => setStatus(`Microphone error: ${e.error}`, true);
-        recognition.start();
+        baseTranscript = sampleInput.value.trim();
         isRecording = true;
         recordBtn.textContent = "Stop Recording";
         secondsElapsed = 0;
         timerDisplay.textContent = "00:00";
+        clearInterval(timerInterval);
         timerInterval = setInterval(() => {
           secondsElapsed += 1;
           timerDisplay.textContent = formatTimer(secondsElapsed);
         }, 1000);
         setStatus("Recording live speech...");
+
+        try {
+          recognition = spawnRecognition();
+          recognition.start();
+        } catch (err) {
+          recognition = null;
+          stopRecordingUi(`Could not start microphone: ${err.message || err}`, true);
+        }
       } else {
-        recognition?.stop();
-        isRecording = false;
-        recordBtn.textContent = "Start Recording";
-        clearInterval(timerInterval);
-        setStatus("Recording stopped.");
+        const currentRec = recognition;
+        recognition = null;
+        stopRecordingUi("Recording stopped.");
+        try {
+          if (currentRec) {
+            currentRec.onend = null;
+            currentRec.onerror = null;
+            currentRec.stop();
+          }
+        } catch (_) {}
       }
     });
 
@@ -599,13 +665,15 @@
     });
 
     document.getElementById("speakBtn").addEventListener("click", async () => {
+      if (isSpeakingBusy) return;
       const toSpeak = (latestRewrite || sampleInput.value).trim();
       if (!toSpeak) {
         setStatus("Enter text or run dissection first so ElevenLabs has lines to speak.", true);
         return;
       }
 
-      setStatus("Synthesizing dramatic voice readback via ElevenLabs...");
+      isSpeakingBusy = true;
+      setStatus("Synthesizing voice readback via ElevenLabs...");
       try {
         const res = await fetch("/api/speak", {
           method: "POST",
@@ -622,13 +690,25 @@
         }
 
         const blob = await res.blob();
+        if (lastAudioUrl) {
+          try { URL.revokeObjectURL(lastAudioUrl); } catch (_) {}
+        }
         const url = URL.createObjectURL(blob);
+        lastAudioUrl = url;
+        audioEl.pause();
         audioEl.src = url;
+        audioEl.load();
         document.getElementById("audioCard").style.display = "block";
-        await audioEl.play();
-        setStatus("Playing ElevenLabs narration.");
+        try {
+          await audioEl.play();
+          setStatus("Playing ElevenLabs narration.");
+        } catch (_) {
+          setStatus("Audio ready — tap Play on the player below.");
+        }
       } catch (err) {
         setStatus(err.message, true);
+      } finally {
+        isSpeakingBusy = false;
       }
     });
 
