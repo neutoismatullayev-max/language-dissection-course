@@ -528,7 +528,7 @@
         </div>
 
         <div class="isf-silk-bottom">
-          <button type="button" class="isf-silk-corner-btn" id="isfSilkLeftBtn">Options</button>
+          <button type="button" class="isf-silk-corner-btn" id="isfSilkLeftBtn">Settings</button>
           <button type="button" class="isf-silk-corner-btn" id="isfSilkRightBtn">Cancel</button>
         </div>
       </div>
@@ -612,11 +612,8 @@
       } else {
         rightBtn.textContent = "Cancel";
       }
-      const cfg = loadCfg();
       if (mode === "set-new" || mode === "confirm-new") {
         leftBtn.textContent = "Options";
-      } else if (cfg.bioCredId && supportsPlatformBiometrics() && mode === "unlock") {
-        leftBtn.textContent = "Face ID";
       } else {
         leftBtn.textContent = "Settings";
       }
@@ -732,26 +729,36 @@
         }
       ];
       if (supportsPlatformBiometrics()) {
-        items.push({
-          label: cfg.bioCredId ? "Disable Face ID / Touch ID" : "Enable Face ID / Touch ID",
-          onSelect: async () => {
-            const latest = loadCfg();
-            if (latest.bioCredId) {
+        if (cfg.bioCredId) {
+          items.push({
+            label: "Unlock with Face ID / Touch ID",
+            onSelect: () => triggerBiometric()
+          });
+          items.push({
+            label: "Disable Face ID / Touch ID",
+            onSelect: () => {
+              const latest = loadCfg();
               latest.bioCredId = "";
               saveCfg(latest);
               updateCornerLabels();
-            } else {
+            }
+          });
+        } else {
+          items.push({
+            label: "Enable Face ID / Touch ID",
+            onSelect: async () => {
               try {
                 const id = await enrollBiometric();
                 if (id) {
+                  const latest = loadCfg();
                   latest.bioCredId = id;
                   saveCfg(latest);
                   updateCornerLabels();
                 }
               } catch (_) {}
             }
-          }
-        });
+          });
+        }
       }
       items.push({
         label: "Turn Passcode Off",
@@ -957,8 +964,6 @@
     leftBtn.addEventListener("click", () => {
       if (mode === "set-new" || mode === "confirm-new") {
         openPasscodeTypeSheet();
-      } else if (loadCfg().bioCredId && supportsPlatformBiometrics() && mode === "unlock") {
-        triggerBiometric();
       } else {
         openSettingsSheet();
       }
@@ -1029,9 +1034,6 @@
       try { isUnlocked = sessionStorage.getItem(UNLOCKED_KEY) === "1"; } catch (_) {}
       if (!isUnlocked) {
         openScreen("unlock");
-        if (initialCfg.bioCredId && supportsPlatformBiometrics()) {
-          setTimeout(triggerBiometric, 260);
-        }
       }
     }
   }
