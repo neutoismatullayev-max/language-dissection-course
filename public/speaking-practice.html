@@ -961,6 +961,9 @@
 
       if (msg && Object.prototype.hasOwnProperty.call(msg, "setupComplete")) {
         setupReady = true;
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
         if (liveWs && liveWs.readyState === WebSocket.OPEN) {
           liveWs.send(JSON.stringify({
             clientContent: {
@@ -1552,7 +1555,7 @@
     <h2 class="pdf-section-title">Speaking Analysis</h2>
     ${analysisHtml}
   </section>
-  <script src="/app-lock.js" defer></script>
+  <script src="/app-lock.js" defer><\/script>
 </body>
 </html>`;
 
