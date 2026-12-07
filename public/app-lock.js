@@ -1,4 +1,4 @@
-(function initLiquidGlassIosLock() {
+(function initExactSilkLiquidLock() {
   const CFG_KEY = "isf_ios_lock_cfg_v2";
   const UNLOCKED_KEY = "isf_ios_lock_unlocked_v2";
   const LAST_ACTIVE_KEY = "isf_ios_lock_last_active_v2";
@@ -9,14 +9,14 @@
       if (raw && typeof raw === "object") {
         return {
           enabled: Boolean(raw.enabled),
-          type: raw.type || "pin4",
+          type: raw.type || "pin6",
           hash: raw.hash || "",
           bioCredId: raw.bioCredId || "",
           autoLockMs: typeof raw.autoLockMs === "number" ? raw.autoLockMs : 0
         };
       }
     } catch (_) {}
-    return { enabled: false, type: "pin4", hash: "", bioCredId: "", autoLockMs: 0 };
+    return { enabled: false, type: "pin6", hash: "", bioCredId: "", autoLockMs: 0 };
   }
 
   function saveCfg(cfg) {
@@ -28,7 +28,7 @@
   async function hashSecret(secret) {
     const clean = String(secret || "");
     if (window.crypto && window.crypto.subtle) {
-      const buf = new TextEncoder().encode("isf-ios-glass-salt:" + clean);
+      const buf = new TextEncoder().encode("isf-silk-glass-salt:" + clean);
       const digest = await window.crypto.subtle.digest("SHA-256", buf);
       return Array.from(new Uint8Array(digest))
         .map((b) => b.toString(16).padStart(2, "0"))
@@ -72,7 +72,6 @@
     window.crypto.getRandomValues(challenge);
     const userId = new Uint8Array(16);
     window.crypto.getRandomValues(userId);
-
     const cred = await navigator.credentials.create({
       publicKey: {
         challenge,
@@ -111,87 +110,77 @@
     return Boolean(assertion);
   }
 
-  // Custom iOS-style SVG lock with animated shackle
-  const IOS_LOCK_SVG = `
-    <svg class="isf-ios-lock-svg" viewBox="0 0 28 32" width="22" height="25" fill="none" aria-hidden="true">
+  function pillIconSvg(locked) {
+    return locked
+      ? `<svg width="14" height="15" viewBox="0 0 16 18" fill="none" aria-hidden="true"><path d="M4.5 7.5V5.2C4.5 3.15 6.07 1.5 8 1.5C9.93 1.5 11.5 3.15 11.5 5.2V7.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.5" y="7.5" width="11" height="9" rx="2.6" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/></svg>`
+      : `<svg width="14" height="15" viewBox="0 0 16 18" fill="none" aria-hidden="true"><path d="M4.5 7.5V5.2C4.5 3.15 6.07 1.5 8 1.5C9.45 1.5 10.7 2.4 11.2 3.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.5" y="7.5" width="11" height="9" rx="2.6" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  }
+
+  const SILK_WAVES_SVG = `
+    <svg class="isf-silk-waves" viewBox="0 0 800 1400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
-        <linearGradient id="isfShackleGrad" x1="5" y1="2" x2="23" y2="15" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
-          <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.72"/>
+        <linearGradient id="silkBase" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#17191e"/>
+          <stop offset="50%" stop-color="#0d0f13"/>
+          <stop offset="100%" stop-color="#07080b"/>
         </linearGradient>
-        <linearGradient id="isfBodyGrad" x1="4" y1="13" x2="24" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#60a5fa"/>
-          <stop offset="55%" stop-color="#2563eb"/>
-          <stop offset="100%" stop-color="#1d4ed8"/>
+        <linearGradient id="silkFold1" x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0%" stop-color="#3a3f4b" stop-opacity="0.48"/>
+          <stop offset="55%" stop-color="#1c2028" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#08090c" stop-opacity="0.05"/>
+        </linearGradient>
+        <linearGradient id="silkFold2" x1="1" y1="0.1" x2="0" y2="0.9">
+          <stop offset="0%" stop-color="#474d5c" stop-opacity="0.34"/>
+          <stop offset="60%" stop-color="#14171d" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="#060709" stop-opacity="0"/>
         </linearGradient>
       </defs>
-      <path
-        class="isf-lock-shackle"
-        d="M8.5 13V9.5C8.5 6.46243 10.9624 4 14 4C17.0376 4 19.5 6.46243 19.5 9.5V13"
-        stroke="url(#isfShackleGrad)"
-        stroke-width="2.4"
-        stroke-linecap="round"
-      />
-      <rect
-        x="4.5"
-        y="12.5"
-        width="19"
-        height="16.5"
-        rx="5"
-        fill="url(#isfBodyGrad)"
-        stroke="rgba(255,255,255,0.48)"
-        stroke-width="1.1"
-      />
-      <circle cx="14" cy="19.5" r="1.8" fill="#ffffff"/>
-      <path d="M14 21V24.2" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/>
+      <rect width="800" height="1400" fill="url(#silkBase)"/>
+      <path d="M-120,260 C160,120 340,420 620,220 C740,135 840,70 920,120 L920,760 C680,620 460,920 180,740 C20,636 -70,710 -120,760 Z" fill="url(#silkFold1)"/>
+      <path d="M880,440 C620,560 440,340 160,560 C20,670 -60,820 -120,900 L-120,1450 L920,1450 L920,540 Z" fill="url(#silkFold2)"/>
+      <path d="M-90,1040 C210,880 420,1180 710,960 C810,885 870,840 920,860 L920,1450 L-90,1450 Z" fill="url(#silkFold1)" opacity="0.72"/>
     </svg>
   `;
 
   function injectStyles() {
-    if (document.getElementById("isf-ios-lock-styles")) return;
+    if (document.getElementById("isf-silk-lock-style")) return;
     const style = document.createElement("style");
-    style.id = "isf-ios-lock-styles";
+    style.id = "isf-silk-lock-style";
     style.textContent = `
-      /* App-matched Liquid Glass Pill */
-      .isf-ios-pill {
+      .isf-silk-pill {
         position: fixed;
-        left: 16px;
+        left: 14px;
         bottom: 16px;
-        z-index: 99990;
+        max-width: calc(100vw - 165px);
+        z-index: 99985;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 9px 15px;
+        gap: 6px;
+        padding: 8px 13px;
         border-radius: 999px;
-        border: 1px solid rgba(130, 170, 255, 0.34);
-        background: linear-gradient(135deg, rgba(18, 25, 48, 0.78), rgba(37, 99, 235, 0.24));
-        backdrop-filter: blur(22px) saturate(185%);
-        -webkit-backdrop-filter: blur(22px) saturate(185%);
-        color: #eef4ff;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(18, 22, 32, 0.78);
+        backdrop-filter: blur(20px) saturate(165%);
+        -webkit-backdrop-filter: blur(20px) saturate(165%);
+        color: #f4f6fa;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 600;
+        white-space: nowrap;
         cursor: pointer;
-        box-shadow:
-          0 10px 26px rgba(5, 8, 17, 0.45),
-          inset 0 1px 0 rgba(255, 255, 255, 0.32);
-        transition: transform 0.28s cubic-bezier(0.22, 1.25, 0.36, 1),
-                    background 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                    border-color 0.22s ease,
-                    box-shadow 0.24s ease;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        transition: transform 0.26s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.2s ease;
         will-change: transform;
       }
-      .isf-ios-pill:hover {
-        transform: translate3d(0, -1.5px, 0);
-        border-color: rgba(147, 197, 253, 0.55);
-        background: linear-gradient(135deg, rgba(24, 35, 68, 0.88), rgba(59, 130, 246, 0.34));
+      .isf-silk-pill:hover {
+        transform: translate3d(0, -1px, 0);
+        background: rgba(30, 36, 52, 0.9);
       }
-      .isf-ios-pill:active {
+      .isf-silk-pill:active {
         transform: translate3d(0, 1px, 0) scale(0.95);
       }
 
-      /* Edge-to-edge full-bleed Lock Screen matching app's dark navy palette */
-      .isf-ios-screen {
+      .isf-silk-screen {
         position: fixed;
         top: 0;
         left: 0;
@@ -201,140 +190,114 @@
         height: 100dvh;
         max-height: 100dvh;
         z-index: 100000;
+        background: #090a0d;
+        color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+        overflow: hidden;
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: opacity, transform;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .isf-silk-screen.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translate3d(0, -22px, 0) scale(1.02);
+      }
+
+      .isf-silk-waves {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .isf-silk-inner {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: space-between;
-        padding: max(18px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
-        background:
-          radial-gradient(circle at 22% 14%, rgba(59, 130, 246, 0.24), transparent 46%),
-          radial-gradient(circle at 80% 78%, rgba(99, 102, 241, 0.2), transparent 50%),
-          linear-gradient(180deg, #090d1a 0%, #0d1326 52%, #080c17 100%);
-        backdrop-filter: blur(36px) saturate(185%);
-        -webkit-backdrop-filter: blur(36px) saturate(185%);
-        color: #eef4ff;
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-        transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-                    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-        will-change: opacity, transform;
-        user-select: none;
-        -webkit-user-select: none;
-        overflow-y: auto;
-      }
-      .isf-ios-screen.is-hidden {
-        opacity: 0;
-        pointer-events: none;
-        transform: translate3d(0, -20px, 0) scale(1.02);
+        padding: max(36px, env(safe-area-inset-top)) 22px max(30px, env(safe-area-inset-bottom));
       }
 
-      /* Lock Header with smooth iOS SVG Lock */
-      .isf-ios-header {
-        text-align: center;
+      .isf-silk-top {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 4px;
+        text-align: center;
       }
-      .isf-ios-lock-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(59, 130, 246, 0.14));
-        border: 1px solid rgba(147, 197, 253, 0.36);
-        box-shadow:
-          0 8px 20px rgba(0, 0, 0, 0.35),
-          inset 0 1px 0 rgba(255, 255, 255, 0.42);
-        margin-bottom: 4px;
-        transition: transform 0.32s cubic-bezier(0.22, 1.35, 0.36, 1),
-                    box-shadow 0.3s ease;
-      }
-      .isf-lock-shackle {
-        transform-origin: 19.5px 13px;
-        transition: transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
-      }
-      .isf-ios-lock-badge.is-unlocked .isf-lock-shackle {
-        transform: translate3d(2px, -3.5px, 0) rotate(24deg);
-      }
-      .isf-ios-lock-badge.is-unlocked {
-        transform: scale(1.06);
-        box-shadow: 0 0 22px rgba(96, 165, 250, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-      }
-      .isf-ios-date {
-        font-size: 0.9rem;
+      .isf-silk-clock {
+        font-size: clamp(3.6rem, 11vw, 5.2rem);
         font-weight: 500;
-        color: rgba(219, 234, 254, 0.78);
-        letter-spacing: 0.01em;
-      }
-      .isf-ios-clock {
-        font-size: clamp(2.5rem, 6.2vw, 3.4rem);
-        font-weight: 200;
-        line-height: 1.04;
+        line-height: 1;
         letter-spacing: -0.03em;
-        color: #f8fafc;
+        color: rgba(255, 255, 255, 0.95);
         font-variant-numeric: tabular-nums;
+        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
       }
 
-      /* Passcode Prompt & Liquid Dots */
-      .isf-ios-center {
+      .isf-silk-center {
         width: 100%;
-        max-width: 330px;
+        max-width: 336px;
         display: flex;
         flex-direction: column;
         align-items: center;
       }
-      .isf-ios-prompt {
-        font-size: 1.06rem;
-        font-weight: 600;
+      .isf-silk-title {
+        margin: 0 0 4px;
+        font-size: 1.18rem;
+        font-weight: 500;
         letter-spacing: -0.01em;
-        color: #f8fafc;
-        margin: 0 0 3px;
-        text-align: center;
+        color: #ffffff;
       }
-      .isf-ios-sub {
-        font-size: 0.8rem;
-        color: rgba(159, 176, 214, 0.9);
+      .isf-silk-sub {
+        margin: 0 0 16px;
         min-height: 18px;
-        margin: 0 0 14px;
+        font-size: 0.82rem;
+        color: rgba(255, 255, 255, 0.68);
         text-align: center;
       }
 
-      .isf-ios-dots {
+      .isf-silk-dots {
         display: flex;
         justify-content: center;
-        gap: 16px;
-        margin-bottom: 20px;
+        gap: 18px;
+        margin-bottom: 26px;
         min-height: 16px;
       }
-      .isf-ios-dot {
+      .isf-silk-dot {
         width: 13px;
         height: 13px;
         border-radius: 50%;
-        border: 1.5px solid rgba(147, 197, 253, 0.72);
-        background: rgba(59, 130, 246, 0.08);
+        border: 1.5px solid rgba(255, 255, 255, 0.88);
+        background: transparent;
         transform: scale(1);
         transition: transform 0.22s cubic-bezier(0.22, 1.45, 0.36, 1),
-                    background-color 0.18s ease,
-                    border-color 0.18s ease,
+                    background-color 0.16s ease,
                     box-shadow 0.2s ease;
       }
-      .isf-ios-dot.filled {
-        background: linear-gradient(135deg, #ffffff, #bfdbfe);
+      .isf-silk-dot.filled {
+        background: #ffffff;
         border-color: #ffffff;
-        transform: scale(1.22);
-        box-shadow: 0 0 14px rgba(96, 165, 250, 0.85);
+        transform: scale(1.18);
+        box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
       }
-      .isf-ios-dot.error {
+      .isf-silk-dot.error {
         background: #ff453a;
         border-color: #ff453a;
-        box-shadow: 0 0 14px rgba(255, 69, 58, 0.75);
       }
 
-      @keyframes isfIosShake {
+      @keyframes isfSilkShake {
         0%, 100% { transform: translate3d(0, 0, 0); }
         18% { transform: translate3d(-12px, 0, 0); }
         36% { transform: translate3d(12px, 0, 0); }
@@ -342,162 +305,137 @@
         72% { transform: translate3d(8px, 0, 0); }
         90% { transform: translate3d(-3px, 0, 0); }
       }
-      .isf-ios-shake {
-        animation: isfIosShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      .isf-silk-shake {
+        animation: isfSilkShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
       }
 
-      /* Alphanumeric Liquid Input */
-      .isf-ios-alpha-wrap {
+      .isf-silk-alpha {
         width: 100%;
-        display: flex;
+        display: none;
         flex-direction: column;
         gap: 10px;
-        margin-bottom: 14px;
+        margin-bottom: 18px;
       }
-      .isf-ios-alpha-input {
+      .isf-silk-alpha input {
         width: 100%;
         padding: 13px 16px;
         border-radius: 16px;
-        border: 1px solid rgba(130, 170, 255, 0.34);
-        background: rgba(18, 25, 48, 0.82);
-        color: #eef4ff;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
         font-size: 1rem;
         text-align: center;
         outline: none;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
       }
-      .isf-ios-alpha-submit {
+      .isf-silk-alpha button {
         padding: 11px 18px;
         border-radius: 999px;
-        border: 1px solid rgba(147, 197, 253, 0.42);
-        background: linear-gradient(135deg, rgba(59, 130, 246, 0.55), rgba(37, 99, 235, 0.35));
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
         font-weight: 600;
-        font-size: 0.92rem;
         cursor: pointer;
-        transition: transform 0.24s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.2s ease;
-      }
-      .isf-ios-alpha-submit:active {
-        transform: scale(0.95);
       }
 
-      /* Liquified Glass Keypad with touch-following meniscus glow */
-      .isf-ios-keypad {
+      .isf-silk-pad {
         display: grid;
-        grid-template-columns: repeat(3, 76px);
-        gap: 14px 20px;
+        grid-template-columns: repeat(3, 78px);
+        gap: 16px 24px;
         justify-content: center;
       }
-      .isf-ios-key {
+      .isf-silk-key {
         --lx: 50%;
-        --ly: 50%;
+        --ly: 45%;
         position: relative;
         overflow: hidden;
-        width: 76px;
-        height: 76px;
+        width: 78px;
+        height: 78px;
         border-radius: 50%;
-        border: 1px solid rgba(147, 197, 253, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         background:
-          radial-gradient(circle at var(--lx) var(--ly), rgba(147, 197, 253, 0.34), transparent 62%),
-          linear-gradient(160deg, rgba(255, 255, 255, 0.15), rgba(18, 25, 48, 0.56) 72%);
-        backdrop-filter: blur(24px) saturate(190%);
-        -webkit-backdrop-filter: blur(24px) saturate(190%);
+          radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.22), transparent 62%),
+          rgba(38, 41, 49, 0.44);
+        backdrop-filter: blur(26px) saturate(180%);
+        -webkit-backdrop-filter: blur(26px) saturate(180%);
         box-shadow:
-          inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
-          inset 0 -2px 6px rgba(8, 12, 26, 0.45),
-          0 8px 22px rgba(4, 7, 16, 0.38);
-        color: #f8fafc;
+          inset 0 1px 1px rgba(255, 255, 255, 0.34),
+          inset 0 -2px 5px rgba(0, 0, 0, 0.35),
+          0 8px 22px rgba(0, 0, 0, 0.35);
+        color: #ffffff;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        /* Elastic liquid spring return */
+        padding: 0;
         transition: transform 0.34s cubic-bezier(0.22, 1.45, 0.36, 1),
-                    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-                    background 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+                    background 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.28s ease,
+                    box-shadow 0.28s ease;
         will-change: transform, background;
         touch-action: manipulation;
-        padding: 0;
       }
-      .isf-ios-key-num {
+      .isf-silk-key.is-zero {
+        grid-column: 2;
+      }
+      .isf-silk-num {
         position: relative;
         z-index: 1;
-        font-size: 1.92rem;
-        font-weight: 300;
+        font-size: 2.05rem;
+        font-weight: 400;
         line-height: 1;
         letter-spacing: -0.02em;
       }
-      .isf-ios-key-sub {
+      .isf-silk-sub {
         position: relative;
         z-index: 1;
-        font-size: 0.55rem;
+        font-size: 0.56rem;
         font-weight: 700;
-        letter-spacing: 0.16em;
-        color: rgba(191, 219, 254, 0.82);
+        letter-spacing: 0.18em;
+        color: rgba(255, 255, 255, 0.85);
         margin-top: 3px;
         min-height: 8px;
       }
-      /* Instant liquid squash & bright meniscus on touch/press */
-      .isf-ios-key.is-lit,
-      .isf-ios-key:active {
-        transition-duration: 0.05s;
+      .isf-silk-key.is-lit,
+      .isf-silk-key:active {
+        transition-duration: 0.04s;
         transform: scale(0.9) translate3d(0, 1px, 0);
-        border-color: rgba(255, 255, 255, 0.78);
+        border-color: rgba(255, 255, 255, 0.72);
         background:
-          radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.68), rgba(96, 165, 250, 0.42) 58%, rgba(37, 99, 235, 0.28) 100%);
-        box-shadow:
-          inset 0 1px 2px rgba(255, 255, 255, 0.9),
-          0 0 26px rgba(96, 165, 250, 0.45);
-      }
-      .isf-ios-key.is-action {
-        border-color: transparent;
-        background: transparent;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        box-shadow: none;
-        font-size: 0.88rem;
-        font-weight: 500;
-        color: rgba(219, 234, 254, 0.9);
-      }
-      .isf-ios-key.is-action:hover {
-        background: rgba(59, 130, 246, 0.14);
+          radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.26) 65%);
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.85), 0 0 24px rgba(255, 255, 255, 0.26);
       }
 
-      /* Bottom Actions */
-      .isf-ios-bottom {
+      .isf-silk-bottom {
+        width: 100%;
+        max-width: 356px;
         display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 6px;
       }
-      .isf-ios-link-btn {
-        padding: 8px 15px;
-        border-radius: 999px;
-        border: 1px solid rgba(130, 170, 255, 0.3);
-        background: rgba(18, 25, 48, 0.72);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        color: #eef4ff;
-        font-size: 0.82rem;
-        font-weight: 500;
+      .isf-silk-corner-btn {
+        background: transparent;
+        border: 0;
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 1rem;
+        font-weight: 400;
+        padding: 8px 6px;
         cursor: pointer;
-        transition: transform 0.25s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.2s ease;
+        transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1.3, 0.36, 1);
       }
-      .isf-ios-link-btn:hover {
-        background: rgba(37, 99, 235, 0.32);
+      .isf-silk-corner-btn:hover {
+        opacity: 0.75;
       }
-      .isf-ios-link-btn:active {
-        transform: scale(0.95);
+      .isf-silk-corner-btn:active {
+        transform: scale(0.94);
       }
 
-      /* Liquid Glass Action Sheet */
-      .isf-ios-sheet-backdrop {
+      .isf-silk-sheet-bg {
         position: fixed;
         inset: 0;
         z-index: 100010;
-        background: rgba(4, 7, 16, 0.56);
+        background: rgba(0, 0, 0, 0.55);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         display: flex;
@@ -505,69 +443,56 @@
         justify-content: center;
         padding: 16px;
         opacity: 1;
-        transition: opacity 0.24s ease;
+        transition: opacity 0.22s ease;
       }
-      .isf-ios-sheet-backdrop.is-hidden {
+      .isf-silk-sheet-bg.is-hidden {
         opacity: 0;
         pointer-events: none;
       }
-      .isf-ios-sheet {
+      .isf-silk-sheet {
         width: 100%;
         max-width: 390px;
         display: flex;
         flex-direction: column;
         gap: 10px;
         transform: translate3d(0, 0, 0);
-        transition: transform 0.32s cubic-bezier(0.22, 1.2, 0.36, 1);
+        transition: transform 0.3s cubic-bezier(0.22, 1.2, 0.36, 1);
       }
-      .isf-ios-sheet-backdrop.is-hidden .isf-ios-sheet {
-        transform: translate3d(0, 28px, 0);
+      .isf-silk-sheet-bg.is-hidden .isf-silk-sheet {
+        transform: translate3d(0, 26px, 0);
       }
-      .isf-ios-sheet-group {
-        border-radius: 20px;
+      .isf-silk-sheet-group {
+        border-radius: 18px;
         overflow: hidden;
-        background: rgba(18, 25, 48, 0.92);
-        backdrop-filter: blur(28px) saturate(185%);
-        -webkit-backdrop-filter: blur(28px) saturate(185%);
-        border: 1px solid rgba(130, 170, 255, 0.28);
+        background: rgba(30, 33, 42, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.16);
       }
-      .isf-ios-sheet-title {
+      .isf-silk-sheet-title {
         padding: 12px 16px;
         font-size: 0.78rem;
         font-weight: 600;
-        color: rgba(159, 176, 214, 0.85);
+        color: rgba(255, 255, 255, 0.6);
         text-align: center;
-        border-bottom: 1px solid rgba(130, 170, 255, 0.14);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       }
-      .isf-ios-sheet-item {
+      .isf-silk-sheet-btn {
         width: 100%;
         padding: 14px 16px;
         border: 0;
-        border-bottom: 1px solid rgba(130, 170, 255, 0.14);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         background: transparent;
-        color: #93c5fd;
+        color: #ffffff;
         font-size: 1rem;
-        font-weight: 500;
         text-align: center;
         cursor: pointer;
-        transition: background 0.16s ease;
       }
-      .isf-ios-sheet-item:last-child {
-        border-bottom: 0;
-      }
-      .isf-ios-sheet-item:hover {
-        background: rgba(59, 130, 246, 0.16);
-      }
-      .isf-ios-sheet-item.danger {
-        color: #f87171;
-      }
-      .isf-ios-sheet-item.cancel {
-        font-weight: 700;
-        color: #f8fafc;
-      }
+      .isf-silk-sheet-btn:last-child { border-bottom: 0; }
+      .isf-silk-sheet-btn:hover { background: rgba(255, 255, 255, 0.08); }
+      .isf-silk-sheet-btn.danger { color: #ff453a; }
+      .isf-silk-sheet-btn.bold { font-weight: 600; }
 
       @media print {
-        .isf-ios-pill, .isf-ios-screen, .isf-ios-sheet-backdrop { display: none !important; }
+        .isf-silk-pill, .isf-silk-screen, .isf-silk-sheet-bg { display: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -578,55 +503,58 @@
 
     const pill = document.createElement("button");
     pill.type = "button";
-    pill.className = "isf-ios-pill";
-    pill.setAttribute("aria-label", "Passcode & Face ID Settings");
+    pill.className = "isf-silk-pill";
+    pill.setAttribute("aria-label", "Passcode Lock Settings");
     document.body.appendChild(pill);
 
     const screen = document.createElement("div");
-    screen.className = "isf-ios-screen is-hidden";
+    screen.className = "isf-silk-screen is-hidden";
     screen.innerHTML = `
-      <div class="isf-ios-header">
-        <div class="isf-ios-lock-badge" id="isfIosLockBadge">${IOS_LOCK_SVG}</div>
-        <div class="isf-ios-date" id="isfIosDate"></div>
-        <div class="isf-ios-clock" id="isfIosClock"></div>
-      </div>
-
-      <div class="isf-ios-center" id="isfIosCenter">
-        <div class="isf-ios-prompt" id="isfIosPrompt">Enter Passcode</div>
-        <div class="isf-ios-sub" id="isfIosSub"></div>
-        <div class="isf-ios-dots" id="isfIosDots"></div>
-        <div class="isf-ios-alpha-wrap" id="isfIosAlphaWrap" style="display:none;">
-          <input type="password" class="isf-ios-alpha-input" id="isfIosAlphaInput" placeholder="Enter password..." autocomplete="off" />
-          <button type="button" class="isf-ios-alpha-submit" id="isfIosAlphaSubmit">Continue</button>
+      ${SILK_WAVES_SVG}
+      <div class="isf-silk-inner">
+        <div class="isf-silk-top">
+          <div class="isf-silk-clock" id="isfSilkClock"></div>
         </div>
-        <div class="isf-ios-keypad" id="isfIosKeypad"></div>
-      </div>
 
-      <div class="isf-ios-bottom" id="isfIosBottom"></div>
+        <div class="isf-silk-center" id="isfSilkCenter">
+          <h2 class="isf-silk-title" id="isfSilkTitle">Enter Passcode</h2>
+          <p class="isf-silk-sub" id="isfSilkSub"></p>
+          <div class="isf-silk-dots" id="isfSilkDots"></div>
+          <div class="isf-silk-alpha" id="isfSilkAlpha">
+            <input type="password" id="isfSilkAlphaInput" placeholder="Enter password..." autocomplete="off" />
+            <button type="button" id="isfSilkAlphaBtn">Continue</button>
+          </div>
+          <div class="isf-silk-pad" id="isfSilkPad"></div>
+        </div>
+
+        <div class="isf-silk-bottom">
+          <button type="button" class="isf-silk-corner-btn" id="isfSilkLeftBtn">Options</button>
+          <button type="button" class="isf-silk-corner-btn" id="isfSilkRightBtn">Cancel</button>
+        </div>
+      </div>
     `;
     document.body.appendChild(screen);
 
-    const sheetBackdrop = document.createElement("div");
-    sheetBackdrop.className = "isf-ios-sheet-backdrop is-hidden";
-    sheetBackdrop.innerHTML = `<div class="isf-ios-sheet" id="isfIosSheet"></div>`;
-    document.body.appendChild(sheetBackdrop);
+    const sheetBg = document.createElement("div");
+    sheetBg.className = "isf-silk-sheet-bg is-hidden";
+    sheetBg.innerHTML = `<div class="isf-silk-sheet" id="isfSilkSheet"></div>`;
+    document.body.appendChild(sheetBg);
 
-    const lockBadgeEl = screen.querySelector("#isfIosLockBadge");
-    const dateEl = screen.querySelector("#isfIosDate");
-    const clockEl = screen.querySelector("#isfIosClock");
-    const centerEl = screen.querySelector("#isfIosCenter");
-    const promptEl = screen.querySelector("#isfIosPrompt");
-    const subEl = screen.querySelector("#isfIosSub");
-    const dotsEl = screen.querySelector("#isfIosDots");
-    const alphaWrapEl = screen.querySelector("#isfIosAlphaWrap");
-    const alphaInputEl = screen.querySelector("#isfIosAlphaInput");
-    const alphaSubmitEl = screen.querySelector("#isfIosAlphaSubmit");
-    const keypadEl = screen.querySelector("#isfIosKeypad");
-    const bottomEl = screen.querySelector("#isfIosBottom");
-    const sheetEl = sheetBackdrop.querySelector("#isfIosSheet");
+    const clockEl = screen.querySelector("#isfSilkClock");
+    const centerEl = screen.querySelector("#isfSilkCenter");
+    const titleEl = screen.querySelector("#isfSilkTitle");
+    const subEl = screen.querySelector("#isfSilkSub");
+    const dotsEl = screen.querySelector("#isfSilkDots");
+    const alphaWrap = screen.querySelector("#isfSilkAlpha");
+    const alphaInput = screen.querySelector("#isfSilkAlphaInput");
+    const alphaBtn = screen.querySelector("#isfSilkAlphaBtn");
+    const padEl = screen.querySelector("#isfSilkPad");
+    const leftBtn = screen.querySelector("#isfSilkLeftBtn");
+    const rightBtn = screen.querySelector("#isfSilkRightBtn");
+    const sheetEl = sheetBg.querySelector("#isfSilkSheet");
 
     let mode = "unlock";
-    let setupType = "pin4";
+    let setupType = "pin6";
     let buffer = "";
     let firstSecret = "";
     let busy = false;
@@ -634,11 +562,6 @@
     function updateClock() {
       const now = new Date();
       try {
-        dateEl.textContent = now.toLocaleDateString(undefined, {
-          weekday: "long",
-          month: "long",
-          day: "numeric"
-        });
         clockEl.textContent = now.toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -653,23 +576,23 @@
 
     function refreshPill() {
       const cfg = loadCfg();
-      pill.textContent = cfg.enabled ? "🔒 Lock Settings" : "🔓 Set Passcode";
+      pill.innerHTML = `${pillIconSvg(cfg.enabled)}<span>${cfg.enabled ? "Lock" : "Passcode"}</span>`;
     }
 
     function activeType() {
       if (mode === "set-new" || mode === "confirm-new") return setupType;
-      return loadCfg().type || "pin4";
+      return loadCfg().type || "pin6";
     }
 
-    function targetLength() {
+    function targetLen() {
       const t = activeType();
-      if (t === "pin6") return 6;
       if (t === "pin4") return 4;
+      if (t === "pin6") return 6;
       return 0;
     }
 
     function renderDots(isError = false) {
-      const len = targetLength();
+      const len = targetLen();
       if (!len) {
         dotsEl.style.display = "none";
         return;
@@ -678,83 +601,82 @@
       dotsEl.innerHTML = "";
       for (let i = 0; i < len; i++) {
         const d = document.createElement("span");
-        d.className = "isf-ios-dot" + (i < buffer.length ? " filled" : "") + (isError ? " error" : "");
+        d.className = "isf-silk-dot" + (i < buffer.length ? " filled" : "") + (isError ? " error" : "");
         dotsEl.appendChild(d);
       }
     }
 
-    function syncInputModeUI() {
-      const t = activeType();
-      const isAlpha = t === "alpha";
-      keypadEl.style.display = isAlpha ? "none" : "grid";
-      alphaWrapEl.style.display = isAlpha ? "flex" : "none";
-      dotsEl.style.display = isAlpha ? "none" : "flex";
-      if (isAlpha) {
-        alphaInputEl.value = "";
-        setTimeout(() => alphaInputEl.focus(), 60);
+    function updateCornerLabels() {
+      if (buffer.length > 0 && activeType() !== "alpha") {
+        rightBtn.textContent = "Delete";
       } else {
-        renderDots();
+        rightBtn.textContent = "Cancel";
+      }
+      const cfg = loadCfg();
+      if (mode === "set-new" || mode === "confirm-new") {
+        leftBtn.textContent = "Options";
+      } else if (cfg.bioCredId && supportsPlatformBiometrics() && mode === "unlock") {
+        leftBtn.textContent = "Face ID";
+      } else {
+        leftBtn.textContent = "Settings";
       }
     }
 
-    function closeSheet() {
-      sheetBackdrop.classList.add("is-hidden");
+    function syncInputMode() {
+      const isAlpha = activeType() === "alpha";
+      padEl.style.display = isAlpha ? "none" : "grid";
+      alphaWrap.style.display = isAlpha ? "flex" : "none";
+      dotsEl.style.display = isAlpha ? "none" : "flex";
+      if (isAlpha) {
+        alphaInput.value = "";
+        setTimeout(() => alphaInput.focus(), 60);
+      } else {
+        renderDots();
+      }
+      updateCornerLabels();
     }
 
-    sheetBackdrop.addEventListener("click", (e) => {
-      if (e.target === sheetBackdrop) closeSheet();
+    function closeSheet() {
+      sheetBg.classList.add("is-hidden");
+    }
+    sheetBg.addEventListener("click", (e) => {
+      if (e.target === sheetBg) closeSheet();
     });
 
-    function openActionSheet(title, items) {
+    function openSheet(title, items) {
       sheetEl.innerHTML = "";
-      const group = document.createElement("div");
-      group.className = "isf-ios-sheet-group";
-
-      const titleDiv = document.createElement("div");
-      titleDiv.className = "isf-ios-sheet-title";
-      titleDiv.textContent = title;
-      group.appendChild(titleDiv);
-
-      items.forEach((item) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "isf-ios-sheet-item" + (item.danger ? " danger" : "");
-        btn.textContent = item.label;
-        btn.onclick = () => {
+      const grp = document.createElement("div");
+      grp.className = "isf-silk-sheet-group";
+      const t = document.createElement("div");
+      t.className = "isf-silk-sheet-title";
+      t.textContent = title;
+      grp.appendChild(t);
+      items.forEach((it) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "isf-silk-sheet-btn" + (it.danger ? " danger" : "");
+        b.textContent = it.label;
+        b.onclick = () => {
           closeSheet();
-          item.onSelect();
+          it.onSelect();
         };
-        group.appendChild(btn);
+        grp.appendChild(b);
       });
-
-      const cancelGroup = document.createElement("div");
-      cancelGroup.className = "isf-ios-sheet-group";
-      const cancelBtn = document.createElement("button");
-      cancelBtn.type = "button";
-      cancelBtn.className = "isf-ios-sheet-item cancel";
-      cancelBtn.textContent = "Cancel";
-      cancelBtn.onclick = closeSheet;
-      cancelGroup.appendChild(cancelBtn);
-
-      sheetEl.appendChild(group);
-      sheetEl.appendChild(cancelGroup);
-      sheetBackdrop.classList.remove("is-hidden");
+      const cGrp = document.createElement("div");
+      cGrp.className = "isf-silk-sheet-group";
+      const cBtn = document.createElement("button");
+      cBtn.type = "button";
+      cBtn.className = "isf-silk-sheet-btn bold";
+      cBtn.textContent = "Cancel";
+      cBtn.onclick = closeSheet;
+      cGrp.appendChild(cBtn);
+      sheetEl.appendChild(grp);
+      sheetEl.appendChild(cGrp);
+      sheetBg.classList.remove("is-hidden");
     }
 
-    function openPasscodeOptionsSheet() {
-      openActionSheet("Passcode Options", [
-        {
-          label: "4-Digit Numeric Code",
-          onSelect: () => {
-            setupType = "pin4";
-            buffer = "";
-            firstSecret = "";
-            mode = "set-new";
-            promptEl.textContent = "Enter New Passcode";
-            subEl.textContent = "4-Digit Numeric Code";
-            syncInputModeUI();
-          }
-        },
+    function openPasscodeTypeSheet() {
+      openSheet("Passcode Options", [
         {
           label: "6-Digit Numeric Code",
           onSelect: () => {
@@ -762,9 +684,21 @@
             buffer = "";
             firstSecret = "";
             mode = "set-new";
-            promptEl.textContent = "Enter New Passcode";
+            titleEl.textContent = "Enter New Passcode";
             subEl.textContent = "6-Digit Numeric Code";
-            syncInputModeUI();
+            syncInputMode();
+          }
+        },
+        {
+          label: "4-Digit Numeric Code",
+          onSelect: () => {
+            setupType = "pin4";
+            buffer = "";
+            firstSecret = "";
+            mode = "set-new";
+            titleEl.textContent = "Enter New Passcode";
+            subEl.textContent = "4-Digit Numeric Code";
+            syncInputMode();
           }
         },
         {
@@ -774,24 +708,21 @@
             buffer = "";
             firstSecret = "";
             mode = "set-new";
-            promptEl.textContent = "Enter New Password";
+            titleEl.textContent = "Enter New Password";
             subEl.textContent = "Letters, numbers, or symbols";
-            syncInputModeUI();
+            syncInputMode();
           }
         }
       ]);
     }
 
-    function openLockSettingsSheet() {
+    function openSettingsSheet() {
       const cfg = loadCfg();
-      const bioSupported = supportsPlatformBiometrics();
       const items = [
         {
           label: "Lock Screen Now",
           onSelect: () => {
-            try {
-              sessionStorage.removeItem(UNLOCKED_KEY);
-            } catch (_) {}
+            try { sessionStorage.removeItem(UNLOCKED_KEY); } catch (_) {}
             openScreen("unlock");
           }
         },
@@ -800,8 +731,7 @@
           onSelect: () => openScreen("verify-change")
         }
       ];
-
-      if (bioSupported) {
+      if (supportsPlatformBiometrics()) {
         items.push({
           label: cfg.bioCredId ? "Disable Face ID / Touch ID" : "Enable Face ID / Touch ID",
           onSelect: async () => {
@@ -809,115 +739,26 @@
             if (latest.bioCredId) {
               latest.bioCredId = "";
               saveCfg(latest);
-              refreshPill();
+              updateCornerLabels();
             } else {
               try {
-                const credId = await enrollBiometric();
-                if (credId) {
-                  latest.bioCredId = credId;
+                const id = await enrollBiometric();
+                if (id) {
+                  latest.bioCredId = id;
                   saveCfg(latest);
-                  refreshPill();
+                  updateCornerLabels();
                 }
               } catch (_) {}
             }
           }
         });
       }
-
-      const autoLabel =
-        cfg.autoLockMs === 0
-          ? "Auto-Lock: Immediately"
-          : cfg.autoLockMs === 60000
-          ? "Auto-Lock: After 1 Min"
-          : "Auto-Lock: After 5 Min";
-
-      items.push({
-        label: autoLabel,
-        onSelect: () => {
-          openActionSheet("Auto-Lock Timing", [
-            {
-              label: "Immediately (On Reload)",
-              onSelect: () => {
-                const c = loadCfg();
-                c.autoLockMs = 0;
-                saveCfg(c);
-              }
-            },
-            {
-              label: "After 1 Minute Away",
-              onSelect: () => {
-                const c = loadCfg();
-                c.autoLockMs = 60000;
-                saveCfg(c);
-              }
-            },
-            {
-              label: "After 5 Minutes Away",
-              onSelect: () => {
-                const c = loadCfg();
-                c.autoLockMs = 300000;
-                saveCfg(c);
-              }
-            }
-          ]);
-        }
-      });
-
       items.push({
         label: "Turn Passcode Off",
         danger: true,
         onSelect: () => openScreen("verify-disable")
       });
-
-      openActionSheet("Passcode & Face ID Settings", items);
-    }
-
-    function renderBottomActions() {
-      bottomEl.innerHTML = "";
-      const cfg = loadCfg();
-
-      if (mode === "set-new" || mode === "confirm-new") {
-        const optBtn = document.createElement("button");
-        optBtn.type = "button";
-        optBtn.className = "isf-ios-link-btn";
-        optBtn.textContent = "Passcode Options";
-        optBtn.onclick = openPasscodeOptionsSheet;
-        bottomEl.appendChild(optBtn);
-
-        const cancelBtn = document.createElement("button");
-        cancelBtn.type = "button";
-        cancelBtn.className = "isf-ios-link-btn";
-        cancelBtn.textContent = "Cancel";
-        cancelBtn.onclick = closeScreen;
-        bottomEl.appendChild(cancelBtn);
-        return;
-      }
-
-      if (mode === "verify-change" || mode === "verify-disable") {
-        const cancelBtn = document.createElement("button");
-        cancelBtn.type = "button";
-        cancelBtn.className = "isf-ios-link-btn";
-        cancelBtn.textContent = "Cancel";
-        cancelBtn.onclick = closeScreen;
-        bottomEl.appendChild(cancelBtn);
-        return;
-      }
-
-      if (cfg.bioCredId && supportsPlatformBiometrics()) {
-        const faceBtn = document.createElement("button");
-        faceBtn.type = "button";
-        faceBtn.className = "isf-ios-link-btn";
-        faceBtn.textContent = "Face ID / Touch ID";
-        faceBtn.onclick = triggerBiometricUnlock;
-        bottomEl.appendChild(faceBtn);
-      }
-
-      const settingsBtn = document.createElement("button");
-      settingsBtn.type = "button";
-      settingsBtn.className = "isf-ios-link-btn";
-      settingsBtn.textContent = "Settings";
-      settingsBtn.onclick = openLockSettingsSheet;
-      bottomEl.appendChild(settingsBtn);
+      openSheet("Passcode Settings", items);
     }
 
     function openScreen(nextMode) {
@@ -925,31 +766,27 @@
       buffer = "";
       firstSecret = "";
       busy = false;
-      lockBadgeEl.classList.remove("is-unlocked");
-
       const cfg = loadCfg();
       if (nextMode === "set-new") {
-        setupType = cfg.type || "pin4";
-        promptEl.textContent = "Enter New Passcode";
+        setupType = cfg.type || "pin6";
+        titleEl.textContent = "Enter New Passcode";
         subEl.textContent =
-          setupType === "pin6"
-            ? "6-Digit Numeric Code"
+          setupType === "pin4"
+            ? "4-Digit Numeric Code"
             : setupType === "alpha"
             ? "Custom Alphanumeric Password"
-            : "4-Digit Numeric Code";
+            : "6-Digit Numeric Code";
       } else if (nextMode === "unlock") {
-        promptEl.textContent = cfg.type === "alpha" ? "Enter Password" : "Enter Passcode";
+        titleEl.textContent = cfg.type === "alpha" ? "Enter Password" : "Enter Passcode";
         subEl.textContent = "";
       } else if (nextMode === "verify-change") {
-        promptEl.textContent = "Enter Old Passcode";
-        subEl.textContent = "Verify current passcode to change";
+        titleEl.textContent = "Enter Old Passcode";
+        subEl.textContent = "Verify current passcode";
       } else if (nextMode === "verify-disable") {
-        promptEl.textContent = "Turn Off Passcode";
+        titleEl.textContent = "Turn Off Passcode";
         subEl.textContent = "Enter current passcode";
       }
-
-      syncInputModeUI();
-      renderBottomActions();
+      syncInputMode();
       screen.classList.remove("is-hidden");
     }
 
@@ -961,43 +798,42 @@
     }
 
     function unlockSuccess() {
-      lockBadgeEl.classList.add("is-unlocked");
       try {
         sessionStorage.setItem(UNLOCKED_KEY, "1");
         localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
       } catch (_) {}
-      setTimeout(closeScreen, 210);
+      closeScreen();
     }
 
     function triggerError(msg) {
       subEl.textContent = msg;
       renderDots(true);
-      centerEl.classList.remove("isf-ios-shake");
+      centerEl.classList.remove("isf-silk-shake");
       void centerEl.offsetWidth;
-      centerEl.classList.add("isf-ios-shake");
+      centerEl.classList.add("isf-silk-shake");
       setTimeout(() => {
         buffer = "";
-        alphaInputEl.value = "";
+        alphaInput.value = "";
         renderDots(false);
+        updateCornerLabels();
         busy = false;
       }, 420);
     }
 
-    async function triggerBiometricUnlock() {
+    async function triggerBiometric() {
       if (busy) return;
       const cfg = loadCfg();
       if (!cfg.bioCredId) return;
       busy = true;
-      subEl.textContent = "Scanning Face ID / Touch ID...";
+      subEl.textContent = "Face ID / Touch ID...";
       try {
-        const ok = await verifyBiometric(cfg.bioCredId);
-        if (ok) {
+        if (await verifyBiometric(cfg.bioCredId)) {
           unlockSuccess();
           return;
         }
-        subEl.textContent = "Try again or enter passcode";
+        subEl.textContent = "";
       } catch (_) {
-        subEl.textContent = "Enter passcode";
+        subEl.textContent = "";
       }
       busy = false;
     }
@@ -1008,58 +844,41 @@
       const cfg = loadCfg();
 
       if (mode === "unlock") {
-        const h = await hashSecret(secret);
-        if (h === cfg.hash) {
-          unlockSuccess();
-        } else {
-          triggerError("Wrong Passcode");
-        }
+        if ((await hashSecret(secret)) === cfg.hash) unlockSuccess();
+        else triggerError("Wrong Passcode");
         return;
       }
-
       if (mode === "verify-change") {
-        const h = await hashSecret(secret);
-        if (h === cfg.hash) {
-          openScreen("set-new");
-        } else {
-          triggerError("Wrong Passcode");
-        }
+        if ((await hashSecret(secret)) === cfg.hash) openScreen("set-new");
+        else triggerError("Wrong Passcode");
         return;
       }
-
       if (mode === "verify-disable") {
-        const h = await hashSecret(secret);
-        if (h === cfg.hash) {
-          saveCfg({ enabled: false, type: "pin4", hash: "", bioCredId: "", autoLockMs: 0 });
-          try {
-            sessionStorage.removeItem(UNLOCKED_KEY);
-          } catch (_) {}
+        if ((await hashSecret(secret)) === cfg.hash) {
+          saveCfg({ enabled: false, type: "pin6", hash: "", bioCredId: "", autoLockMs: 0 });
+          try { sessionStorage.removeItem(UNLOCKED_KEY); } catch (_) {}
           closeScreen();
         } else {
           triggerError("Wrong Passcode");
         }
         return;
       }
-
       if (mode === "set-new") {
         firstSecret = secret;
         mode = "confirm-new";
         buffer = "";
-        promptEl.textContent = setupType === "alpha" ? "Verify Password" : "Verify Passcode";
+        titleEl.textContent = "Verify Passcode";
         subEl.textContent = "Re-enter to confirm";
-        syncInputModeUI();
-        renderBottomActions();
+        syncInputMode();
         busy = false;
         return;
       }
-
       if (mode === "confirm-new") {
         if (secret !== firstSecret) {
           mode = "set-new";
           firstSecret = "";
-          promptEl.textContent = setupType === "alpha" ? "Enter New Password" : "Enter New Passcode";
-          triggerError("Passcodes did not match. Try again.");
-          renderBottomActions();
+          titleEl.textContent = "Enter New Passcode";
+          triggerError("Passcodes did not match");
           return;
         }
         const h = await hashSecret(secret);
@@ -1076,10 +895,11 @@
 
     function pushDigit(d) {
       if (busy || screen.classList.contains("is-hidden")) return;
-      const len = targetLength();
+      const len = targetLen();
       if (!len || buffer.length >= len) return;
       buffer += d;
       renderDots();
+      updateCornerLabels();
       if (buffer.length === len) {
         setTimeout(() => evaluateSecret(buffer), 110);
       }
@@ -1090,83 +910,73 @@
       if (!buffer.length) return;
       buffer = buffer.slice(0, -1);
       renderDots();
+      updateCornerLabels();
     }
 
     function updateLiquidOrigin(btn, ev) {
       const rect = btn.getBoundingClientRect();
       const px = ev && typeof ev.clientX === "number" ? ((ev.clientX - rect.left) / rect.width) * 100 : 50;
-      const py = ev && typeof ev.clientY === "number" ? ((ev.clientY - rect.top) / rect.height) * 100 : 50;
+      const py = ev && typeof ev.clientY === "number" ? ((ev.clientY - rect.top) / rect.height) * 100 : 45;
       btn.style.setProperty("--lx", `${Math.max(0, Math.min(100, px)).toFixed(1)}%`);
       btn.style.setProperty("--ly", `${Math.max(0, Math.min(100, py)).toFixed(1)}%`);
     }
 
-    const KEY_DEFS = [
-      { num: "1", sub: "" },
-      { num: "2", sub: "ABC" },
-      { num: "3", sub: "DEF" },
-      { num: "4", sub: "GHI" },
-      { num: "5", sub: "JKL" },
-      { num: "6", sub: "MNO" },
-      { num: "7", sub: "PQRS" },
-      { num: "8", sub: "TUV" },
-      { num: "9", sub: "WXYZ" },
-      { num: "Options", sub: "", action: "options" },
-      { num: "0", sub: "" },
-      { num: "Delete", sub: "", action: "delete" }
+    const DIGITS = [
+      { n: "1", s: "" },
+      { n: "2", s: "ABC" },
+      { n: "3", s: "DEF" },
+      { n: "4", s: "GHI" },
+      { n: "5", s: "JKL" },
+      { n: "6", s: "MNO" },
+      { n: "7", s: "PQRS" },
+      { n: "8", s: "TUV" },
+      { n: "9", s: "WXYZ" },
+      { n: "0", s: "", zero: true }
     ];
 
-    KEY_DEFS.forEach((k) => {
+    DIGITS.forEach((item) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "isf-ios-key" + (k.action ? " is-action" : "");
-      btn.dataset.num = k.num;
+      btn.className = "isf-silk-key" + (item.zero ? " is-zero" : "");
+      btn.dataset.num = item.n;
+      btn.innerHTML = `<span class="isf-silk-num">${item.n}</span><span class="isf-silk-sub">${item.s}</span>`;
 
-      if (k.action) {
-        btn.textContent = k.num;
-      } else {
-        btn.innerHTML = `<span class="isf-ios-key-num">${k.num}</span><span class="isf-ios-key-sub">${k.sub}</span>`;
-      }
-
-      const releaseLight = () => {
-        btn.classList.remove("is-lit");
-      };
-
-      btn.addEventListener("pointermove", (ev) => {
-        if (!k.action) updateLiquidOrigin(btn, ev);
-      }, { passive: true });
-
+      const release = () => btn.classList.remove("is-lit");
+      btn.addEventListener("pointermove", (ev) => updateLiquidOrigin(btn, ev), { passive: true });
       btn.addEventListener("pointerdown", (ev) => {
-        if (!k.action) {
-          updateLiquidOrigin(btn, ev);
-          btn.classList.add("is-lit");
-        }
-        if (k.action === "delete") {
-          popDigit();
-        } else if (k.action === "options") {
-          if (mode === "set-new" || mode === "confirm-new") {
-            openPasscodeOptionsSheet();
-          } else {
-            openLockSettingsSheet();
-          }
-        } else {
-          pushDigit(k.num);
-        }
+        updateLiquidOrigin(btn, ev);
+        btn.classList.add("is-lit");
+        pushDigit(item.n);
       });
-
-      btn.addEventListener("pointerup", releaseLight);
-      btn.addEventListener("pointerleave", releaseLight);
-      btn.addEventListener("pointercancel", releaseLight);
-
-      keypadEl.appendChild(btn);
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointerleave", release);
+      btn.addEventListener("pointercancel", release);
+      padEl.appendChild(btn);
     });
 
-    alphaSubmitEl.addEventListener("click", () => {
-      evaluateSecret(alphaInputEl.value);
+    leftBtn.addEventListener("click", () => {
+      if (mode === "set-new" || mode === "confirm-new") {
+        openPasscodeTypeSheet();
+      } else if (loadCfg().bioCredId && supportsPlatformBiometrics() && mode === "unlock") {
+        triggerBiometric();
+      } else {
+        openSettingsSheet();
+      }
     });
-    alphaInputEl.addEventListener("keydown", (e) => {
+
+    rightBtn.addEventListener("click", () => {
+      if (buffer.length > 0 && activeType() !== "alpha") {
+        popDigit();
+      } else {
+        closeScreen();
+      }
+    });
+
+    alphaBtn.addEventListener("click", () => evaluateSecret(alphaInput.value));
+    alphaInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        evaluateSecret(alphaInputEl.value);
+        evaluateSecret(alphaInput.value);
       }
     });
 
@@ -1175,7 +985,7 @@
       if (activeType() === "alpha") return;
       if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
-        const kBtn = keypadEl.querySelector(`[data-num="${e.key}"]`);
+        const kBtn = padEl.querySelector(`[data-num="${e.key}"]`);
         if (kBtn) {
           kBtn.style.setProperty("--lx", "50%");
           kBtn.style.setProperty("--ly", "45%");
@@ -1193,9 +1003,7 @@
       const cfg = loadCfg();
       if (!cfg.enabled) return;
       if (document.visibilityState === "hidden") {
-        try {
-          localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
-        } catch (_) {}
+        try { localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now())); } catch (_) {}
       } else if (document.visibilityState === "visible" && cfg.autoLockMs > 0) {
         try {
           const last = parseInt(localStorage.getItem(LAST_ACTIVE_KEY) || "0", 10);
@@ -1209,11 +1017,8 @@
 
     pill.addEventListener("click", () => {
       const cfg = loadCfg();
-      if (!cfg.enabled) {
-        openScreen("set-new");
-      } else {
-        openLockSettingsSheet();
-      }
+      if (!cfg.enabled) openScreen("set-new");
+      else openSettingsSheet();
     });
 
     refreshPill();
@@ -1221,13 +1026,11 @@
     const initialCfg = loadCfg();
     if (initialCfg.enabled && initialCfg.hash) {
       let isUnlocked = false;
-      try {
-        isUnlocked = sessionStorage.getItem(UNLOCKED_KEY) === "1";
-      } catch (_) {}
+      try { isUnlocked = sessionStorage.getItem(UNLOCKED_KEY) === "1"; } catch (_) {}
       if (!isUnlocked) {
         openScreen("unlock");
         if (initialCfg.bioCredId && supportsPlatformBiometrics()) {
-          setTimeout(triggerBiometricUnlock, 260);
+          setTimeout(triggerBiometric, 260);
         }
       }
     }
