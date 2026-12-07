@@ -1,16 +1,15 @@
-(function initIphoneLiquidGlassLock() {
+(function initLiquidGlassIosLock() {
   const CFG_KEY = "isf_ios_lock_cfg_v2";
   const UNLOCKED_KEY = "isf_ios_lock_unlocked_v2";
   const LAST_ACTIVE_KEY = "isf_ios_lock_last_active_v2";
 
-  // Default config: disabled until user sets it up
   function loadCfg() {
     try {
       const raw = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
       if (raw && typeof raw === "object") {
         return {
           enabled: Boolean(raw.enabled),
-          type: raw.type || "pin4", // "pin4" | "pin6" | "alpha"
+          type: raw.type || "pin4",
           hash: raw.hash || "",
           bioCredId: raw.bioCredId || "",
           autoLockMs: typeof raw.autoLockMs === "number" ? raw.autoLockMs : 0
@@ -78,11 +77,7 @@
       publicKey: {
         challenge,
         rp: { name: document.title || "ISF App", id: window.location.hostname },
-        user: {
-          id: userId,
-          name: "device-owner",
-          displayName: "Device Owner"
-        },
+        user: { id: userId, name: "device-owner", displayName: "Device Owner" },
         pubKeyCredParams: [
           { type: "public-key", alg: -7 },
           { type: "public-key", alg: -257 }
@@ -107,11 +102,7 @@
         challenge,
         rpId: window.location.hostname,
         allowCredentials: [
-          {
-            type: "public-key",
-            id: b64UrlDecode(credIdB64),
-            transports: ["internal"]
-          }
+          { type: "public-key", id: b64UrlDecode(credIdB64), transports: ["internal"] }
         ],
         userVerification: "required",
         timeout: 45000
@@ -120,12 +111,48 @@
     return Boolean(assertion);
   }
 
+  // Custom iOS-style SVG lock with animated shackle
+  const IOS_LOCK_SVG = `
+    <svg class="isf-ios-lock-svg" viewBox="0 0 28 32" width="22" height="25" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="isfShackleGrad" x1="5" y1="2" x2="23" y2="15" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+          <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.72"/>
+        </linearGradient>
+        <linearGradient id="isfBodyGrad" x1="4" y1="13" x2="24" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#60a5fa"/>
+          <stop offset="55%" stop-color="#2563eb"/>
+          <stop offset="100%" stop-color="#1d4ed8"/>
+        </linearGradient>
+      </defs>
+      <path
+        class="isf-lock-shackle"
+        d="M8.5 13V9.5C8.5 6.46243 10.9624 4 14 4C17.0376 4 19.5 6.46243 19.5 9.5V13"
+        stroke="url(#isfShackleGrad)"
+        stroke-width="2.4"
+        stroke-linecap="round"
+      />
+      <rect
+        x="4.5"
+        y="12.5"
+        width="19"
+        height="16.5"
+        rx="5"
+        fill="url(#isfBodyGrad)"
+        stroke="rgba(255,255,255,0.48)"
+        stroke-width="1.1"
+      />
+      <circle cx="14" cy="19.5" r="1.8" fill="#ffffff"/>
+      <path d="M14 21V24.2" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/>
+    </svg>
+  `;
+
   function injectStyles() {
     if (document.getElementById("isf-ios-lock-styles")) return;
     const style = document.createElement("style");
     style.id = "isf-ios-lock-styles";
     style.textContent = `
-      /* Floating Liquid Glass Pill */
+      /* App-matched Liquid Glass Pill */
       .isf-ios-pill {
         position: fixed;
         left: 16px;
@@ -133,55 +160,64 @@
         z-index: 99990;
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         padding: 9px 15px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.42);
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
-        backdrop-filter: blur(20px) saturate(180%);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
-        color: #f8fafc;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(130, 170, 255, 0.34);
+        background: linear-gradient(135deg, rgba(18, 25, 48, 0.78), rgba(37, 99, 235, 0.24));
+        backdrop-filter: blur(22px) saturate(185%);
+        -webkit-backdrop-filter: blur(22px) saturate(185%);
+        color: #eef4ff;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                    background 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow:
+          0 10px 26px rgba(5, 8, 17, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.32);
+        transition: transform 0.28s cubic-bezier(0.22, 1.25, 0.36, 1),
+                    background 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.22s ease,
+                    box-shadow 0.24s ease;
         will-change: transform;
       }
       .isf-ios-pill:hover {
-        transform: translate3d(0, -1px, 0);
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14));
+        transform: translate3d(0, -1.5px, 0);
+        border-color: rgba(147, 197, 253, 0.55);
+        background: linear-gradient(135deg, rgba(24, 35, 68, 0.88), rgba(59, 130, 246, 0.34));
       }
       .isf-ios-pill:active {
-        transform: translate3d(0, 1px, 0) scale(0.96);
+        transform: translate3d(0, 1px, 0) scale(0.95);
       }
 
-      /* Fullscreen iPhone Lock Screen Overlay */
+      /* Edge-to-edge full-bleed Lock Screen matching app's dark navy palette */
       .isf-ios-screen {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
         z-index: 100000;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: space-between;
-        padding: max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+        padding: max(18px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
         background:
-          radial-gradient(circle at 18% 15%, rgba(96, 165, 250, 0.34), transparent 48%),
-          radial-gradient(circle at 82% 80%, rgba(167, 139, 250, 0.28), transparent 52%),
-          linear-gradient(180deg, rgba(8, 12, 26, 0.84) 0%, rgba(12, 18, 38, 0.92) 100%);
-        backdrop-filter: blur(34px) saturate(190%);
-        -webkit-backdrop-filter: blur(34px) saturate(190%);
-        color: #ffffff;
+          radial-gradient(circle at 22% 14%, rgba(59, 130, 246, 0.24), transparent 46%),
+          radial-gradient(circle at 80% 78%, rgba(99, 102, 241, 0.2), transparent 50%),
+          linear-gradient(180deg, #090d1a 0%, #0d1326 52%, #080c17 100%);
+        backdrop-filter: blur(36px) saturate(185%);
+        -webkit-backdrop-filter: blur(36px) saturate(185%);
+        color: #eef4ff;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
         opacity: 1;
         transform: translate3d(0, 0, 0) scale(1);
-        transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-                    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
         will-change: opacity, transform;
         user-select: none;
         -webkit-user-select: none;
@@ -190,95 +226,112 @@
       .isf-ios-screen.is-hidden {
         opacity: 0;
         pointer-events: none;
-        transform: translate3d(0, -26px, 0) scale(1.03);
+        transform: translate3d(0, -20px, 0) scale(1.02);
       }
 
-      /* iOS Lock Header (Lock Icon + Date + Time) */
+      /* Lock Header with smooth iOS SVG Lock */
       .isf-ios-header {
         text-align: center;
-        margin-top: 4px;
-      }
-      .isf-ios-lock-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        margin-bottom: 8px;
-        font-size: 16px;
-        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .isf-ios-date {
-        font-size: 0.95rem;
-        font-weight: 500;
-        color: rgba(255, 255, 255, 0.84);
-        letter-spacing: 0.01em;
-      }
-      .isf-ios-clock {
-        font-size: clamp(2.8rem, 7vw, 3.8rem);
-        font-weight: 200;
-        line-height: 1.05;
-        letter-spacing: -0.03em;
-        margin: 2px 0 0;
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* Center Passcode Prompt + Dots */
-      .isf-ios-center {
-        width: 100%;
-        max-width: 320px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        margin: 10px 0;
+        gap: 4px;
+      }
+      .isf-ios-lock-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(59, 130, 246, 0.14));
+        border: 1px solid rgba(147, 197, 253, 0.36);
+        box-shadow:
+          0 8px 20px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.42);
+        margin-bottom: 4px;
+        transition: transform 0.32s cubic-bezier(0.22, 1.35, 0.36, 1),
+                    box-shadow 0.3s ease;
+      }
+      .isf-lock-shackle {
+        transform-origin: 19.5px 13px;
+        transition: transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
+      }
+      .isf-ios-lock-badge.is-unlocked .isf-lock-shackle {
+        transform: translate3d(2px, -3.5px, 0) rotate(24deg);
+      }
+      .isf-ios-lock-badge.is-unlocked {
+        transform: scale(1.06);
+        box-shadow: 0 0 22px rgba(96, 165, 250, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      }
+      .isf-ios-date {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: rgba(219, 234, 254, 0.78);
+        letter-spacing: 0.01em;
+      }
+      .isf-ios-clock {
+        font-size: clamp(2.5rem, 6.2vw, 3.4rem);
+        font-weight: 200;
+        line-height: 1.04;
+        letter-spacing: -0.03em;
+        color: #f8fafc;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Passcode Prompt & Liquid Dots */
+      .isf-ios-center {
+        width: 100%;
+        max-width: 330px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
       }
       .isf-ios-prompt {
-        font-size: 1.08rem;
-        font-weight: 500;
+        font-size: 1.06rem;
+        font-weight: 600;
         letter-spacing: -0.01em;
-        margin: 0 0 4px;
+        color: #f8fafc;
+        margin: 0 0 3px;
         text-align: center;
       }
       .isf-ios-sub {
-        font-size: 0.82rem;
-        color: rgba(255, 255, 255, 0.72);
+        font-size: 0.8rem;
+        color: rgba(159, 176, 214, 0.9);
         min-height: 18px;
-        margin: 0 0 16px;
+        margin: 0 0 14px;
         text-align: center;
       }
 
-      /* iOS Hollow -> Solid Glass Dots */
       .isf-ios-dots {
         display: flex;
         justify-content: center;
         gap: 16px;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
         min-height: 16px;
       }
       .isf-ios-dot {
         width: 13px;
         height: 13px;
         border-radius: 50%;
-        border: 1.5px solid rgba(255, 255, 255, 0.82);
-        background: rgba(255, 255, 255, 0.04);
+        border: 1.5px solid rgba(147, 197, 253, 0.72);
+        background: rgba(59, 130, 246, 0.08);
         transform: scale(1);
-        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-                    background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-                    box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform 0.22s cubic-bezier(0.22, 1.45, 0.36, 1),
+                    background-color 0.18s ease,
+                    border-color 0.18s ease,
+                    box-shadow 0.2s ease;
       }
       .isf-ios-dot.filled {
-        background: #ffffff;
+        background: linear-gradient(135deg, #ffffff, #bfdbfe);
         border-color: #ffffff;
-        transform: scale(1.16);
-        box-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
+        transform: scale(1.22);
+        box-shadow: 0 0 14px rgba(96, 165, 250, 0.85);
       }
       .isf-ios-dot.error {
         background: #ff453a;
         border-color: #ff453a;
-        box-shadow: 0 0 14px rgba(255, 69, 58, 0.7);
+        box-shadow: 0 0 14px rgba(255, 69, 58, 0.75);
       }
 
       @keyframes isfIosShake {
@@ -293,7 +346,7 @@
         animation: isfIosShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
       }
 
-      /* Alphanumeric Liquid Glass Input (when Custom Alphanumeric is chosen) */
+      /* Alphanumeric Liquid Input */
       .isf-ios-alpha-wrap {
         width: 100%;
         display: flex;
@@ -305,35 +358,30 @@
         width: 100%;
         padding: 13px 16px;
         border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.34);
-        background: rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        color: #ffffff;
+        border: 1px solid rgba(130, 170, 255, 0.34);
+        background: rgba(18, 25, 48, 0.82);
+        color: #eef4ff;
         font-size: 1rem;
         text-align: center;
         outline: none;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      }
-      .isf-ios-alpha-input::placeholder {
-        color: rgba(255, 255, 255, 0.55);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
       }
       .isf-ios-alpha-submit {
         padding: 11px 18px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.38);
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12));
+        border: 1px solid rgba(147, 197, 253, 0.42);
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.55), rgba(37, 99, 235, 0.35));
         color: #ffffff;
         font-weight: 600;
         font-size: 0.92rem;
         cursor: pointer;
-        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+        transition: transform 0.24s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.2s ease;
       }
       .isf-ios-alpha-submit:active {
-        transform: scale(0.97);
+        transform: scale(0.95);
       }
 
-      /* iPhone Liquid Glass Circular Keypad */
+      /* Liquified Glass Keypad with touch-following meniscus glow */
       .isf-ios-keypad {
         display: grid;
         grid-template-columns: repeat(3, 76px);
@@ -341,56 +389,67 @@
         justify-content: center;
       }
       .isf-ios-key {
+        --lx: 50%;
+        --ly: 50%;
         position: relative;
+        overflow: hidden;
         width: 76px;
         height: 76px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.26);
-        background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08) 70%);
-        backdrop-filter: blur(22px) saturate(180%);
-        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid rgba(147, 197, 253, 0.28);
+        background:
+          radial-gradient(circle at var(--lx) var(--ly), rgba(147, 197, 253, 0.34), transparent 62%),
+          linear-gradient(160deg, rgba(255, 255, 255, 0.15), rgba(18, 25, 48, 0.56) 72%);
+        backdrop-filter: blur(24px) saturate(190%);
+        -webkit-backdrop-filter: blur(24px) saturate(190%);
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.45),
-          inset 0 -1px 2px rgba(0, 0, 0, 0.18),
-          0 6px 18px rgba(0, 0, 0, 0.22);
-        color: #ffffff;
+          inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+          inset 0 -2px 6px rgba(8, 12, 26, 0.45),
+          0 8px 22px rgba(4, 7, 16, 0.38);
+        color: #f8fafc;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                    background 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                    border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        /* Elastic liquid spring return */
+        transition: transform 0.34s cubic-bezier(0.22, 1.45, 0.36, 1),
+                    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                    background 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         will-change: transform, background;
         touch-action: manipulation;
         padding: 0;
       }
       .isf-ios-key-num {
-        font-size: 1.95rem;
+        position: relative;
+        z-index: 1;
+        font-size: 1.92rem;
         font-weight: 300;
         line-height: 1;
         letter-spacing: -0.02em;
       }
       .isf-ios-key-sub {
-        font-size: 0.56rem;
+        position: relative;
+        z-index: 1;
+        font-size: 0.55rem;
         font-weight: 700;
         letter-spacing: 0.16em;
-        color: rgba(255, 255, 255, 0.78);
+        color: rgba(191, 219, 254, 0.82);
         margin-top: 3px;
         min-height: 8px;
       }
-      /* Instant iOS glass illumination on touch/press, smooth spring fade out */
+      /* Instant liquid squash & bright meniscus on touch/press */
       .isf-ios-key.is-lit,
       .isf-ios-key:active {
-        transition-duration: 0.04s;
-        transform: scale(0.93);
-        border-color: rgba(255, 255, 255, 0.65);
-        background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.28));
+        transition-duration: 0.05s;
+        transform: scale(0.9) translate3d(0, 1px, 0);
+        border-color: rgba(255, 255, 255, 0.78);
+        background:
+          radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.68), rgba(96, 165, 250, 0.42) 58%, rgba(37, 99, 235, 0.28) 100%);
         box-shadow:
-          inset 0 1px 2px rgba(255, 255, 255, 0.8),
-          0 0 22px rgba(255, 255, 255, 0.28);
+          inset 0 1px 2px rgba(255, 255, 255, 0.9),
+          0 0 26px rgba(96, 165, 250, 0.45);
       }
       .isf-ios-key.is-action {
         border-color: transparent;
@@ -398,50 +457,49 @@
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
         box-shadow: none;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
         font-weight: 500;
-        color: rgba(255, 255, 255, 0.9);
+        color: rgba(219, 234, 254, 0.9);
       }
       .isf-ios-key.is-action:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(59, 130, 246, 0.14);
       }
 
-      /* Bottom iOS Action Bar (Passcode Options, Face ID, Settings) */
+      /* Bottom Actions */
       .isf-ios-bottom {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 10px;
-        margin-top: 10px;
       }
       .isf-ios-link-btn {
-        padding: 8px 14px;
+        padding: 8px 15px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        color: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(130, 170, 255, 0.3);
+        background: rgba(18, 25, 48, 0.72);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        color: #eef4ff;
         font-size: 0.82rem;
         font-weight: 500;
         cursor: pointer;
-        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+        transition: transform 0.25s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.2s ease;
       }
       .isf-ios-link-btn:hover {
-        background: rgba(255, 255, 255, 0.2);
+        background: rgba(37, 99, 235, 0.32);
       }
       .isf-ios-link-btn:active {
-        transform: scale(0.96);
+        transform: scale(0.95);
       }
 
-      /* iOS Action Sheet for Passcode Options & Settings */
+      /* Liquid Glass Action Sheet */
       .isf-ios-sheet-backdrop {
         position: fixed;
         inset: 0;
         z-index: 100010;
-        background: rgba(0, 0, 0, 0.48);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        background: rgba(4, 7, 16, 0.56);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         display: flex;
         align-items: flex-end;
         justify-content: center;
@@ -460,52 +518,52 @@
         flex-direction: column;
         gap: 10px;
         transform: translate3d(0, 0, 0);
-        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform 0.32s cubic-bezier(0.22, 1.2, 0.36, 1);
       }
       .isf-ios-sheet-backdrop.is-hidden .isf-ios-sheet {
         transform: translate3d(0, 28px, 0);
       }
       .isf-ios-sheet-group {
-        border-radius: 18px;
+        border-radius: 20px;
         overflow: hidden;
-        background: rgba(30, 36, 56, 0.86);
-        backdrop-filter: blur(28px) saturate(180%);
-        -webkit-backdrop-filter: blur(28px) saturate(180%);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(18, 25, 48, 0.92);
+        backdrop-filter: blur(28px) saturate(185%);
+        -webkit-backdrop-filter: blur(28px) saturate(185%);
+        border: 1px solid rgba(130, 170, 255, 0.28);
       }
       .isf-ios-sheet-title {
         padding: 12px 16px;
         font-size: 0.78rem;
         font-weight: 600;
-        color: rgba(255, 255, 255, 0.62);
+        color: rgba(159, 176, 214, 0.85);
         text-align: center;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(130, 170, 255, 0.14);
       }
       .isf-ios-sheet-item {
         width: 100%;
         padding: 14px 16px;
         border: 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(130, 170, 255, 0.14);
         background: transparent;
-        color: #60a5fa;
+        color: #93c5fd;
         font-size: 1rem;
         font-weight: 500;
         text-align: center;
         cursor: pointer;
-        transition: background 0.15s ease;
+        transition: background 0.16s ease;
       }
       .isf-ios-sheet-item:last-child {
         border-bottom: 0;
       }
       .isf-ios-sheet-item:hover {
-        background: rgba(255, 255, 255, 0.08);
+        background: rgba(59, 130, 246, 0.16);
       }
       .isf-ios-sheet-item.danger {
-        color: #ff453a;
+        color: #f87171;
       }
       .isf-ios-sheet-item.cancel {
         font-weight: 700;
-        color: #ffffff;
+        color: #f8fafc;
       }
 
       @media print {
@@ -528,7 +586,7 @@
     screen.className = "isf-ios-screen is-hidden";
     screen.innerHTML = `
       <div class="isf-ios-header">
-        <div class="isf-ios-lock-icon" id="isfIosLockIcon">🔒</div>
+        <div class="isf-ios-lock-badge" id="isfIosLockBadge">${IOS_LOCK_SVG}</div>
         <div class="isf-ios-date" id="isfIosDate"></div>
         <div class="isf-ios-clock" id="isfIosClock"></div>
       </div>
@@ -553,7 +611,7 @@
     sheetBackdrop.innerHTML = `<div class="isf-ios-sheet" id="isfIosSheet"></div>`;
     document.body.appendChild(sheetBackdrop);
 
-    const lockIconEl = screen.querySelector("#isfIosLockIcon");
+    const lockBadgeEl = screen.querySelector("#isfIosLockBadge");
     const dateEl = screen.querySelector("#isfIosDate");
     const clockEl = screen.querySelector("#isfIosClock");
     const centerEl = screen.querySelector("#isfIosCenter");
@@ -567,9 +625,8 @@
     const bottomEl = screen.querySelector("#isfIosBottom");
     const sheetEl = sheetBackdrop.querySelector("#isfIosSheet");
 
-    // Modes: "unlock" | "set-new" | "confirm-new" | "verify-change" | "verify-disable"
     let mode = "unlock";
-    let setupType = "pin4"; // "pin4" | "pin6" | "alpha"
+    let setupType = "pin4";
     let buffer = "";
     let firstSecret = "";
     let busy = false;
@@ -608,7 +665,7 @@
       const t = activeType();
       if (t === "pin6") return 6;
       if (t === "pin4") return 4;
-      return 0; // alphanumeric
+      return 0;
     }
 
     function renderDots(isError = false) {
@@ -846,7 +903,6 @@
         return;
       }
 
-      // mode === "unlock"
       if (cfg.bioCredId && supportsPlatformBiometrics()) {
         const faceBtn = document.createElement("button");
         faceBtn.type = "button";
@@ -869,7 +925,7 @@
       buffer = "";
       firstSecret = "";
       busy = false;
-      lockIconEl.textContent = "🔒";
+      lockBadgeEl.classList.remove("is-unlocked");
 
       const cfg = loadCfg();
       if (nextMode === "set-new") {
@@ -905,12 +961,12 @@
     }
 
     function unlockSuccess() {
-      lockIconEl.textContent = "🔓";
+      lockBadgeEl.classList.add("is-unlocked");
       try {
         sessionStorage.setItem(UNLOCKED_KEY, "1");
         localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
       } catch (_) {}
-      setTimeout(closeScreen, 130);
+      setTimeout(closeScreen, 210);
     }
 
     function triggerError(msg) {
@@ -1036,7 +1092,14 @@
       renderDots();
     }
 
-    // Build authentic iPhone circular Liquid Glass keypad
+    function updateLiquidOrigin(btn, ev) {
+      const rect = btn.getBoundingClientRect();
+      const px = ev && typeof ev.clientX === "number" ? ((ev.clientX - rect.left) / rect.width) * 100 : 50;
+      const py = ev && typeof ev.clientY === "number" ? ((ev.clientY - rect.top) / rect.height) * 100 : 50;
+      btn.style.setProperty("--lx", `${Math.max(0, Math.min(100, px)).toFixed(1)}%`);
+      btn.style.setProperty("--ly", `${Math.max(0, Math.min(100, py)).toFixed(1)}%`);
+    }
+
     const KEY_DEFS = [
       { num: "1", sub: "" },
       { num: "2", sub: "ABC" },
@@ -1064,16 +1127,19 @@
         btn.innerHTML = `<span class="isf-ios-key-num">${k.num}</span><span class="isf-ios-key-sub">${k.sub}</span>`;
       }
 
-      const lightUp = () => {
-        if (k.action) return;
-        btn.classList.add("is-lit");
-      };
       const releaseLight = () => {
         btn.classList.remove("is-lit");
       };
 
-      btn.addEventListener("pointerdown", () => {
-        lightUp();
+      btn.addEventListener("pointermove", (ev) => {
+        if (!k.action) updateLiquidOrigin(btn, ev);
+      }, { passive: true });
+
+      btn.addEventListener("pointerdown", (ev) => {
+        if (!k.action) {
+          updateLiquidOrigin(btn, ev);
+          btn.classList.add("is-lit");
+        }
         if (k.action === "delete") {
           popDigit();
         } else if (k.action === "options") {
@@ -1086,6 +1152,7 @@
           pushDigit(k.num);
         }
       });
+
       btn.addEventListener("pointerup", releaseLight);
       btn.addEventListener("pointerleave", releaseLight);
       btn.addEventListener("pointercancel", releaseLight);
@@ -1103,7 +1170,6 @@
       }
     });
 
-    // Laptop keyboard support for numeric keypad
     window.addEventListener("keydown", (e) => {
       if (screen.classList.contains("is-hidden")) return;
       if (activeType() === "alpha") return;
@@ -1111,8 +1177,10 @@
         e.preventDefault();
         const kBtn = keypadEl.querySelector(`[data-num="${e.key}"]`);
         if (kBtn) {
+          kBtn.style.setProperty("--lx", "50%");
+          kBtn.style.setProperty("--ly", "45%");
           kBtn.classList.add("is-lit");
-          setTimeout(() => kBtn.classList.remove("is-lit"), 140);
+          setTimeout(() => kBtn.classList.remove("is-lit"), 150);
         }
         pushDigit(e.key);
       } else if (e.key === "Backspace") {
@@ -1121,7 +1189,6 @@
       }
     });
 
-    // Auto-lock when returning after configured inactivity
     document.addEventListener("visibilitychange", () => {
       const cfg = loadCfg();
       if (!cfg.enabled) return;
@@ -1151,7 +1218,6 @@
 
     refreshPill();
 
-    // Check if lock screen should engage on page load
     const initialCfg = loadCfg();
     if (initialCfg.enabled && initialCfg.hash) {
       let isUnlocked = false;
