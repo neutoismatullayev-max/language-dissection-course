@@ -1,4 +1,4 @@
-(function initExactSilkLiquidLock() {
+(function initUniversalSilkLiquidLock() {
   const CFG_KEY = "isf_ios_lock_cfg_v2";
   const UNLOCKED_KEY = "isf_ios_lock_unlocked_v2";
   const LAST_ACTIVE_KEY = "isf_ios_lock_last_active_v2";
@@ -150,7 +150,7 @@
       .isf-silk-pill {
         position: fixed;
         left: 14px;
-        bottom: 16px;
+        bottom: max(16px, env(safe-area-inset-bottom));
         max-width: calc(100vw - 165px);
         z-index: 99985;
         display: inline-flex;
@@ -186,13 +186,14 @@
         left: 0;
         right: 0;
         bottom: 0;
-        width: 100vw;
-        height: 100dvh;
-        max-height: 100dvh;
+        width: 100%;
+        height: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
         z-index: 100000;
         background: #090a0d;
         color: #ffffff;
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Roboto, system-ui, sans-serif;
         overflow: hidden;
         opacity: 1;
         transform: translate3d(0, 0, 0) scale(1);
@@ -218,6 +219,7 @@
         z-index: 0;
       }
 
+      /* Balanced vertical layout with no big top void */
       .isf-silk-inner {
         position: relative;
         z-index: 1;
@@ -226,8 +228,9 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: space-between;
-        padding: max(36px, env(safe-area-inset-top)) 22px max(30px, env(safe-area-inset-bottom));
+        justify-content: center;
+        gap: clamp(18px, 3.4vh, 36px);
+        padding: max(16px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
       }
 
       .isf-silk-top {
@@ -235,13 +238,14 @@
         flex-direction: column;
         align-items: center;
         text-align: center;
+        margin-top: 2px;
       }
       .isf-silk-clock {
-        font-size: clamp(3.6rem, 11vw, 5.2rem);
+        font-size: clamp(3.5rem, 11.5vw, 5.1rem);
         font-weight: 500;
         line-height: 1;
         letter-spacing: -0.03em;
-        color: rgba(255, 255, 255, 0.95);
+        color: rgba(255, 255, 255, 0.96);
         font-variant-numeric: tabular-nums;
         text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
       }
@@ -255,15 +259,15 @@
       }
       .isf-silk-title {
         margin: 0 0 4px;
-        font-size: 1.18rem;
+        font-size: 1.15rem;
         font-weight: 500;
         letter-spacing: -0.01em;
         color: #ffffff;
       }
       .isf-silk-sub {
-        margin: 0 0 16px;
-        min-height: 18px;
-        font-size: 0.82rem;
+        margin: 0 0 14px;
+        min-height: 16px;
+        font-size: 0.8rem;
         color: rgba(255, 255, 255, 0.68);
         text-align: center;
       }
@@ -272,7 +276,7 @@
         display: flex;
         justify-content: center;
         gap: 18px;
-        margin-bottom: 26px;
+        margin-bottom: 22px;
         min-height: 16px;
       }
       .isf-silk-dot {
@@ -339,8 +343,8 @@
 
       .isf-silk-pad {
         display: grid;
-        grid-template-columns: repeat(3, 78px);
-        gap: 16px 24px;
+        grid-template-columns: repeat(3, clamp(68px, 19vw, 78px));
+        gap: clamp(12px, 2vh, 16px) clamp(18px, 5vw, 24px);
         justify-content: center;
       }
       .isf-silk-key {
@@ -348,8 +352,8 @@
         --ly: 45%;
         position: relative;
         overflow: hidden;
-        width: 78px;
-        height: 78px;
+        width: clamp(68px, 19vw, 78px);
+        height: clamp(68px, 19vw, 78px);
         border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.18);
         background:
@@ -381,7 +385,7 @@
       .isf-silk-num {
         position: relative;
         z-index: 1;
-        font-size: 2.05rem;
+        font-size: clamp(1.75rem, 5.2vw, 2.05rem);
         font-weight: 400;
         line-height: 1;
         letter-spacing: -0.02em;
