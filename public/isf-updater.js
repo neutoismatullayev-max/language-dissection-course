@@ -6,7 +6,7 @@
   let waitingWorker = null;
   let refreshing = false;
 
-  function showUpdatePill(onApply) {
+  function showUpdatePill(onApply, labelText) {
     if (document.getElementById("isf-update-pill")) return;
     const pill = document.createElement("div");
     pill.id = "isf-update-pill";
@@ -14,37 +14,68 @@
     pill.style.cssText = [
       "position:fixed",
       "left:50%",
-      "bottom:18px",
+      "bottom:calc(18px + env(safe-area-inset-bottom, 0px))",
       "transform:translateX(-50%)",
       "z-index:99999",
       "display:flex",
       "align-items:center",
       "gap:10px",
+      "max-width:calc(100% - 24px)",
       "padding:10px 14px",
       "border-radius:999px",
-      "background:rgba(17,24,39,0.94)",
+      "background:#111827",
       "color:#f9fafb",
-      "font:500 13px/1.2 system-ui,-apple-system,sans-serif",
+      "font:500 13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif",
       "box-shadow:0 10px 28px rgba(0,0,0,0.32)",
-      "backdrop-filter:blur(10px)",
-      "border:1px solid rgba(255,255,255,0.14)"
+      "border:1px solid rgba(255,255,255,0.16)"
     ].join(";");
 
-    pill.innerHTML = `
-      <span style="width:8px;height:8px;border-radius:50%;background:#38bdf8;flex:none;"></span>
-      <span>Update ISF available</span>
-      <button id="isf-update-now-btn" type="button" style="
-        border:0;border-radius:999px;padding:6px 12px;
-        background:#38bdf8;color:#0f172a;font-weight:700;font-size:12px;cursor:pointer;
-      ">Update</button>
-      <button id="isf-update-dismiss-btn" type="button" aria-label="Dismiss" style="
-        border:0;background:transparent;color:#9ca3af;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;
-      ">&times;</button>
-    `;
+    const dot = document.createElement("span");
+    dot.style.cssText = "width:8px;height:8px;border-radius:50%;background:#38bdf8;flex:none;";
 
+    const text = document.createElement("span");
+    text.textContent = labelText || "Update ISF available";
+
+    const btn = document.createElement("button");
+    btn.id = "isf-update-now-btn";
+    btn.type = "button";
+    btn.textContent = "Update";
+    btn.style.cssText = [
+      "border:0",
+      "border-radius:999px",
+      "padding:6px 12px",
+      "background:#38bdf8",
+      "color:#0f172a",
+      "font-weight:700",
+      "font-size:12px",
+      "cursor:pointer",
+      "-webkit-tap-highlight-color:transparent"
+    ].join(";");
+
+    const closeBtn = document.createElement("button");
+    closeBtn.id = "isf-update-dismiss-btn";
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Dismiss");
+    closeBtn.innerHTML = "&times;";
+    closeBtn.style.cssText = [
+      "border:0",
+      "background:transparent",
+      "color:#9ca3af",
+      "font-size:16px",
+      "line-height:1",
+      "cursor:pointer",
+      "padding:0 2px",
+      "-webkit-tap-highlight-color:transparent"
+    ].join(";");
+
+    pill.appendChild(dot);
+    pill.appendChild(text);
+    pill.appendChild(btn);
+    pill.appendChild(closeBtn);
     document.body.appendChild(pill);
-    document.getElementById("isf-update-now-btn").onclick = onApply;
-    document.getElementById("isf-update-dismiss-btn").onclick = () => pill.remove();
+
+    btn.onclick = onApply;
+    closeBtn.onclick = () => pill.remove();
   }
 
   async function applyUpdate(latestVersion) {
@@ -53,10 +84,16 @@
     }
     if ("caches" in window) {
       const keys = await caches.keys().catch(() => []);
-      await Promise.all(keys.map((k) => caches.delete(k)));
+      await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
     }
     if (waitingWorker) {
-      waitingWorker.postMessage({ type: "SKIP_WAITING" });
+      try { waitingWorker.postMessage({ type: "SKIP_WAITING" }); } catch (_) {}
+      setTimeout(() => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      }, 400);
       return;
     }
     window.location.reload();
@@ -72,6 +109,7 @@
     navigator.serviceWorker
       .register("/sw.js", { updateViaCache: "none" })
       .then((reg) => {
+        window.__isfSwReg = reg;
         if (reg.waiting) {
           waitingWorker = reg.waiting;
           showUpdatePill(() => applyUpdate(null));
@@ -91,29 +129,50 @@
       .catch(() => {});
   }
 
-  async function checkServerVersion() {
-    if (!navigator.onLine) return;
+  async function checkServerVersion(forcePrompt) {
+    if (!navigator.onLine) {
+      return { ok: false, status: "Offline — using local device cache" };
+    }
     try {
+      if (window.__isfSwReg && typeof window.__isfSwReg.update === "function") {
+        await window.__isfSwReg.update().catch(() => {});
+      }
       const res = await fetch("/api/version?t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) return { ok: false, status: "Version check unavailable" };
       const data = await res.json();
       const remoteVer = String(data.version || "").trim();
-      if (!remoteVer) return;
+      if (!remoteVer) return { ok: false, status: "No version tag returned" };
 
       const localVer = localStorage.getItem(VERSION_KEY);
       if (!localVer) {
         localStorage.setItem(VERSION_KEY, remoteVer);
-        return;
+        if (forcePrompt) {
+          showUpdatePill(() => applyUpdate(remoteVer), `ISF ${remoteVer.slice(0, 8)} ready`);
+          return { ok: true, version: remoteVer, status: "Update prompt shown" };
+        }
+        return { ok: true, version: remoteVer, status: `Up to date (${remoteVer.slice(0, 8)})` };
       }
-      if (localVer !== remoteVer) {
-        showUpdatePill(() => applyUpdate(remoteVer));
+      if (localVer !== remoteVer || forcePrompt) {
+        showUpdatePill(() => applyUpdate(remoteVer), `Update ISF (${remoteVer.slice(0, 8)})`);
+        return { ok: true, version: remoteVer, status: `New build detected (${remoteVer.slice(0, 8)})` };
       }
-    } catch (_) {}
+      return { ok: true, version: remoteVer, status: `Up to date (${remoteVer.slice(0, 8)})` };
+    } catch (_) {
+      return { ok: false, status: "Could not reach server" };
+    }
   }
 
-  window.addEventListener("load", () => setTimeout(checkServerVersion, 1500));
-  window.addEventListener("online", checkServerVersion);
+  window.__isfUpdater = {
+    checkNow: () => checkServerVersion(false),
+    triggerPrompt: () => checkServerVersion(true),
+    getStoredVersion: () => {
+      try { return localStorage.getItem(VERSION_KEY) || "none"; } catch (_) { return "none"; }
+    }
+  };
+
+  window.addEventListener("load", () => setTimeout(() => checkServerVersion(false), 1500));
+  window.addEventListener("online", () => checkServerVersion(false));
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") checkServerVersion();
+    if (document.visibilityState === "visible") checkServerVersion(false);
   });
 })();
