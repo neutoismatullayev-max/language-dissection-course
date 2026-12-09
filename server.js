@@ -1110,10 +1110,32 @@ app.post('/api/transcribe', async (req, res) => {
   }
 });
 
+
+app.get("/api/version", (_req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.json({
+    version: process.env.RENDER_GIT_COMMIT || process.env.APP_VERSION || "dev-1"
+  });
+});
+
+const isfDeviceQuotas = new Map();
+function checkIsfDailyQuota(req, kind, limitPerDay) {
+  const deviceId = String(req.headers["x-device-id"] || req.ip || "anon").slice(0, 80);
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `${day}:${kind}:${deviceId}`;
+  const current = isfDeviceQuotas.get(key) || 0;
+  if (current >= limitPerDay) return false;
+  isfDeviceQuotas.set(key, current + 1);
+  return true;
+}
+
 app.post('/api/dissect', async (req, res) => {
   try {
     const { text = '', mode = 'Speaking', language = 'auto' } = req.body || {};
-    const cleaned = String(text).trim();
+    const cleaned = String(text).trim().slice(0, 6000);
+    if (!checkIsfDailyQuota(req, 'dissect', 15)) {
+      return res.status(429).json({ error: 'Daily free analysis allowance reached. Try again tomorrow.' });
+    }
     if (!cleaned) {
       return res.status(400).json({ error: 'Provide text or speech to dissect.' });
     }
@@ -2163,6 +2185,9 @@ app.post('/api/feedback', (req, res) => {
 });
 
 app.post('/api/speaking-practice/session', async (req, res) => {
+    if (!checkIsfDailyQuota(req, 'speaking', 5)) {
+      return res.status(429).json({ error: 'Daily free speaking session allowance reached. Try again tomorrow.' });
+    }
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
