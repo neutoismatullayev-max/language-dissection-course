@@ -275,6 +275,46 @@
     .live-transcript-box {
       width: 100%;
       max-width: 640px;
+      margin-top: 18px;
+      padding: 12px 15px;
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      border-radius: 16px;
+      background: rgba(248, 250, 252, 0.94);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      text-align: left;
+      max-height: 150px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+
+    #live-transcript-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #live-transcript-feed .live-tx-line {
+      margin: 0;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-size: 0.94rem;
+      line-height: 1.45;
+      color: #0f172a;
+    }
+
+    #live-transcript-feed #isf-verbatim-interim {
+      background: rgba(37, 99, 235, 0.08);
+      border-color: rgba(37, 99, 235, 0.28);
+      color: #1d4ed8;
+      font-style: normal;
+    }
+
+    ._unused_live_transcript_box_placeholder {
+      width: 100%;
+      max-width: 640px;
       margin-top: 22px;
       padding: 14px 16px;
       border: 1px solid var(--line);
@@ -750,6 +790,128 @@
     let activeSpeaker = null;
     let activeTurnText = "";
     let turnFlushTimer = null;
+    let isfVerbatimInterimText = "";
+    let isfLiveMicActive = false;
+    let isfLiveRec = null;
+
+    function renderVerbatimLiveOverlay() {
+      const feedEl = document.getElementById("live-transcript-feed");
+      if (!feedEl) return;
+      let interimEl = document.getElementById("isf-verbatim-interim");
+      if (!interimEl) {
+        interimEl = document.createElement("p");
+        interimEl.id = "isf-verbatim-interim";
+        interimEl.className = "live-tx-line";
+        interimEl.style.cssText = "color:#2563eb;font-style:italic;margin-top:4px;";
+        feedEl.appendChild(interimEl);
+      }
+      if (isfVerbatimInterimText.trim()) {
+        interimEl.innerHTML = "<strong>You (live):</strong> " + escapeHtml(isfVerbatimInterimText.trim());
+        interimEl.style.display = "";
+      } else {
+        interimEl.textContent = "";
+        interimEl.style.display = "none";
+      }
+      const box = document.getElementById("live-transcript-box");
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function commitVerbatimPhrase(rawPhrase) {
+      const exact = String(rawPhrase || "").replace(/\s+/g, " ").trim();
+      if (!exact) return;
+      liveTranscriptLines.push("You: " + exact);
+      renderLiveTranscriptFeed();
+      renderVerbatimLiveOverlay();
+      if (typeof addNoteEntry === "function") {
+        addNoteEntry("**You (exact):** " + exact);
+      }
+    }
+
+    function startVerbatimLiveMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return false;
+      isfLiveMicActive = true;
+      try {
+        if (isfLiveRec) {
+          try { isfLiveRec.abort(); } catch (_) {}
+          isfLiveRec = null;
+        }
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.lang = document.documentElement.lang || navigator.language || "en-US";
+
+        rec.onresult = (event) => {
+          let interim = "";
+          let finals = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const r = event.results[i];
+            const transcript = r && r[0] && r[0].transcript ? r[0].transcript : "";
+            if (r.isFinal) {
+              finals += (finals ? " " : "") + transcript;
+            } else {
+              interim += (interim ? " " : "") + transcript;
+            }
+          }
+          if (finals.trim()) {
+            isfVerbatimInterimText = "";
+            commitVerbatimPhrase(finals);
+          }
+          isfVerbatimInterimText = interim;
+          renderVerbatimLiveOverlay();
+        };
+
+        rec.onerror = (ev) => {
+          const code = ev && ev.error ? ev.error : "";
+          if ((code === "no-speech" || code === "aborted" || code === "network") && isfLiveMicActive) {
+            setTimeout(() => {
+              if (isfLiveMicActive) startVerbatimLiveMic();
+            }, 250);
+          }
+        };
+
+        rec.onend = () => {
+          if (isfVerbatimInterimText.trim()) {
+            const tail = isfVerbatimInterimText;
+            isfVerbatimInterimText = "";
+            commitVerbatimPhrase(tail);
+          }
+          if (isfLiveMicActive) {
+            setTimeout(() => {
+              if (isfLiveMicActive) startVerbatimLiveMic();
+            }, 200);
+          }
+        };
+
+        rec.start();
+        isfLiveRec = rec;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function stopVerbatimLiveMic() {
+      isfLiveMicActive = false;
+      if (isfVerbatimInterimText.trim()) {
+        const tail = isfVerbatimInterimText;
+        isfVerbatimInterimText = "";
+        commitVerbatimPhrase(tail);
+      }
+      renderVerbatimLiveOverlay();
+      if (isfLiveRec) {
+        try { isfLiveRec.stop(); } catch (_) {}
+        try { isfLiveRec.abort(); } catch (_) {}
+        isfLiveRec = null;
+      }
+    }
+
+    window.__isfVerbatimLive = {
+      start: startVerbatimLiveMic,
+      stop: stopVerbatimLiveMic,
+      isActive: () => isfLiveMicActive
+    };
 
     function renderLiveTranscriptFeed() {
       const feedEl = document.getElementById("live-transcript-feed");
