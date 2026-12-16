@@ -280,3 +280,10 @@ html, body {
   .isf-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .isf-dosye-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Clean up duplicate legacy nav strip inside native slot */
+.isf-native-wrap .topbar,
+.isf-native-wrap .subnav,
+.isf-native-wrap nav:not(.isf-nav-list) {
+  display: none !important;
+}
