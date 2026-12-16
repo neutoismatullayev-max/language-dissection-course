@@ -22,8 +22,8 @@
       <div class="isf-title-text">ISF Student Analyzer</div>
     </div>
     <div style="display:flex;gap:8px;">
-      <a class="isf-quick-btn" style="padding:6px 11px;font-size:0.78rem;" href="speaking-practice.html">Speaking</a>
-      <a class="isf-quick-btn primary" style="padding:6px 11px;font-size:0.78rem;" href="dissection.html">Tahlil qilish</a>
+      <a class="isf-quick-btn" style="padding:6px 11px;font-size:0.76rem;" href="speaking-practice.html">Speaking</a>
+      <a class="isf-quick-btn primary" style="padding:6px 11px;font-size:0.76rem;" href="dissection.html">Tahlil qilish</a>
     </div>
   `;
 
@@ -69,7 +69,7 @@
       <div class="isf-dosye-box">
         <div class="isf-dosye-top">
           <span>Lingvistik dosye</span>
-          <span style="color:#22d3ee;font-size:0.74rem;font-family:'JetBrains Mono',monospace;">WAVE LIVE</span>
+          <span style="color:#22d3ee;font-size:0.72rem;font-family:'JetBrains Mono',monospace;">SIGNAL ACTIVE</span>
         </div>
         <div class="isf-wave-canvas-wrap">
           <canvas id="isfWaveCanvas"></canvas>
@@ -78,7 +78,7 @@
       <div class="isf-dosye-box">
         <div class="isf-dosye-top">
           <span>Tezkor boshqaruv</span>
-          <span style="color:#94a3b8;font-size:0.74rem;font-family:'JetBrains Mono',monospace;">STUDIO</span>
+          <span style="color:#8b9bb4;font-size:0.72rem;font-family:'JetBrains Mono',monospace;">STUDIO</span>
         </div>
         <div class="isf-quick-btns">
           <a class="isf-quick-btn primary" href="speaking-practice.html"><span>So'zlashuv amaliyoti</span><span>→</span></a>
@@ -113,7 +113,7 @@
     const draw = (amp, freq, spd, color, yMid) => {
       if (!ctx) return;
       const w = canvas.clientWidth || 600;
-      const h = canvas.clientHeight || 112;
+      const h = canvas.clientHeight || 116;
       ctx.beginPath();
       for (let x = 0; x <= w; x += 4) {
         const y = h * yMid + Math.sin(x * freq + t * spd) * amp + Math.cos(x * freq * 0.5 - t * spd * 0.7) * (amp * 0.35);
@@ -127,9 +127,9 @@
 
     const loop = () => {
       if (ctx) {
-        ctx.clearRect(0, 0, canvas.clientWidth || 600, canvas.clientHeight || 112);
-        draw(16, 0.015, 1.0, 'rgba(34, 211, 238, 0.88)', 0.52);
-        draw(13, 0.02, -0.8, 'rgba(167, 139, 250, 0.82)', 0.56);
+        ctx.clearRect(0, 0, canvas.clientWidth || 600, canvas.clientHeight || 116);
+        draw(17, 0.015, 1.0, 'rgba(34, 211, 238, 0.88)', 0.52);
+        draw(13, 0.02, -0.8, 'rgba(129, 140, 248, 0.82)', 0.56);
         draw(10, 0.012, 0.65, 'rgba(59, 130, 246, 0.78)', 0.48);
       }
       t += 0.032;
