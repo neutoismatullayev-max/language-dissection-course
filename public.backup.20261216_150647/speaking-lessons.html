@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0", viewport-fit=cover />
+  <title>Speaking / Spoken Lessons — Ismatullayev Firdavs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f4f6fa;
+      color: #0f172a;
+    }
+    h1, h2, h3 { font-family: "Plus Jakarta Sans", "Inter", sans-serif; }
+  </style>
+  <link rel="stylesheet" href="/picture-studio.css" />
+</head>
+<body>
+  <div id="speaking-bank-root"></div>
+  <div id="app-root"></div>
+  <script src="/speaking-bank.js"></script>
+  <script src="/glass-modal.js"></script>
+  <script src="/lesson-engine.js"></script>
+  <script src="/hub-layout.js"></script>
+  <script src="/page-mentor.js"></script>
+  <script>
+    ISFSpeakingBank.mountSpeakingBank("speaking-bank-root");
+    ISFLessonEngine.mountLessonPage({ category: "speaking" });
+    ISFRefTheme.mountReferenceChrome({ includeHero: false, includeFooter: true });
+    ISFPageMentor.mountPageMentor({
+      label: "Speaking Mentor",
+      mode: "Speaking",
+      getContext: () => document.getElementById("speaking-bank-root")?.innerText || document.getElementById("app-root")?.innerText || "",
+      presets: [
+        "Give a Band 8.5 spoken answer for this topic",
+        "Suggest natural idioms & collocations to speak about this",
+        "Ask me 3 follow-up questions like an examiner"
+      ]
+    });
+  </script>
+  <script type="module" src="/js/speaking-live.js"></script>
+<script>
+(function () {
+  function applyRichTextMarks(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      const parentTag = n.parentElement && n.parentElement.tagName;
+      if (!parentTag || ["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE", "PRE"].includes(parentTag)) continue;
+      if (/(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*)/.test(n.nodeValue)) {
+        textNodes.push(n);
+      }
+    }
+    for (const node of textNodes) {
+      const escaped = node.nodeValue
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/__([^_]+)__/g, "<u>$1</u>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      const span = document.createElement("span");
+      span.innerHTML = escaped;
+      node.parentNode.replaceChild(span, node);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => applyRichTextMarks(document.body));
+  } else {
+    applyRichTextMarks(document.body);
+  }
+})();
+</script>
+  <script src="/ambient-bg.js" defer></script>
+  <script src="/site-lang.js" defer></script>
+<script src="/js/history-gate.js"></script>
+  <script src="/app-lock.js" defer></script>
+  <script src="/progress-tracker.js" defer></script>
+  <script src="/isf-updater.js" defer></script>
+  <script src="/picture-studio.js" defer></script>
+</body>
+</html>

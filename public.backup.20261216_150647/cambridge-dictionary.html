@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0", viewport-fit=cover />
+  <title>Cambridge Dictionary — Lexical &amp; Linguistics Lookup</title>
+  <style>
+    :root {
+      --cam-navy: #1d2a57;
+      --cam-navy-2: #263975;
+      --cam-gold: #f5b700;
+      --cam-sky: #e8eef9;
+      --cam-card: rgba(255, 255, 255, 0.95);
+      --cam-border: #d5deed;
+      --cam-text: #162033;
+      --cam-muted: #556581;
+      --cam-accent: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      color: var(--cam-text);
+      background: linear-gradient(180deg, #eef3fb 0%, #f8fafc 100%);
+      min-height: 100vh;
+    }
+
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .cam-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    .cam-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--cam-navy);
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(29, 42, 87, 0.18);
+    }
+
+    .cam-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .cam-badge {
+      background: var(--cam-gold);
+      color: var(--cam-navy);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .cam-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cam-nav a {
+      color: rgba(255, 255, 255, 0.92);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .cam-nav a:hover,
+    .cam-nav a.active {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .cam-nav a:active {
+      transform: scale(0.96);
+    }
+
+    .cam-search-panel {
+      margin-top: 18px;
+      background: var(--cam-card);
+      border: 1px solid var(--cam-border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(22, 32, 51, 0.06);
+    }
+
+    .cam-search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cam-search-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 16px;
+      font-size: 15px;
+      border: 2px solid var(--cam-border);
+      border-radius: 12px;
+      outline: none;
+      color: var(--cam-text);
+      background: #fff;
+    }
+
+    .cam-search-input:focus {
+      border-color: var(--cam-navy-2);
+      box-shadow: 0 0 0 3px rgba(38, 57, 117, 0.14);
+    }
+
+    .cam-btn {
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .cam-btn:active {
+      transform: scale(0.96);
+    }
+
+    .cam-btn-primary {
+      background: var(--cam-navy);
+      color: #fff;
+    }
+
+    .cam-btn-primary:hover {
+      background: var(--cam-navy-2);
+    }
+
+    .cam-btn-secondary {
+      background: var(--cam-sky);
+      color: var(--cam-navy);
+      border-color: var(--cam-border);
+    }
+
+    .cam-btn-secondary:hover {
+      background: #dce6f7;
+    }
+
+    .cam-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .cam-chip {
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--cam-border);
+      background: #fff;
+      color: var(--cam-navy);
+      cursor: pointer;
+    }
+
+    .cam-chip:hover {
+      background: var(--cam-sky);
+    }
+
+    .cam-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .cam-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cam-card {
+      background: var(--cam-card);
+      border: 1px solid var(--cam-border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(22, 32, 51, 0.05);
+    }
+
+    .cam-word-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid var(--cam-sky);
+      padding-bottom: 14px;
+    }
+
+    .cam-word-title {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--cam-navy);
+    }
+
+    .cam-cefr {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .cam-pron-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .cam-ipa-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--cam-border);
+      background: #f8faff;
+      color: var(--cam-text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .cam-ipa-btn:hover {
+      border-color: var(--cam-navy-2);
+      background: var(--cam-sky);
+    }
+
+    .cam-pos-block {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--cam-border);
+    }
+
+    .cam-pos-block:first-of-type {
+      border-top: none;
+      padding-top: 12px;
+      margin-top: 8px;
+    }
+
+    .cam-pos-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .cam-pos {
+      font-style: italic;
+      font-weight: 800;
+      color: var(--cam-accent);
+      background: var(--cam-sky);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .cam-sense-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    .cam-sense-item {
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+
+    .cam-def {
+      font-weight: 600;
+      color: var(--cam-text);
+      font-size: 15px;
+    }
+
+    .cam-example {
+      margin-top: 6px;
+      padding: 7px 12px;
+      border-left: 3px solid var(--cam-gold);
+      background: #fafcff;
+      border-radius: 0 8px 8px 0;
+      color: var(--cam-muted);
+      font-style: italic;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .cam-mini-play {
+      font-style: normal;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--cam-border);
+      background: #fff;
+      color: var(--cam-navy);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .cam-mini-play:hover {
+      background: var(--cam-sky);
+    }
+
+    .cam-meta-box {
+      margin-top: 16px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: #f8faff;
+      border: 1px solid var(--cam-border);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .cam-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .cam-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--cam-sky);
+      color: var(--cam-navy);
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+
+    .cam-pill:hover {
+      background: #d8e5fa;
+    }
+
+    .cam-saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--cam-border);
+      background: #fff;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .cam-saved-word {
+      font-weight: 700;
+      color: var(--cam-navy);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 13px;
+    }
+
+    .cam-saved-word:hover {
+      text-decoration: underline;
+    }
+
+    .cam-del-btn {
+      background: none;
+      border: none;
+      color: #b91c1c;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+  </style>
+  <link rel="stylesheet" href="/picture-studio.css" />
+</head>
+<body>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <div class="cam-wrap">
+    <header class="cam-topbar">
+      <div class="cam-brand">
+        <span>Cambridge Dictionary</span>
+        <span class="cam-badge">Lexicon &amp; Phonetics</span>
+      </div>
+      <nav class="cam-nav" aria-label="Site navigation">
+        <a href="/">Home</a>
+        <a href="/article-lessons">Articles</a>
+        <a href="/reading-lessons">Reading</a>
+        <a href="/writing-lessons">Writing</a>
+        <a href="/speaking-practice">Speaking Practice</a>
+        <a href="/cambridge-dictionary" class="active">Cambridge</a>
+      </nav>
+    </header>
+
+    <section class="cam-search-panel" aria-label="Dictionary search">
+      <form id="cam-search-form" class="cam-search-row">
+        <input
+          id="cam-search-input"
+          class="cam-search-input"
+          type="search"
+          placeholder="Search any English word, idiom, or linguistics term (e.g., counterfeit, freak, schwa, nuance)..."
+          autocomplete="off"
+        />
+        <button type="submit" class="cam-btn cam-btn-primary">Search</button>
+        <button type="button" id="cam-wotd-btn" class="cam-btn cam-btn-secondary">Word of the Day</button>
+        <button type="button" id="cam-save-btn" class="cam-btn cam-btn-secondary">Save Word</button>
+      </form>
+
+      <div class="cam-chips" id="cam-quick-chips">
+        <button type="button" class="cam-chip" data-word="counterfeit">counterfeit</button>
+        <button type="button" class="cam-chip" data-word="freak">freak</button>
+        <button type="button" class="cam-chip" data-word="schwa">schwa</button>
+        <button type="button" class="cam-chip" data-word="nuance">nuance</button>
+        <button type="button" class="cam-chip" data-word="collocation">collocation</button>
+        <button type="button" class="cam-chip" data-word="ephemeral">ephemeral</button>
+        <button type="button" class="cam-chip" data-word="eloquent">eloquent</button>
+        <button type="button" class="cam-chip" data-word="idiom">idiom</button>
+      </div>
+    </section>
+
+    <div class="cam-grid">
+      <main id="cam-entry-card" class="cam-card" aria-live="polite"></main>
+
+      <aside class="cam-card" aria-label="Saved words">
+        <h2 style="margin:0 0 6px;font-size:16px;color:var(--cam-navy);">Saved Vocabulary</h2>
+        <div style="font-size:12px;color:var(--cam-muted);">Stored locally in your browser for quick review.</div>
+        <div id="cam-saved-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/ambient-bg.js" defer></script>
+  <script>
+    (function initCambridgeDictionary() {
+      const SEED_ENTRIES = {
+        counterfeit: {
+          word: "counterfeit",
+          cefr: "C1",
+          uk: "/ˈkaʊn.tə.fɪt/",
+          us: "/ˈkaʊn.tɚ.fɪt/",
+          sections: [
+            {
+              pos: "adjective",
+              senses: [
+                {
+                  def: "Made to look like an original of something, usually for dishonest or illegal purposes.",
+                  example: "Police seized thousands of counterfeit banknotes at the border."
+                }
+              ]
+            },
+            {
+              pos: "noun",
+              senses: [
+                {
+                  def: "Something that is forged, copied, or fake, especially money, documents, or luxury goods.",
+                  example: "Experts quickly spotted the counterfeit by examining the paper texture."
+                }
+              ]
+            },
+            {
+              pos: "verb",
+              senses: [
+                {
+                  def: "To make an imitation of something valuable with the intention to deceive.",
+                  example: "No one was allowed to counterfeit the official seal."
+                }
+              ]
+            }
+          ],
+          idioms: ["counterfeit currency", "counterfeit goods", "counterfeit money"],
+          synonyms: ["fake", "forged", "imitation", "bogus"]
+        },
+        freak: {
+          word: "freak",
+          cefr: "B2",
+          uk: "/friːk/",
+          us: "/friːk/",
+          sections: [
+            {
+              pos: "noun",
+              senses: [
+                {
+                  def: "An unusual, strange, or unlikely event or occurrence.",
+                  example: "A freak storm knocked down power lines across the region."
+                },
+                {
+                  def: "(informal) A person who is very interested in a particular subject or activity.",
+                  example: "He is a complete grammar freak who corrects every punctuation mark."
+                }
+              ]
+            },
+            {
+              pos: "verb",
+              senses: [
+                {
+                  def: "(informal) To become or cause someone to become very angry, anxious, or excited.",
+                  example: "Don't freak out over a small mistake during your speaking practice."
+                }
+              ]
+            },
+            {
+              pos: "adjective",
+              senses: [
+                {
+                  def: "Very unusual and unexpected.",
+                  example: "A freak accident delayed the morning train."
+                }
+              ]
+            }
+          ],
+          idioms: ["freak out", "freak accident", "freak weather"],
+          synonyms: ["aberration", "anomaly", "enthusiast", "fanatic"]
+        },
+        schwa: {
+          word: "schwa",
+          cefr: "C2",
+          uk: "/ʃwɑː/",
+          us: "/ʃwɑː/",
+          sections: [
+            {
+              pos: "noun",
+              senses: [
+                {
+                  def: "An unstressed, mid-central vowel sound (/ə/) in English, such as the first vowel sound in 'ago'.",
+                  example: "Frequent schwa reduction shapes the stress-timed rhythm of spoken English."
+                }
+              ]
+            }
+          ],
+          idioms: ["vowel reduction", "connected speech", "unstressed syllable"],
+          synonyms: ["neutral vowel", "reduced vowel"]
+        },
+        nuance: {
+          word: "nuance",
+          cefr: "C1",
+          uk: "/ˈnjuː.ɑːns/",
+          us: "/ˈnuː.ɑːns/",
+          sections: [
+            {
+              pos: "noun",
+              senses: [
+                {
+                  def: "A very slight difference in meaning, feeling, tone, or expression.",
+                  example: "Good translation preserves the subtle nuance of the original phrase."
+                }
+              ]
+            }
+          ],
+          idioms: ["subtle nuance", "convey nuance", "political nuance"],
+          synonyms: ["subtlety", "distinction", "shade"]
+        },
+        idiom: {
+          word: "idiom",
+          cefr: "B2",
+          uk: "/ˈɪd.i.əm/",
+          us: "/ˈɪd.i.əm/",
+          sections: [
+            {
+              pos: "noun",
+              senses: [
+                {
+                  def: "A group of words in a fixed order that has a meaning different from the meanings of its individual words.",
+                  example: "'Break the ice' is an idiom meaning to make people feel more relaxed together."
+                }
+              ]
+            }
+          ],
+          idioms: ["idiomatic expression", "figurative meaning", "set phrase"],
+          synonyms: ["expression", "phrase", "saying"]
+        }
+      };
+
+      const STORAGE_KEY = "cambridge_dict_saved_words_v1";
+      function escapeHtml(val) {
+        return String(val ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      const formEl = document.getElementById("cam-search-form");
+      const inputEl = document.getElementById("cam-search-input");
+      const entryCardEl = document.getElementById("cam-entry-card");
+      const savedListEl = document.getElementById("cam-saved-list");
+      const wotdBtn = document.getElementById("cam-wotd-btn");
+      const saveBtn = document.getElementById("cam-save-btn");
+
+      let currentEntry = SEED_ENTRIES.counterfeit;
+            let activeAudio = null;
+      let activeController = null;
+      let audioSeq = 0;
+
+      function stopAllAudio() {
+        audioSeq += 1;
+        if (activeController) {
+          try { activeController.abort(); } catch (_) {}
+          activeController = null;
+        }
+        if (activeAudio) {
+          try {
+            activeAudio.pause();
+            activeAudio.currentTime = 0;
+            activeAudio.src = "";
+          } catch (_) {}
+          activeAudio = null;
+        }
+      }
+
+      function pcm16Base64ToWavUrl(base64, sampleRate = 24000) {
+        const binary = atob(base64);
+        const pcmBytes = binary.length;
+        const buffer = new ArrayBuffer(44 + pcmBytes);
+        const view = new DataView(buffer);
+        const writeStr = (off, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+        };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + pcmBytes, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, pcmBytes, true);
+        const out = new Uint8Array(buffer, 44);
+        for (let i = 0; i < pcmBytes; i++) out[i] = binary.charCodeAt(i);
+        return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+      }
+
+      async function speakWithGemini(text, accent = "UK") {
+        const cleanText = String(text || "").trim();
+        if (!cleanText) return;
+        stopAllAudio();
+        const seq = audioSeq;
+        const controller = new AbortController();
+        activeController = controller;
+        const timeoutId = setTimeout(() => {
+          try { controller.abort(); } catch (_) {}
+        }, 15000);
+
+        const rawAccent = String(accent || "UK").trim().toLowerCase();
+        const normAccent =
+          rawAccent.includes("us") || rawAccent.includes("american") || rawAccent === "en-us"
+            ? "US"
+            : "UK";
+
+        try {
+          const res = await fetch("/api/dictionary/pronounce", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: cleanText, accent: normAccent }),
+            signal: controller.signal,
+            cache: "no-store"
+          });
+          clearTimeout(timeoutId);
+          if (activeController === controller) activeController = null;
+          if (!res.ok || seq !== audioSeq) return;
+
+          const data = await res.json();
+          if (!data || !data.audioBase64 || seq !== audioSeq) return;
+
+          const mime = String(data.mimeType || "audio/wav").toLowerCase();
+          let srcUrl = "";
+          if (
+            mime.includes("wav") ||
+            mime.includes("mp3") ||
+            mime.includes("mpeg") ||
+            mime.includes("ogg") ||
+            mime.includes("aac")
+          ) {
+            const bin = atob(data.audioBase64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            srcUrl = URL.createObjectURL(new Blob([arr], { type: mime.split(";")[0] }));
+          } else {
+            const rateMatch = mime.match(/rate=(\d+)/);
+            const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            srcUrl = pcm16Base64ToWavUrl(data.audioBase64, rate);
+          }
+
+          if (seq !== audioSeq) {
+            try { URL.revokeObjectURL(srcUrl); } catch (_) {}
+            return;
+          }
+
+          const aud = new Audio();
+          aud.playsInline = true;
+          aud.preload = "auto";
+          aud.src = srcUrl;
+          activeAudio = aud;
+
+          const cleanup = () => {
+            try { URL.revokeObjectURL(srcUrl); } catch (_) {}
+            if (activeAudio === aud) activeAudio = null;
+          };
+
+          aud.addEventListener("ended", cleanup, { once: true });
+          aud.addEventListener("error", cleanup, { once: true });
+          await aud.play().catch(() => cleanup());
+        } catch (_) {
+          clearTimeout(timeoutId);
+          if (activeController === controller) activeController = null;
+        }
+      }
+
+      function playAudio(text, langOrAccent) {
+        const raw = String(langOrAccent || "").toLowerCase();
+        const accent =
+          raw.includes("us") || raw.includes("american") || raw === "en-us"
+            ? "US"
+            : "UK";
+        speakWithGemini(text, accent);
+      }
+
+      function renderEntry(entry) {
+        if (!entry || !entryCardEl) return;
+        currentEntry = entry;
+        const wordText = String(entry.word || inputEl?.value || "").trim();
+
+        const sectionsHtml = (Array.isArray(entry.sections) ? entry.sections : [])
+          .map((sec) => {
+            const sensesHtml = (Array.isArray(sec?.senses) ? sec.senses : [])
+              .map((s) => {
+                const list = Array.isArray(s?.examples) && s.examples.length
+                  ? s.examples
+                  : (s?.example ? [s.example] : []);
+                const exHtml = list
+                  .map(
+                    (ex) => `<div class="cam-example">
+                        <span>"${escapeHtml(ex)}"</span>
+                        <button type="button" class="cam-mini-play" data-speak="${escapeHtml(ex)}" data-lang="UK">UK</button>
+                        <button type="button" class="cam-mini-play" data-speak="${escapeHtml(ex)}" data-lang="US">US</button>
+                      </div>`
+                  )
+                  .join("");
+                const labelBadge = s?.label
+                  ? ` <span class="cam-pos" style="margin-left:6px;">${escapeHtml(s.label)}</span>`
+                  : "";
+                return `
+                  <li class="cam-sense-item">
+                    <div class="cam-def">${escapeHtml(s?.def || "")}${labelBadge}</div>
+                    ${exHtml}
+                  </li>`;
+              })
+              .join("");
+
+            const relatedHtml = Array.isArray(sec?.related) && sec.related.length
+              ? `<div class="cam-pill-row" style="margin-top:8px;">${sec.related
+                  .map((r) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(r)}">${escapeHtml(r)}</button>`)
+                  .join("")}</div>`
+              : "";
+
+            return `
+              <section class="cam-pos-block">
+                <div class="cam-pos-header">
+                  <span class="cam-pos">${escapeHtml(sec?.pos || "entry")}</span>
+                </div>
+                <ol class="cam-sense-list">${sensesHtml}</ol>
+                ${relatedHtml}
+              </section>`;
+          })
+          .join("");
+
+        const idiomsHtml = (Array.isArray(entry.idioms) ? entry.idioms : [])
+          .map((item) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(item)}">${escapeHtml(item)}</button>`)
+          .join("");
+
+        const synsHtml = (Array.isArray(entry.synonyms) ? entry.synonyms : [])
+          .map((syn) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(syn)}">${escapeHtml(syn)}</button>`)
+          .join("");
+
+        const browseHtml = (Array.isArray(entry.browse) ? entry.browse : [])
+          .map((b) => `<button type="button" class="cam-pill" data-lookup="${escapeHtml(b)}">${escapeHtml(b)}</button>`)
+          .join("");
+
+        entryCardEl.innerHTML = `
+          <div class="cam-word-head">
+            <h1 class="cam-word-title">${escapeHtml(wordText)}</h1>
+          </div>
+
+          <div class="cam-pron-row">
+            <button type="button" class="cam-ipa-btn" id="cam-uk-btn">
+              <strong>UK</strong> <span>${escapeHtml(entry.uk || "/.../")}</span> <span>🔊</span>
+            </button>
+            <button type="button" class="cam-ipa-btn" id="cam-us-btn">
+              <strong>US</strong> <span>${escapeHtml(entry.us || "/.../")}</span> <span>🔊</span>
+            </button>
+          </div>
+
+          ${sectionsHtml || `<p style="color:var(--cam-muted);">No definitions returned for <strong>${escapeHtml(wordText)}</strong>.</p>`}
+
+          ${
+            idiomsHtml
+              ? `<div class="cam-meta-box"><strong>Phrases, Idioms &amp; Collocations</strong><div class="cam-pill-row">${idiomsHtml}</div></div>`
+              : ""
+          }
+
+          ${
+            synsHtml
+              ? `<div class="cam-meta-box"><strong>Synonyms &amp; Related Words</strong><div class="cam-pill-row">${synsHtml}</div></div>`
+              : ""
+          }
+
+          ${
+            browseHtml
+              ? `<div class="cam-meta-box"><strong>Nearby &amp; Related Terms</strong><div class="cam-pill-row">${browseHtml}</div></div>`
+              : ""
+          }
+
+          <div class="cam-meta-box" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <strong style="font-size:12px;color:var(--cam-muted);">Sources: Cambridge Dictionary &amp; Merriam-Webster · Lookup:</strong>
+            <a href="https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(wordText.toLowerCase().replace(/\s+/g, "-"))}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Cambridge Dictionary</a>
+            <a href="https://www.merriam-webster.com/dictionary/${encodeURIComponent(wordText.toLowerCase())}" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:8px;border:1px solid var(--cam-border);font-size:12px;font-weight:700;text-decoration:none;color:var(--cam-navy-2);">Merriam-Webster</a>
+          </div>
+        `;
+
+        const ukBtn = document.getElementById("cam-uk-btn");
+        const usBtn = document.getElementById("cam-us-btn");
+        if (ukBtn) ukBtn.addEventListener("click", () => playAudio(wordText, "UK"));
+        if (usBtn) usBtn.addEventListener("click", () => playAudio(wordText, "US"));
+
+        entryCardEl.querySelectorAll(".cam-mini-play").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            playAudio(btn.getAttribute("data-speak") || wordText, btn.getAttribute("data-lang") || "UK");
+          });
+        });
+
+        entryCardEl.querySelectorAll("[data-lookup]").forEach((pill) => {
+          pill.addEventListener("click", () => {
+            const w = pill.getAttribute("data-lookup") || "";
+            if (!w) return;
+            inputEl.value = w;
+            lookupWord(w);
+          });
+        });
+      }
+
+      async function lookupWord(rawQuery) {
+        const q = String(rawQuery || "").trim();
+        if (!q) return;
+        const lowerQ = q.toLowerCase();
+
+        entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Looking up <strong>${escapeHtml(q)}</strong> from Cambridge &amp; Merriam-Webster references...</p>`;
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+          try { controller.abort(); } catch (_) {}
+        }, 16000);
+
+        try {
+          const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}`, {
+            signal: controller.signal,
+            cache: "no-store"
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && Array.isArray(data.sections) && data.sections.length) {
+              renderEntry({ ...data, word: data.word || q });
+              return;
+            }
+          }
+          if (SEED_ENTRIES[lowerQ]) {
+            renderEntry(SEED_ENTRIES[lowerQ]);
+            return;
+          }
+          const errData = await res.json().catch(() => ({}));
+          entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Could not load a dictionary entry for <strong>${escapeHtml(q)}</strong> (${escapeHtml(errData.detail || errData.error || ("HTTP " + res.status))}). Please try again.</p>`;
+        } catch (err) {
+          clearTimeout(timer);
+          if (SEED_ENTRIES[lowerQ]) {
+            renderEntry(SEED_ENTRIES[lowerQ]);
+            return;
+          }
+          entryCardEl.innerHTML = `<p style="color:var(--cam-muted);">Dictionary lookup for <strong>${escapeHtml(q)}</strong> took too long or failed. Please try again.</p>`;
+        }
+      }
+
+      function getSavedWords() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function setSavedWords(list) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        renderSavedWords();
+      }
+
+      function renderSavedWords() {
+        const words = getSavedWords();
+        if (!words.length) {
+          savedListEl.innerHTML = `<p style="font-size:12px;color:var(--cam-muted);margin-top:10px;">No saved words yet. Click <strong>Save Word</strong> to keep terms here.</p>`;
+          return;
+        }
+        savedListEl.innerHTML = words
+          .map(
+            (w) => `
+            <div class="cam-saved-item">
+              <button type="button" class="cam-saved-word" data-open-word="${escapeHtml(w)}">${escapeHtml(w)}</button>
+              <button type="button" class="cam-del-btn" title="Remove" data-del-word="${escapeHtml(w)}">&times;</button>
+            </div>`
+          )
+          .join("");
+
+        savedListEl.querySelectorAll("[data-open-word]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetWord = btn.getAttribute("data-open-word");
+            inputEl.value = targetWord;
+            lookupWord(targetWord);
+          });
+        });
+
+        savedListEl.querySelectorAll("[data-del-word]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetWord = btn.getAttribute("data-del-word");
+            setSavedWords(getSavedWords().filter((item) => item !== targetWord));
+          });
+        });
+      }
+
+      formEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+        lookupWord(inputEl.value);
+      });
+
+      document.querySelectorAll("#cam-quick-chips .cam-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const w = chip.getAttribute("data-word") || "";
+          inputEl.value = w;
+          lookupWord(w);
+        });
+      });
+
+      wotdBtn.addEventListener("click", () => {
+        const keys = Object.keys(SEED_ENTRIES);
+        const pick = keys[Math.floor(Math.random() * keys.length)];
+        inputEl.value = pick;
+        renderEntry(SEED_ENTRIES[pick]);
+      });
+
+      saveBtn.addEventListener("click", () => {
+        if (!currentEntry || !currentEntry.word) return;
+        const word = currentEntry.word.toLowerCase();
+        const existing = getSavedWords();
+        if (!existing.includes(word)) {
+          existing.unshift(word);
+          setSavedWords(existing);
+        }
+      });
+
+
+      renderEntry(SEED_ENTRIES.counterfeit);
+      renderSavedWords();
+    })();
+  </script>
+  <script src="/site-lang.js" defer></script>
+<script src="/js/history-gate.js"></script>
+  <script src="/app-lock.js" defer></script>
+  <script src="/picture-studio.js" defer></script>
+</body>
+</html>

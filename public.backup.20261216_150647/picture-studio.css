@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+:root {
+  --navy: #0f172a;
+  --navy-deep: #070b14;
+  --crimson: #3b82f6;
+  --gold: #38bdf8;
+  --paper: #080c16;
+  --card: rgba(17, 24, 39, 0.86);
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.16);
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --pic-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html, body {
+  background-color: #080c16 !important;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(59, 130, 246, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 20%, rgba(56, 189, 189, 0.08), transparent 38%) !important;
+  background-attachment: fixed !important;
+  color: var(--ink) !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .masthead h1, .brand, .logo {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+  letter-spacing: -0.02em;
+}
+
+.stat-value, .counter, .timer, [class*="metric"], [class*="count"] {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.topbar, .masthead {
+  background: linear-gradient(180deg, rgba(11, 16, 30, 0.94), rgba(15, 23, 42, 0.88)) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+.card, .panel, .studio-card, .lesson-card, .module-card,
+[class*="card"]:not([class*="bubble"]):not([class*="msg"]) {
+  background: rgba(17, 24, 39, 0.84) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.65) !important;
+  transition: transform 0.25s var(--pic-ease), border-color 0.25s var(--pic-ease), box-shadow 0.25s var(--pic-ease) !important;
+}
+
+.card:hover, .panel:hover, .studio-card:hover {
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75), 0 0 20px -6px rgba(59, 130, 246, 0.25) !important;
+}
+
+button, .btn {
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+  transition: transform 0.18s var(--pic-ease), box-shadow 0.22s var(--pic-ease), background 0.2s ease !important;
+}
+
+button:hover:not(:disabled), .btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled), .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes isfPicFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.isf-pic-enter {
+  animation: isfPicFade 0.38s var(--pic-ease) both;
+}

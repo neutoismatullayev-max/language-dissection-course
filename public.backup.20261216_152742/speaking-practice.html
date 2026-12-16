@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0", viewport-fit=cover />
+  <title>Speaking &amp; Analysis Session</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --ink: #111111;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --orb: #1c1917;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .back-link:hover {
+      background: var(--surface);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--bg);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .topic-select {
+      max-width: 260px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px 36px;
+      text-align: center;
+    }
+
+    .speaker-title {
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: clamp(1.9rem, 3.5vw, 2.5rem);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .timer {
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .status-pill {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 0.78rem;
+      color: var(--ink);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #16a34a;
+    }
+
+    .status-pill.paused .status-dot {
+      background: #9ca3af;
+    }
+
+    .status-pill.speaking .status-dot {
+      background: #111111;
+    }
+
+    .status-pill.error .status-dot {
+      background: #dc2626;
+    }
+
+    .prompt-line {
+      margin: 14px auto 0;
+      max-width: 540px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .orb-wrap {
+      margin: 38px 0 42px;
+      display: grid;
+      place-items: center;
+    }
+
+    .orb {
+      width: 156px;
+      height: 156px;
+      border-radius: 999px;
+      background: var(--orb);
+      transition: transform 0.24s ease, opacity 0.24s ease, box-shadow 0.24s ease;
+      box-shadow: 0 12px 32px rgba(17, 17, 17, 0.12);
+    }
+
+    .orb.listening {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 12px rgba(17, 17, 17, 0.05), 0 16px 36px rgba(17, 17, 17, 0.16);
+    }
+
+    .orb.thinking {
+      transform: scale(0.99);
+      box-shadow: 0 0 0 18px rgba(17, 17, 17, 0.03), 0 12px 28px rgba(17, 17, 17, 0.14);
+    }
+
+    .orb.speaking {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 20px rgba(17, 17, 17, 0.07), 0 18px 40px rgba(17, 17, 17, 0.2);
+    }
+
+    .orb.muted {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+
+    .dock {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--bg);
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .dock-btn {
+      border: none;
+      border-right: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 15px 24px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .dock-btn:last-child {
+      border-right: none;
+    }
+
+    .dock-btn:hover {
+      background: var(--surface);
+    }
+
+    .dock-btn[aria-pressed="true"] {
+      background: #f3f4f6;
+    }
+
+    .drawer {
+      width: 100%;
+      max-width: 640px;
+      margin-top: 24px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      text-align: left;
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: var(--ink);
+      display: none;
+    }
+
+    .drawer.open {
+      display: block;
+    }
+
+    .drawer h2 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .note-line {
+      margin: 6px 0;
+    }
+
+    .note-underline {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .drawer-meta {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .live-transcript-box {
+      width: 100%;
+      max-width: 640px;
+      margin-top: 18px;
+      padding: 12px 15px;
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      border-radius: 16px;
+      background: rgba(248, 250, 252, 0.94);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      text-align: left;
+      max-height: 150px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+
+    #live-transcript-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #live-transcript-feed .live-tx-line {
+      margin: 0;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-size: 0.94rem;
+      line-height: 1.45;
+      color: #0f172a;
+    }
+
+    #live-transcript-feed #isf-verbatim-interim {
+      background: rgba(37, 99, 235, 0.08);
+      border-color: rgba(37, 99, 235, 0.28);
+      color: #1d4ed8;
+      font-style: normal;
+    }
+
+    ._unused_live_transcript_box_placeholder {
+      width: 100%;
+      max-width: 640px;
+      margin-top: 22px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      text-align: left;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .live-transcript-title {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .live-tx-line {
+      margin: 5px 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+
+    #ambient-canvas {
+      display: none !important;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    .topbar,
+    .stage {
+      position: relative;
+      z-index: 1;
+    }
+
+  
+    #voices-popover {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(440px, calc(100vw - 28px));
+      max-height: 340px;
+      overflow-y: auto;
+      background: rgba(17, 24, 39, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 2500;
+      display: none;
+    }
+    #voices-popover.open {
+      display: block;
+    }
+    .voice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .voice-option-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      cursor: pointer;
+      font-size: 12px;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .voice-option-btn:hover {
+      border-color: rgba(96, 165, 250, 0.8);
+      background: rgba(51, 65, 85, 0.95);
+    }
+    .voice-option-btn.active {
+      border-color: #60a5fa;
+      background: rgba(37, 99, 235, 0.35);
+    }
+    .voice-option-meta {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+  
+    .vibe-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .vibe-chip {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .vibe-chip.active {
+      border-color: #60a5fa;
+      background: rgba(37, 99, 235, 0.4);
+      color: #ffffff;
+    }
+
+  
+    .dock-btn {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.16s ease,
+                  border-color 0.16s ease,
+                  box-shadow 0.16s ease;
+    }
+    .dock-btn:active,
+    .dock-btn.is-pressing {
+      transform: scale(0.95);
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.55);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+    }
+    .dock-btn[aria-pressed="true"],
+    .dock-btn[aria-expanded="true"] {
+      background: rgba(37, 99, 235, 0.14);
+      border-color: rgba(37, 99, 235, 0.5);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+    .voice-option-btn:active,
+    .vibe-chip:active {
+      transform: scale(0.96);
+    }
+    .voice-option-btn,
+    .vibe-chip {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.16s ease,
+                  border-color 0.16s ease,
+                  box-shadow 0.16s ease;
+    }
+    .popover-actions-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .popover-action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.88);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.16s ease,
+                  border-color 0.16s ease;
+    }
+    .popover-action-btn:hover {
+      border-color: rgba(96, 165, 250, 0.8);
+      background: rgba(51, 65, 85, 0.95);
+    }
+    .popover-action-btn:active {
+      transform: scale(0.96);
+    }
+
+  </style>
+  <link rel="stylesheet" href="/isf-studio.css" />
+</head>
+<canvas id="ambient-canvas" aria-hidden="true"></canvas>
+<body>
+  <header class="topbar">
+    <a href="/" class="back-link">&larr; Back</a>
+
+    <div class="mode-switch" role="group" aria-label="Session focus">
+      <button type="button" class="mode-btn active" data-mode="topic">Topic Speaking</button>
+      <button type="button" class="mode-btn" data-mode="analysis">Analysis</button>
+    </div>
+
+    <select id="prompt-select" class="topic-select" aria-label="Select speaking or analysis prompt"></select>
+  </header>
+
+  <main class="stage">
+    <h1 id="session-heading" class="speaker-title">Topic</h1>
+    <div id="session-timer" class="timer">00:00</div>
+    <div id="session-status-pill" class="status-pill paused" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="session-status">Starting mic &amp; partner...</span>
+    </div>
+    <p id="prompt-text" class="prompt-line"></p>
+
+    <div class="orb-wrap">
+      <div id="session-orb" class="orb listening" aria-hidden="true"></div>
+    </div>
+
+    <div class="dock" role="group" aria-label="Session controls">
+      <button type="button" id="mute-btn" class="dock-btn" aria-pressed="false">
+        <span id="mute-icon">&#127908;</span>
+        <span id="mute-label">Mute</span>
+      </button>
+      <button id="voices-btn" class="dock-btn" type="button" aria-haspopup="true" aria-expanded="false">
+        <span id="settings-icon">&#9881;</span>
+        <span id="voices-label">Settings</span>
+      </button>
+      <button type="button" id="end-btn" class="dock-btn">
+        <span>&#9632;</span>
+        <span id="end-label">End session</span>
+      </button>
+    </div>
+
+    <div id="live-transcript-box" class="live-transcript-box" aria-live="polite">
+      <div class="live-transcript-title">Live Transcript</div>
+      <div id="live-transcript-feed"><p class="live-tx-line" style="color: var(--muted);">Waiting for live speech transcript...</p></div>
+    </div>
+
+    <section id="analysis-drawer" class="drawer" aria-live="polite">
+      <h2>Speaking &amp; Analysis Notes</h2>
+      <div id="transcript-output"></div>
+      <div id="analysis-output" class="drawer-meta"></div>
+    </section>
+
+    <audio id="partner-audio" autoplay playsinline></audio>
+  </main>
+
+  <div id="voices-popover" role="dialog" aria-label="Voice & Session Settings">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <strong style="font-size:13px;">Voice &amp; Session Settings</strong>
+      <span id="current-voice-badge" style="font-size:11px;color:#93c5fd;">Voice: Aoede</span>
+    </div>
+    <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">
+      Analyze your session, save the transcript, or switch style and voice.
+    </div>
+    <div class="popover-actions-row">
+      <button id="analyze-btn" class="popover-action-btn" type="button" aria-pressed="false">
+        <span>&#9632;</span>
+        <span>Analyze</span>
+      </button>
+      <button id="download-transcript-btn" class="popover-action-btn" type="button">
+        <span>&#11015;</span>
+        <span>Transcript</span>
+      </button>
+    </div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Conversational style</div>
+    <div id="vibe-row" class="vibe-row"></div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Voice</div>
+    <div id="voices-grid" class="voice-grid"></div>
+  </div>
+
+  <script>
+    const PROMPTS = {
+      topic: [
+        {
+          title: "Cultural Identity vs. Convenience",
+          prompt: "Speak for one minute on how global tools reshape everyday language and cultural identity."
+        },
+        {
+          title: "Technology & Attention",
+          prompt: "Give your unfiltered view on whether instant access helps or weakens deep focus."
+        },
+        {
+          title: "Habit & Decisive Action",
+          prompt: "Argue a clear position on why small daily habits beat sporadic bursts of effort."
+        }
+      ],
+      analysis: [
+        {
+          title: "Contrast & Concession Analysis",
+          prompt: "Break down the tension between practical convenience and cultural identity, then state your counter-claim."
+        },
+        {
+          title: "Claim, Evidence & Assumption",
+          prompt: "Analyze a strong statement on modern communication: identify its core claim, hidden assumption, and rebuttal."
+        },
+        {
+          title: "Synthesize & Reframe",
+          prompt: "Summarize a complex idea in two plain sentences, then reframe it with a concrete real-world example."
+        }
+      ]
+    };
+
+    let mode = "topic";
+    let ended = false;
+    let muted = false;
+    let orbState = "listening";
+    let seconds = 0;
+    let notesEntries = [
+      "**Live mentor:** Speak naturally—when you jump in, I stop immediately. Use **bold**, *italics*, or __underlined key phrases__ in notes."
+    ];
+    let pc = null;
+    let localStream = null;
+    let dataChannel = null;
+    let connecting = false;
+
+    const headingEl = document.getElementById("session-heading");
+    const timerEl = document.getElementById("session-timer");
+    const statusPillEl = document.getElementById("session-status-pill");
+    const statusEl = document.getElementById("session-status");
+    const promptEl = document.getElementById("prompt-text");
+    const selectEl = document.getElementById("prompt-select");
+    const orbEl = document.getElementById("session-orb");
+    const muteBtn = document.getElementById("mute-btn");
+    const muteLabel = document.getElementById("mute-label");
+    const analyzeBtn = document.getElementById("analyze-btn");
+    const endBtn = document.getElementById("end-btn");
+    const endLabel = document.getElementById("end-label");
+    const drawerEl = document.getElementById("analysis-drawer");
+    const transcriptEl = document.getElementById("transcript-output");
+    const analysisEl = document.getElementById("analysis-output");
+    const partnerAudioEl = document.getElementById("partner-audio");
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatRichInline(raw) {
+      let html = escapeHtml(raw);
+      html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/__([^_]+)__/g, '<span class="note-underline">$1</span>');
+      html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      return html;
+    }
+
+    function renderNotes() {
+      transcriptEl.innerHTML = notesEntries
+        .map((line) => `<p class="note-line">${formatRichInline(line)}</p>`)
+        .join("");
+    }
+
+    function addNoteEntry(line) {
+      if (!line || !line.trim()) return;
+      notesEntries.push(line.trim());
+      renderNotes();
+    }
+
+    function formatTime(totalSec) {
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    function getActivePrompt() {
+      return PROMPTS[mode][Number(selectEl.value) || 0] || PROMPTS[mode][0];
+    }
+
+    function syncPrompt() {
+      const item = getActivePrompt();
+      headingEl.textContent = mode === "analysis" ? "Analysis" : "Topic";
+      promptEl.textContent = item.prompt;
+    }
+
+    function populatePrompts() {
+      const list = PROMPTS[mode];
+      selectEl.innerHTML = list
+        .map((item, idx) => `<option value="${idx}">${item.title}</option>`)
+        .join("");
+      syncPrompt();
+    }
+
+    function setMicEnabled(enabled) {
+      if (!localStream) return;
+      localStream.getAudioTracks().forEach((track) => {
+        track.enabled = enabled;
+      });
+    }
+
+    function setOrbState(nextState, customLabel, pillTone) {
+      orbState = nextState;
+      orbEl.classList.remove("listening", "thinking", "speaking", "muted");
+      statusPillEl.classList.remove("paused", "speaking", "error");
+
+      if (pillTone === "error") {
+        orbEl.classList.add("muted");
+        statusPillEl.classList.add("error");
+        statusEl.textContent = customLabel || "Session error";
+        return;
+      }
+
+      if (ended || muted) {
+        orbEl.classList.add("muted");
+        statusPillEl.classList.add("paused");
+        statusEl.textContent = customLabel || (ended ? "Session ended · Mic off" : "Mic muted · Partner paused");
+        return;
+      }
+
+      orbEl.classList.add(nextState);
+      if (customLabel) {
+        if (nextState === "speaking") statusPillEl.classList.add("speaking");
+        statusEl.textContent = customLabel;
+      } else if (nextState === "speaking") {
+        statusPillEl.classList.add("speaking");
+        statusEl.textContent = "Partner speaking · Speak to interrupt";
+      } else if (nextState === "thinking") {
+        statusEl.textContent = "Mic active · Partner thinking...";
+      } else {
+        statusEl.textContent = "Mic listening · Partner ready";
+      }
+    }
+
+    function stopPartnerAudioImmediate() {
+      if (partnerAudioEl) {
+        partnerAudioEl.muted = true;
+      }
+      if (dataChannel && dataChannel.readyState === "open") {
+        try {
+          dataChannel.send(JSON.stringify({ type: "response.cancel" }));
+        } catch (_) {}
+      }
+    }
+
+    function allowPartnerAudio() {
+      if (partnerAudioEl) {
+        partnerAudioEl.muted = false;
+      }
+    }
+
+    function syncVisualState() {
+      muteBtn.setAttribute("aria-pressed", String(muted));
+      muteLabel.textContent = muted ? "Unmute" : "Mute";
+      setMicEnabled(!ended && !muted);
+      setOrbState(muted || ended ? "muted" : orbState);
+    }
+
+    function cleanupRealtime() {
+      if (dataChannel) {
+        try { dataChannel.close(); } catch (_) {}
+        dataChannel = null;
+      }
+      if (pc) {
+        try { pc.close(); } catch (_) {}
+        pc = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((track) => {
+          try { track.stop(); } catch (_) {}
+        });
+        localStream = null;
+      }
+      if (partnerAudioEl) {
+        partnerAudioEl.srcObject = null;
+      }
+    }
+
+    let liveWs = null;
+    let audioCtx = null;
+    let micProcessor = null;
+    let micSource = null;
+    let nextPlayTime = 0;
+    let activeAudioSources = [];
+    let liveTranscriptLines = [];
+    let setupReady = false;
+
+    let activeSpeaker = null;
+    let activeTurnText = "";
+    let turnFlushTimer = null;
+    let isfVerbatimInterimText = "";
+    let isfLiveMicActive = false;
+    let isfLiveRec = null;
+
+    function renderVerbatimLiveOverlay() {
+      const feedEl = document.getElementById("live-transcript-feed");
+      if (!feedEl) return;
+      let interimEl = document.getElementById("isf-verbatim-interim");
+      if (!interimEl) {
+        interimEl = document.createElement("p");
+        interimEl.id = "isf-verbatim-interim";
+        interimEl.className = "live-tx-line";
+        interimEl.style.cssText = "color:#2563eb;font-style:italic;margin-top:4px;";
+        feedEl.appendChild(interimEl);
+      }
+      if (isfVerbatimInterimText.trim()) {
+        interimEl.innerHTML = "<strong>You (live):</strong> " + escapeHtml(isfVerbatimInterimText.trim());
+        interimEl.style.display = "";
+      } else {
+        interimEl.textContent = "";
+        interimEl.style.display = "none";
+      }
+      const box = document.getElementById("live-transcript-box");
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function commitVerbatimPhrase(rawPhrase) {
+      const exact = String(rawPhrase || "").replace(/\s+/g, " ").trim();
+      if (!exact) return;
+      liveTranscriptLines.push("You: " + exact);
+      renderLiveTranscriptFeed();
+      renderVerbatimLiveOverlay();
+      if (typeof addNoteEntry === "function") {
+        addNoteEntry("**You (exact):** " + exact);
+      }
+    }
+
+    function startVerbatimLiveMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return false;
+      isfLiveMicActive = true;
+      try {
+        if (isfLiveRec) {
+          try { isfLiveRec.abort(); } catch (_) {}
+          isfLiveRec = null;
+        }
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.lang = document.documentElement.lang || navigator.language || "en-US";
+
+        rec.onresult = (event) => {
+          let interim = "";
+          let finals = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const r = event.results[i];
+            const transcript = r && r[0] && r[0].transcript ? r[0].transcript : "";
+            if (r.isFinal) {
+              finals += (finals ? " " : "") + transcript;
+            } else {
+              interim += (interim ? " " : "") + transcript;
+            }
+          }
+          if (finals.trim()) {
+            isfVerbatimInterimText = "";
+            commitVerbatimPhrase(finals);
+          }
+          isfVerbatimInterimText = interim;
+          renderVerbatimLiveOverlay();
+        };
+
+        rec.onerror = (ev) => {
+          const code = ev && ev.error ? ev.error : "";
+          if ((code === "no-speech" || code === "aborted" || code === "network") && isfLiveMicActive) {
+            setTimeout(() => {
+              if (isfLiveMicActive) startVerbatimLiveMic();
+            }, 250);
+          }
+        };
+
+        rec.onend = () => {
+          if (isfVerbatimInterimText.trim()) {
+            const tail = isfVerbatimInterimText;
+            isfVerbatimInterimText = "";
+            commitVerbatimPhrase(tail);
+          }
+          if (isfLiveMicActive) {
+            setTimeout(() => {
+              if (isfLiveMicActive) startVerbatimLiveMic();
+            }, 200);
+          }
+        };
+
+        rec.start();
+        isfLiveRec = rec;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function stopVerbatimLiveMic() {
+      isfLiveMicActive = false;
+      if (isfVerbatimInterimText.trim()) {
+        const tail = isfVerbatimInterimText;
+        isfVerbatimInterimText = "";
+        commitVerbatimPhrase(tail);
+      }
+      renderVerbatimLiveOverlay();
+      if (isfLiveRec) {
+        try { isfLiveRec.stop(); } catch (_) {}
+        try { isfLiveRec.abort(); } catch (_) {}
+        isfLiveRec = null;
+      }
+    }
+
+    window.__isfVerbatimLive = {
+      start: startVerbatimLiveMic,
+      stop: stopVerbatimLiveMic,
+      isActive: () => isfLiveMicActive
+    };
+
+    function renderLiveTranscriptFeed() {
+      const feedEl = document.getElementById("live-transcript-feed");
+      if (!feedEl) return;
+
+      const displayLines = [...liveTranscriptLines];
+      if (activeSpeaker && activeTurnText.trim()) {
+        displayLines.push(`${activeSpeaker}: ${activeTurnText.trim()}`);
+      }
+
+      if (!displayLines.length) {
+        feedEl.innerHTML = '<p class="live-tx-line" style="color: var(--muted);">Waiting for live speech transcript...</p>';
+        return;
+      }
+
+      feedEl.innerHTML = displayLines
+        .map((line) => {
+          const idx = line.indexOf(":");
+          if (idx > -1) {
+            const who = line.slice(0, idx).trim();
+            const rest = line.slice(idx + 1).trim();
+            return `<p class="live-tx-line"><strong>${escapeHtml(who)}:</strong> ${escapeHtml(rest)}</p>`;
+          }
+          return `<p class="live-tx-line">${escapeHtml(line)}</p>`;
+        })
+        .join("");
+
+      const box = document.getElementById("live-transcript-box");
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function commitActiveTurn() {
+      if (turnFlushTimer) {
+        clearTimeout(turnFlushTimer);
+        turnFlushTimer = null;
+      }
+      if (!activeSpeaker || !activeTurnText.trim()) {
+        activeSpeaker = null;
+        activeTurnText = "";
+        return;
+      }
+      const speaker = activeSpeaker;
+      const fullText = activeTurnText.replace(/\s+/g, " ").trim();
+      activeSpeaker = null;
+      activeTurnText = "";
+
+      liveTranscriptLines.push(`${speaker}: ${fullText}`);
+      renderLiveTranscriptFeed();
+
+      if (speaker === "You") {
+        addNoteEntry(`**You:** ${fullText}`);
+      } else {
+        addNoteEntry(`*Partner:* __${mode === "analysis" ? "Analysis" : "Reply"}__ — ${fullText}`);
+      }
+    }
+
+    const FILLER_WORDS_RE = /^(nah|uh|um|umm|huh|mhm|mm|mum|yh|yeah|yep|nope|kinda|sorta|well|eh|oh|ah)$/i;
+
+    function normalizeSpokenFillerChunk(speaker, chunk) {
+      const cleaned = String(chunk || "").replace(/\s+/g, " ").trim();
+      if (!cleaned) return "";
+      if (speaker === "You" && FILLER_WORDS_RE.test(cleaned)) {
+        return cleaned.toLowerCase();
+      }
+      return cleaned;
+    }
+
+    function appendTranscriptLine(speaker, text) {
+      const rawChunk = String(text || "");
+      if (!rawChunk.trim()) return;
+
+      if (activeSpeaker && activeSpeaker !== speaker) {
+        commitActiveTurn();
+      }
+      activeSpeaker = speaker;
+
+      const trimmedChunk = normalizeSpokenFillerChunk(speaker, rawChunk);
+      if (!trimmedChunk) return;
+
+      if (!activeTurnText) {
+        activeTurnText = trimmedChunk;
+      } else if (/^[,.;:!?'"’”)]]/.test(trimmedChunk) || activeTurnText.endsWith("-")) {
+        activeTurnText += trimmedChunk;
+      } else {
+        activeTurnText += " " + trimmedChunk;
+      }
+
+      renderLiveTranscriptFeed();
+
+      const isShortFiller = speaker === "You" && FILLER_WORDS_RE.test(activeTurnText.trim());
+      const delayMs = speaker === "Partner" ? 950 : (isShortFiller ? 700 : 450);
+      if (turnFlushTimer) clearTimeout(turnFlushTimer);
+      turnFlushTimer = setTimeout(() => {
+        commitActiveTurn();
+      }, delayMs);
+    }
+
+    function stopPartnerAudioImmediate() {
+      activeAudioSources.forEach((src) => {
+        try { src.stop(); } catch (_) {}
+      });
+      activeAudioSources = [];
+      if (audioCtx) {
+        nextPlayTime = audioCtx.currentTime;
+      }
+    }
+
+    function allowPartnerAudio() {
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function cleanupRealtime() {
+      setupReady = false;
+      stopPartnerAudioImmediate();
+      if (liveWs) {
+        try { liveWs.close(); } catch (_) {}
+        liveWs = null;
+      }
+      if (micProcessor) {
+        try { micProcessor.disconnect(); } catch (_) {}
+        micProcessor = null;
+      }
+      if (micSource) {
+        try { micSource.disconnect(); } catch (_) {}
+        micSource = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      nextPlayTime = 0;
+    }
+
+    function resampleTo16k(float32Array, inputSampleRate) {
+      const targetRate = 16000;
+      if (!inputSampleRate || inputSampleRate === targetRate) {
+        return float32Array;
+      }
+      const ratio = inputSampleRate / targetRate;
+      const newLength = Math.max(1, Math.round(float32Array.length / ratio));
+      const out = new Float32Array(newLength);
+      for (let i = 0; i < newLength; i++) {
+        const pos = i * ratio;
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+        const s0 = float32Array[idx] || 0;
+        const s1 = float32Array[Math.min(idx + 1, float32Array.length - 1)] || s0;
+        out[i] = s0 + (s1 - s0) * frac;
+      }
+      return out;
+    }
+
+    function float32ToPcm16Base64(float32Array, inputSampleRate = 16000) {
+      const samples = resampleTo16k(float32Array, inputSampleRate);
+      const pcm16 = new Int16Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      const bytes = new Uint8Array(pcm16.buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function playPcm24Base64(base64Pcm) {
+      if (!audioCtx || muted || ended) return;
+      const binary = atob(base64Pcm);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const samples = new Int16Array(bytes.buffer);
+      const float32 = new Float32Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        float32[i] = samples[i] / 32768;
+      }
+      const buffer = audioCtx.createBuffer(1, float32.length, 24000);
+      buffer.getChannelData(0).set(float32);
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(audioCtx.destination);
+      const startAt = Math.max(audioCtx.currentTime + 0.02, nextPlayTime);
+      src.start(startAt);
+      nextPlayTime = startAt + buffer.duration;
+      activeAudioSources.push(src);
+      src.onended = () => {
+        activeAudioSources = activeAudioSources.filter((item) => item !== src);
+      };
+    }
+
+    function handleGeminiServerMessage(rawEventData, activePrompt, modelLabel) {
+      let msg = null;
+      try {
+        msg = JSON.parse(rawEventData);
+      } catch (_) {
+        return;
+      }
+
+      if (msg && Object.prototype.hasOwnProperty.call(msg, "setupComplete")) {
+        setupReady = true;
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+          liveWs.send(JSON.stringify({
+            clientContent: {
+              turns: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: `Greet briefly in one natural sentence and invite me to speak on: ${activePrompt.prompt}`
+                    }
+                  ]
+                }
+              ],
+              turnComplete: true
+            }
+          }));
+        }
+        if (!muted && !ended) {
+          setOrbState("listening", "Mic listening · Partner ready");
+          addNoteEntry(`__Connected:__ Active for *${activePrompt.title}* (${mode === "analysis" ? "Analysis" : "Topic Speaking"}).`);
+          analysisEl.innerHTML = formatRichInline(
+            `Connected (${modelLabel}) · **Mode:** *${mode === "analysis" ? "Analysis" : "Topic Speaking"}* · __Barge-in active__`
+          );
+        }
+        return;
+      }
+
+      const sc = msg?.serverContent;
+      if (!sc) return;
+
+      if (sc.interrupted) {
+        stopPartnerAudioImmediate();
+        if (!muted && !ended) {
+          setOrbState("listening", "Mic active · Hearing you (partner stopped)");
+        }
+      }
+
+      const inputTx = sc.inputTranscription?.text;
+      if (inputTx) {
+        appendTranscriptLine("You", inputTx);
+      }
+
+      const outputTx = sc.outputTranscription?.text;
+      if (outputTx) {
+        appendTranscriptLine("Partner", outputTx);
+      }
+
+      const parts = sc.modelTurn?.parts || [];
+      let hadAudio = false;
+      for (const part of parts) {
+        if (part?.inlineData?.data && String(part.inlineData.mimeType || "").startsWith("audio/pcm")) {
+          hadAudio = true;
+          allowPartnerAudio();
+          playPcm24Base64(part.inlineData.data);
+        }
+      }
+
+      if (hadAudio && !muted && !ended) {
+        setOrbState("speaking", "Partner speaking · Speak to interrupt");
+      }
+
+      if (sc.turnComplete) {
+        commitActiveTurn();
+      }
+      if (sc.turnComplete && !muted && !ended) {
+        setOrbState("listening", "Mic listening · Partner ready");
+      }
+    }
+
+    async function fetchSessionForModel(activePrompt, modelCandidate) {
+      let sessionRes = null;
+      let sessionData = {};
+      let lastErr = "";
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          sessionRes = await fetch("/api/speaking-practice/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode,
+              title: activePrompt.title,
+              prompt: activePrompt.prompt,
+              model: modelCandidate || undefined
+            })
+          });
+          sessionData = await sessionRes.json().catch(() => ({}));
+          if (sessionRes.ok && (sessionData.token || sessionData.apiKey)) {
+            return { ok: true, data: sessionData };
+          }
+          lastErr = sessionData.error || `HTTP ${sessionRes.status}`;
+        } catch (fetchErr) {
+          lastErr = fetchErr.message || "Server waking up";
+        }
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+      }
+      return { ok: false, error: lastErr || "Could not create Gemini Live session." };
+    }
+
+    function openLiveSocketWithConfig(sessionData, activePrompt, onPolicyClose) {
+      return new Promise((resolve) => {
+        setupReady = false;
+        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(sessionData.apiKey || "")}`;
+        const ws = new WebSocket(wsUrl);
+        liveWs = ws;
+        let settled = false;
+
+        ws.addEventListener("open", () => {
+          const setupPayload = {
+            setup: {
+              model: sessionData.model,
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: window.selectedGeminiLiveVoice || sessionData.voiceName || "Aoede"
+                    }
+                  }
+                }
+              },
+              systemInstruction: {
+                parts: [{ text: sessionData.systemInstructionText || "" }]
+              },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {}
+            }
+          };
+          ws.send(JSON.stringify(setupPayload));
+          if (!settled) {
+            settled = true;
+            resolve({ connected: true, ws });
+          }
+        });
+
+        ws.addEventListener("message", (ev) => {
+          if (typeof ev.data === "string") {
+            handleGeminiServerMessage(ev.data, activePrompt, sessionData.model);
+          } else if (ev.data && typeof ev.data.text === "function") {
+            ev.data.text().then((txt) => handleGeminiServerMessage(txt, activePrompt, sessionData.model)).catch(() => {});
+          }
+        });
+
+        ws.addEventListener("error", () => {
+          if (!settled) {
+            settled = true;
+            resolve({ connected: false, policyClose: false, reason: "WebSocket error" });
+          }
+        });
+
+        ws.addEventListener("close", (ev) => {
+          const reasonText = ev.reason ? ` — ${ev.reason}` : "";
+          if (!settled) {
+            settled = true;
+            resolve({
+              connected: false,
+              policyClose: ev.code === 1008,
+              reason: `${ev.code || "closed"}${reasonText}`
+            });
+            return;
+          }
+          if (!ended && !connecting) {
+            if (ev.code === 1008 && typeof onPolicyClose === "function") {
+              onPolicyClose(ev.reason || "Model/setup rejected");
+            } else {
+              setOrbState("muted", `Disconnected (${ev.code || "closed"}${reasonText})`, "error");
+            }
+          }
+        });
+      });
+    }
+
+    async function startRealtimeSession() {
+      if (ended || connecting) return;
+      connecting = true;
+      cleanupRealtime();
+      setOrbState("listening", "Connecting mic & partner...", "paused");
+
+      try {
+        const activePrompt = getActivePrompt();
+        const initial = await fetchSessionForModel(activePrompt, "");
+        if (!initial.ok) {
+          setOrbState("muted", "Connection paused", "error");
+          drawerEl.classList.add("open");
+          analyzeBtn.setAttribute("aria-pressed", "true");
+          analysisEl.innerHTML = formatRichInline(
+            `**Notice:** ${initial.error} — *Check \`GEMINI_API_KEY\` on Render or click **End session → Restart**.*`
+          );
+          connecting = false;
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setOrbState("muted", "Mic unavailable", "error");
+          drawerEl.classList.add("open");
+          analyzeBtn.setAttribute("aria-pressed", "true");
+          analysisEl.innerHTML = formatRichInline("**Error:** Microphone access requires HTTPS or localhost.");
+          connecting = false;
+          return;
+        }
+
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: true
+          }
+        });
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        nextPlayTime = audioCtx.currentTime;
+        micSource = audioCtx.createMediaStreamSource(localStream);
+        micProcessor = audioCtx.createScriptProcessor(1024, 1, 1);
+
+        const candidates = Array.isArray(initial.data.models) && initial.data.models.length
+          ? initial.data.models
+          : [initial.data.model];
+
+        let activeSessionData = initial.data;
+        let sockResult = await openLiveSocketWithConfig(activeSessionData, activePrompt, null);
+
+        for (let idx = 1; idx < candidates.length && !sockResult.connected; idx++) {
+          const nextAttempt = await fetchSessionForModel(activePrompt, candidates[idx]);
+          if (nextAttempt.ok) {
+            activeSessionData = nextAttempt.data;
+            sockResult = await openLiveSocketWithConfig(activeSessionData, activePrompt, null);
+          }
+        }
+
+        if (!sockResult.connected) {
+          setOrbState("muted", `Disconnected (${sockResult.reason})`, "error");
+          drawerEl.classList.add("open");
+          analyzeBtn.setAttribute("aria-pressed", "true");
+          analysisEl.innerHTML = formatRichInline(
+            `**Live connection failed:** ${sockResult.reason} — *Try **End session → Restart** or verify Live API access on your Gemini key.*`
+          );
+          cleanupRealtime();
+          connecting = false;
+          return;
+        }
+
+        micSource.connect(micProcessor);
+        micProcessor.connect(audioCtx.destination);
+
+        micProcessor.onaudioprocess = (e) => {
+          if (ended || muted || !setupReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          const inputData = e.inputBuffer.getChannelData(0);
+          let sumSq = 0;
+          for (let i = 0; i < inputData.length; i++) {
+            const v = inputData[i];
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / inputData.length);
+          if (rms > 0.02 && activeAudioSources.length > 0) {
+            stopPartnerAudioImmediate();
+          }
+          const actualRate = audioCtx ? audioCtx.sampleRate : 16000;
+          const b64 = float32ToPcm16Base64(inputData, actualRate);
+          liveWs.send(JSON.stringify({
+            realtimeInput: {
+              audio: {
+                mimeType: "audio/pcm;rate=16000",
+                data: b64
+              }
+            }
+          }));
+        };
+      } catch (err) {
+        setOrbState("muted", "Session error", "error");
+        drawerEl.classList.add("open");
+        analyzeBtn.setAttribute("aria-pressed", "true");
+        analysisEl.innerHTML = formatRichInline(`**Notice:** ${err.message || "could not start voice session."}`);
+        cleanupRealtime();
+      } finally {
+        connecting = false;
+      }
+    }
+
+    async function runConversationAnalysis() {
+      const activePrompt = getActivePrompt();
+      const combinedTranscript = liveTranscriptLines.join("\n").trim();
+      if (!combinedTranscript) {
+        analysisEl.innerHTML = formatRichInline(
+          `**Elapsed:** ${formatTime(seconds)} · **Focus:** *${activePrompt.title}* · __No spoken transcript captured yet.__ *Speak first so live transcription can be analyzed.*`
+        );
+        return;
+      }
+      analysisEl.innerHTML = formatRichInline("**Analyzing**...");
+      try {
+        const res = await fetch("/api/speaking-practice/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: activePrompt.title,
+            prompt: activePrompt.prompt,
+            transcript: combinedTranscript
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          analysisEl.innerHTML = formatRichInline(`**Analysis error:** ${data.error || res.status}`);
+          return;
+        }
+        const rawOut = data.analysis || "No analysis returned.";
+        analysisEl.dataset.rawMarkdown = rawOut;
+        analysisEl.innerHTML = formatRichInline(rawOut);
+      } catch (err) {
+        analysisEl.innerHTML = formatRichInline(`**Analysis error:** ${err.message || "Request failed."}`);
+      }
+    }
+
+    const modeButtons = Array.from(document.querySelectorAll(".mode-btn[data-mode]"));
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.dataset.mode === "analysis" ? "analysis" : "topic";
+        mode = nextMode;
+        modeButtons.forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        if (typeof populatePrompts === "function") {
+          populatePrompts();
+        } else if (typeof syncPrompt === "function") {
+          syncPrompt();
+        }
+      });
+    });
+
+    if (muteBtn) {
+      muteBtn.addEventListener("click", () => {
+        if (ended) return;
+        muted = !muted;
+        if (muted) {
+          if (typeof stopPartnerAudioImmediate === "function") {
+            stopPartnerAudioImmediate();
+          }
+          setOrbState("muted", "Mic muted", "muted");
+        } else {
+          if (typeof allowPartnerAudio === "function") {
+            allowPartnerAudio();
+          }
+          setOrbState("listening", "Mic listening", "active");
+        }
+        if (muteLabel) {
+          muteLabel.textContent = muted ? "Unmute" : "Mute";
+        }
+        muteBtn.setAttribute("aria-pressed", String(muted));
+        if (typeof syncVisualState === "function") {
+          syncVisualState();
+        }
+      });
+    }
+
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener("click", async () => {
+        if (typeof commitActiveTurn === "function") {
+          commitActiveTurn();
+        }
+        if (drawerEl) {
+          drawerEl.classList.add("open");
+        }
+        analyzeBtn.setAttribute("aria-pressed", "true");
+        if (typeof runConversationAnalysis === "function") {
+          await runConversationAnalysis();
+        }
+      });
+    }
+
+    if (endBtn) {
+      endBtn.addEventListener("click", async () => {
+        if (!ended) {
+          ended = true;
+          muted = false;
+          connecting = false;
+          if (typeof commitActiveTurn === "function") {
+            commitActiveTurn();
+          }
+          cleanupRealtime();
+          setOrbState("muted", "Session ended", "ended");
+          if (muteLabel) {
+            muteLabel.textContent = "Mute";
+          }
+          if (muteBtn) {
+            muteBtn.setAttribute("aria-pressed", "false");
+          }
+          if (endLabel) {
+            endLabel.textContent = "Start";
+          }
+          if (typeof syncVisualState === "function") {
+            syncVisualState();
+          }
+        } else {
+          ended = false;
+          muted = false;
+          seconds = 0;
+          if (timerEl) {
+            timerEl.textContent = formatTime(0);
+          }
+          if (muteLabel) {
+            muteLabel.textContent = "Mute";
+          }
+          if (muteBtn) {
+            muteBtn.setAttribute("aria-pressed", "false");
+          }
+          if (endLabel) {
+            endLabel.textContent = "End session";
+          }
+          if (typeof syncVisualState === "function") {
+            syncVisualState();
+          }
+          await startRealtimeSession();
+        }
+      });
+    }
+
+    function renderEditorialMarkdownHtml(raw) {
+      const lines = String(raw || "").split(/\r?\n/);
+      return lines
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed === "---") {
+            return '<div class="pdf-spacer"></div>';
+          }
+          return `<p class="pdf-para">${formatRichInline(line)}</p>`;
+        })
+        .join("");
+    }
+
+    function renderFormattedTranscriptHtml(linesArr) {
+      if (!Array.isArray(linesArr) || !linesArr.length) {
+        return '<p class="pdf-para"><em>(No transcript lines captured yet)</em></p>';
+      }
+      return linesArr
+        .map((rawLine) => {
+          const str = String(rawLine || "");
+          const colonIdx = str.indexOf(":");
+          if (colonIdx > 0 && colonIdx < 24) {
+            const speaker = str.slice(0, colonIdx).trim();
+            const body = str.slice(colonIdx + 1).trim();
+            return `<p class="pdf-turn"><strong>${escapeHtml(speaker)}:</strong> <em>"${escapeHtml(body)}"</em></p>`;
+          }
+          return `<p class="pdf-turn"><em>${formatRichInline(str)}</em></p>`;
+        })
+        .join("");
+    }
+
+    function openQuickReportModal(htmlString, titleText) {
+      let modal = document.getElementById("quick-report-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "quick-report-modal";
+        modal.style.cssText =
+          "position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;padding:14px;";
+        modal.innerHTML = `
+          <div style="background:#ffffff;color:#111827;width:100%;max-width:860px;height:86vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #e2e8f0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+              <strong id="quick-report-title" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Transcript & Analysis</strong>
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                <button id="quick-report-print-btn" type="button" style="padding:6px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;">Save / Print PDF</button>
+                <button id="quick-report-close-btn" type="button" style="padding:6px 12px;border-radius:7px;border:none;background:#1e3a8a;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">Close</button>
+              </div>
+            </div>
+            <iframe id="quick-report-frame" style="flex:1;width:100%;border:none;background:#ffffff;"></iframe>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.addEventListener("click", (ev) => {
+          if (ev.target === modal) modal.style.display = "none";
+        });
+        document.getElementById("quick-report-close-btn").addEventListener("click", () => {
+          modal.style.display = "none";
+        });
+        document.getElementById("quick-report-print-btn").addEventListener("click", () => {
+          const frame = document.getElementById("quick-report-frame");
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+          }
+        });
+      }
+
+      const titleEl = document.getElementById("quick-report-title");
+      if (titleEl) titleEl.textContent = titleText || "Transcript & Analysis";
+      const frame = document.getElementById("quick-report-frame");
+      if (frame) {
+        frame.srcdoc = htmlString;
+      }
+      modal.style.display = "flex";
+    }
+
+    const dlBtn = document.getElementById("download-transcript-btn");
+    if (dlBtn) {
+      const origBtnText = dlBtn.textContent;
+      dlBtn.addEventListener("click", () => {
+        const activePrompt = getActivePrompt();
+        const rawAnalysis = analysisEl ? (analysisEl.dataset.rawMarkdown || analysisEl.innerText || "") : "";
+        const transcriptHtml = renderFormattedTranscriptHtml(liveTranscriptLines);
+        const analysisHtml = renderEditorialMarkdownHtml(rawAnalysis);
+        const docTitle = escapeHtml(activePrompt.title || "Speaking Practice Session");
+        const docPrompt = escapeHtml(activePrompt.prompt || "");
+        const docDuration = escapeHtml(formatTime(seconds));
+
+        const fullReportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${docTitle} — Transcript & Analysis</title>
+  <style>
+    @page { size: A4; margin: 16mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      color: #111827;
+      background: #ffffff;
+      line-height: 1.68;
+      font-size: 11pt;
+      margin: 0 auto;
+      max-width: 780px;
+      padding: 28px 24px;
+    }
+    .pdf-header {
+      border-top: 3px solid #1e3a8a;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding: 14px 0 16px 0;
+      margin-bottom: 22px;
+    }
+    .pdf-title {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 20pt;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0 0 8px 0;
+      color: #0f172a;
+    }
+    .pdf-meta {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 10pt;
+      color: #475569;
+      margin: 3px 0;
+    }
+    .pdf-section {
+      margin-top: 22px;
+    }
+    .pdf-section-title {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #1e3a8a;
+      background: #f8fafc;
+      border-left: 3.5px solid #1e3a8a;
+      padding: 6px 10px;
+      margin: 0 0 12px 0;
+    }
+    .pdf-para, .pdf-turn {
+      margin: 0 0 9px 0;
+    }
+    .pdf-turn {
+      padding-left: 10px;
+      border-left: 2px solid #e2e8f0;
+    }
+    .pdf-spacer {
+      height: 10px;
+    }
+    .note-underline, u {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <header class="pdf-header">
+    <h1 class="pdf-title">${docTitle}</h1>
+    <p class="pdf-meta"><strong>Prompt:</strong> <em>${docPrompt}</em></p>
+    <p class="pdf-meta"><strong>Duration:</strong> <strong>${docDuration}</strong></p>
+  </header>
+  <section class="pdf-section">
+    <h2 class="pdf-section-title">Live Transcript</h2>
+    ${transcriptHtml}
+  </section>
+  <section class="pdf-section">
+    <h2 class="pdf-section-title">Speaking Analysis</h2>
+    ${analysisHtml}
+  </section>
+  <script src="/app-lock.js" defer><\/script>
+  <script src="/isf-studio.js" defer></script>
+</body>
+</html>`;
+
+        try {
+          localStorage.setItem("last_speaking_report_html", fullReportHtml);
+          localStorage.setItem("last_speaking_report_title", activePrompt.title || "Speaking Practice Session");
+        } catch (_) {}
+
+        const blob = new Blob([fullReportHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const safeSlug = (activePrompt.title || "speaking-report")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "speaking-report";
+        link.href = url;
+        link.download = `${safeSlug}-${Date.now()}.html`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        openQuickReportModal(fullReportHtml, activePrompt.title || "Speaking Practice Session");
+
+        dlBtn.textContent = "Downloaded · Opened";
+        setTimeout(() => {
+          dlBtn.textContent = origBtnText;
+        }, 2000);
+      });
+    }
+
+    window.addEventListener("beforeunload", cleanupRealtime);
+
+    setInterval(() => {
+      if (ended || muted) return;
+      seconds += 1;
+      timerEl.textContent = formatTime(seconds);
+    }, 1000);
+
+    renderNotes();
+    populatePrompts();
+    syncVisualState();
+    
+    (function setupGeminiVoicesPicker() {
+      const GEMINI_LIVE_VOICES = [
+        ["Aoede", "Female · Breezy"],
+        ["Puck", "Male · Upbeat"],
+        ["Charon", "Male · Informative"],
+        ["Kore", "Female · Firm"],
+        ["Fenrir", "Male · Excitable"],
+        ["Sulafat", "Female · Warm"],
+        ["Zephyr", "Female · Bright"],
+        ["Leda", "Female · Youthful"],
+        ["Achernar", "Female · Soft"],
+        ["Achird", "Male · Friendly"],
+        ["Algenib", "Male · Gravelly"],
+        ["Algieba", "Male · Smooth"],
+        ["Alnilam", "Male · Firm"],
+        ["Autonoe", "Female · Bright"],
+        ["Callirrhoe", "Female · Easy-going"],
+        ["Despina", "Female · Smooth"],
+        ["Enceladus", "Male · Breathy"],
+        ["Erinome", "Female · Clear"],
+        ["Gacrux", "Female · Mature"],
+        ["Iapetus", "Male · Clear"],
+        ["Laomedeia", "Female · Upbeat"],
+        ["Orus", "Male · Firm"],
+        ["Pulcherrima", "Female · Forward"],
+        ["Rasalgethi", "Male · Informative"],
+        ["Sadachbia", "Male · Lively"],
+        ["Sadaltager", "Male · Knowledgeable"],
+        ["Schedar", "Male · Even"],
+        ["Umbriel", "Male · Easy-going"],
+        ["Vindemiatrix", "Female · Gentle"],
+        ["Zubenelgenubi", "Male · Casual"]
+      ];
+
+      const voicesBtn = document.getElementById("voices-btn");
+      const voicesPopover = document.getElementById("voices-popover");
+      const voicesGrid = document.getElementById("voices-grid");
+      const vibeRow = document.getElementById("vibe-row");
+      const currentVoiceBadge = document.getElementById("current-voice-badge");
+      if (!voicesBtn || !voicesPopover || !voicesGrid) return;
+
+      const VOICE_KEY = "gemini_live_selected_voice";
+      const VIBE_KEY = "gemini_live_selected_vibe";
+      let selectedVoice = localStorage.getItem(VOICE_KEY) || "Aoede";
+      let selectedVibe = localStorage.getItem(VIBE_KEY) || "human";
+      window.selectedGeminiLiveVoice = selectedVoice;
+      window.selectedGeminiLiveVibe = selectedVibe;
+
+      const VIBES = [
+        ["human", "Natural Human"],
+        ["casual", "Casual Friend"],
+        ["sharp", "Sharp Debate"],
+        ["warm", "Warm Coach"]
+      ];
+
+      function updateBadge() {
+        if (currentVoiceBadge) {
+          currentVoiceBadge.textContent = `Voice: ${selectedVoice}`;
+        }
+      }
+
+      function renderVibes() {
+        if (!vibeRow) return;
+        vibeRow.innerHTML = "";
+        for (const [key, label] of VIBES) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "vibe-chip" + (key === selectedVibe ? " active" : "");
+          chip.textContent = label;
+          chip.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            selectedVibe = key;
+            localStorage.setItem(VIBE_KEY, selectedVibe);
+            window.selectedGeminiLiveVibe = selectedVibe;
+            renderVibes();
+          });
+          vibeRow.appendChild(chip);
+        }
+      }
+
+      function renderVoicesGrid() {
+        voicesGrid.innerHTML = "";
+        for (const [name, desc] of GEMINI_LIVE_VOICES) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "voice-option-btn" + (name === selectedVoice ? " active" : "");
+          btn.innerHTML = `<span>${name}</span><span class="voice-option-meta">${desc}</span>`;
+          btn.addEventListener("click", async (ev) => {
+            ev.stopPropagation();
+            selectedVoice = name;
+            localStorage.setItem(VOICE_KEY, selectedVoice);
+            window.selectedGeminiLiveVoice = selectedVoice;
+            updateBadge();
+            renderVoicesGrid();
+            voicesPopover.classList.remove("open");
+            voicesBtn.setAttribute("aria-expanded", "false");
+
+            if (!ended && typeof cleanupRealtime === "function" && typeof startRealtimeSession === "function") {
+              cleanupRealtime();
+              connecting = false;
+              await startRealtimeSession();
+            }
+          });
+          voicesGrid.appendChild(btn);
+        }
+      }
+
+      updateBadge();
+      renderVibes();
+      renderVoicesGrid();
+
+      voicesBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const isOpen = voicesPopover.classList.toggle("open");
+        voicesBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      document.addEventListener("click", (ev) => {
+        if (!voicesPopover.contains(ev.target) && !voicesBtn.contains(ev.target)) {
+          voicesPopover.classList.remove("open");
+          voicesBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    })();
+
+    startRealtimeSession();
+
+    (function initAmbientRibbonsAndBubbles() {
+      const canvas = document.getElementById("ambient-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      let width = 0;
+      let height = 0;
+      let t = 0;
+
+      const bubbles = Array.from({ length: 14 }, (_, i) => ({
+        xRatio: ((i * 0.17) + 0.08) % 1,
+        yRatio: ((i * 0.23) + 0.12) % 1,
+        r: 14 + (i % 5) * 9,
+        speedY: 0.00014 + (i % 4) * 0.00005,
+        driftAmp: 18 + (i % 3) * 10,
+        phase: i * 1.1,
+        alpha: 0.045 + (i % 3) * 0.02
+      }));
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+
+      function drawRibbon(baseY, amp, freq, speed, color, lineW) {
+        ctx.beginPath();
+        const steps = 64;
+        for (let i = 0; i <= steps; i++) {
+          const x = (i / steps) * width;
+          const wave1 = Math.sin(x * freq + t * speed) * amp;
+          const wave2 = Math.cos(x * (freq * 0.55) - t * (speed * 0.7)) * (amp * 0.45);
+          const y = baseY + wave1 + wave2;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+
+      function frame() {
+        t += 0.012;
+        ctx.clearRect(0, 0, width, height);
+
+        // Soft eye-soothing swirling ribbons
+        drawRibbon(height * 0.28, 34, 0.0045, 0.9, "rgba(120, 144, 156, 0.11)", 26);
+        drawRibbon(height * 0.55, 42, 0.0038, -0.75, "rgba(144, 164, 174, 0.09)", 34);
+        drawRibbon(height * 0.78, 28, 0.0052, 1.1, "rgba(100, 120, 132, 0.08)", 22);
+
+        // Gentle floating bubbles
+        for (const b of bubbles) {
+          b.yRatio -= b.speedY;
+          if (b.yRatio < -0.08) {
+            b.yRatio = 1.08;
+          }
+          const cx = b.xRatio * width + Math.sin(t * 1.1 + b.phase) * b.driftAmp;
+          const cy = b.yRatio * height;
+
+          const grad = ctx.createRadialGradient(
+            cx - b.r * 0.28,
+            cy - b.r * 0.28,
+            b.r * 0.1,
+            cx,
+            cy,
+            b.r
+          );
+          grad.addColorStop(0, `rgba(255, 255, 255, ${b.alpha * 1.5})`);
+          grad.addColorStop(0.7, `rgba(148, 163, 184, ${b.alpha})`);
+          grad.addColorStop(1, "rgba(148, 163, 184, 0)");
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+
+  </script>
+  <script src="/ambient-bg.js" defer></script>
+
+  
+
+
+
+  <script src="/device-store.js"></script>
+  <script src="/device-entitlement.js"></script>
+  <script>
+    (function addSpeakingLimitMonitor() {
+      if (!document.body) return;
+
+      const bar = document.createElement("div");
+      bar.id = "isf-speaking-access-addon";
+      bar.style.cssText = "position:fixed;left:14px;bottom:14px;z-index:45;display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,0.94);color:#f8fafc;font-size:12px;border:1px solid rgba(251,191,36,0.55);backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,0.3);";
+
+      const label = document.createElement("span");
+      label.id = "isf-speaking-access-label";
+      document.body.appendChild(bar);
+    })();
+  </script>
+  <script src="/site-lang.js" defer></script>
+  <script src="/progress-tracker.js" defer></script>
+  <script src="/isf-updater.js" defer></script>
+</body>
+</html>
